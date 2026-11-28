@@ -1,0 +1,22 @@
+{
+  "exclude": [
+    "animate-expo",
+    "ask-emil",
+    "ask-matt",
+    "ask-sonner",
+    "grill-me",
+    "grilling",
+    "handoff",
+    "prototype",
+    "retro",
+    "setup-matt-pocock-skills",
+    "teach",
+    "to-questionnaire",
+    "to-tickets",
+    "triage",
+    "wait-what",
+    "wizard",
+    "writing-for-agents",
+    "ui-ux-pro-max"
+  ]
+}

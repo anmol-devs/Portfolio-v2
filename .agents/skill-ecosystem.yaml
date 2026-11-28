@@ -1,0 +1,227 @@
+schema_version: 1
+ECOSYSTEM_STATUS: ENABLED
+project_root: "."
+setup_version: "4.1"
+last_verified: "2026-11-28"
+
+target_agents:
+  - codex
+  - antigravity
+
+excluded_families:
+  - ui-ux-pro-max
+
+SUPPORTING_SKILL_IDS:
+  - modern-web-guidance
+
+ENABLED_SKILL_IDS:
+  # Anthropic Frontend Design
+  - frontend-design
+
+  # Taste
+  - design-taste-frontend
+
+  # Impeccable
+  - impeccable
+
+  # Emil Kowalski Skills
+  - emil-design-eng
+  - animate
+  - choreograph
+  - animation-performance
+  - animation-vocabulary
+  - apple-design
+  - gestures
+  - review-animations
+  - improve-animations
+  - find-animation-opportunities
+  - remove-animations
+  - pick-ui-library
+  - mobile-native
+  - break-ui
+  - learn-taste
+
+  # Graphify
+  - graphify
+
+  # Matt Pocock Skills
+  - grill-with-docs
+  - to-spec
+  - implement
+  - implement-spec
+  - wayfinder
+  - tdd
+  - diagnosing-bugs
+  - codebase-design
+  - domain-modeling
+  - research
+  - improve-codebase-architecture
+  - code-review
+  - pr
+
+PROJECT_INACTIVE_SKILL_IDS:
+  - animate-expo
+  - ask-emil
+  - ask-matt
+  - ask-sonner
+  - grill-me
+  - grilling
+  - handoff
+  - prototype
+  - retro
+  - setup-matt-pocock-skills
+  - teach
+  - to-questionnaire
+  - to-tickets
+  - triage
+  - wait-what
+  - wizard
+  - writing-for-agents
+
+skill_sources:
+  anthropic-frontend-design:
+    source: "https://github.com/anthropics/skills/tree/main/skills/frontend-design"
+    installed_ids:
+      - frontend-design
+    global_path: "~/.agents/skills/frontend-design"
+    antigravity_path: "~/.gemini/config/skills/frontend-design"
+
+  emil-kowalski:
+    source: "https://github.com/emilkowalski/skills"
+    installed_ids:
+      - emil-design-eng
+      - animate
+      - animate-expo
+      - review-animations
+      - improve-animations
+      - find-animation-opportunities
+      - remove-animations
+      - choreograph
+      - animation-performance
+      - animation-vocabulary
+      - apple-design
+      - gestures
+      - pick-ui-library
+      - prototype
+      - mobile-native
+      - break-ui
+      - learn-taste
+      - ask-emil
+      - ask-sonner
+    global_path: "~/.agents/skills"
+    antigravity_path: "~/.gemini/config/skills"
+
+  taste:
+    source: "https://github.com/Leonxlnx/taste-skill"
+    installed_ids:
+      - design-taste-frontend
+    current_upstream_ids_verified:
+      - design-taste-frontend
+    version: "tasteskill 2.5.1"
+    global_path: "~/.agents/skills/design-taste-frontend"
+    antigravity_path: "~/.gemini/config/skills/design-taste-frontend"
+
+  impeccable:
+    source: "https://github.com/pbakaus/impeccable"
+    installed_ids:
+      - impeccable
+    installed_version: "0.1.27"
+    global_path: "~/.agents/skills/impeccable"
+    antigravity_path: "~/.gemini/config/skills/impeccable"
+
+  graphify:
+    source: "https://github.com/Graphify-Labs/graphify"
+    installed_ids:
+      - graphify
+    installed_version: "0.9.103"
+    global_path: "~/.agents/skills/graphify"
+    antigravity_path: "~/.gemini/config/skills/graphify"
+
+  matt-pocock:
+    source: "https://github.com/mattpocock/skills"
+    installed_ids:
+      - ask-matt
+      - code-review
+      - codebase-design
+      - diagnosing-bugs
+      - domain-modeling
+      - grill-me
+      - grill-with-docs
+      - grilling
+      - handoff
+      - implement
+      - implement-spec
+      - improve-codebase-architecture
+      - pr
+      - prototype
+      - research
+      - retro
+      - setup-matt-pocock-skills
+      - tdd
+      - teach
+      - to-questionnaire
+      - to-spec
+      - to-tickets
+      - triage
+      - wait-what
+      - wayfinder
+      - wizard
+      - writing-for-agents
+    codex_distribution: "plugin:mattpocock-skills@1.3.2"
+    antigravity_path: "~/.gemini/config/skills"
+
+agent_visibility:
+  codex:
+    project_filter: "behavioural-only"
+    global_root: "~/.agents/skills"
+    model_visible_enabled:
+      - frontend-design
+      - design-taste-frontend
+      - impeccable
+      - emil-design-eng
+      - animate
+      - choreograph
+      - animation-performance
+      - animation-vocabulary
+      - apple-design
+      - gestures
+      - review-animations
+      - improve-animations
+      - find-animation-opportunities
+      - remove-animations
+      - pick-ui-library
+      - mobile-native
+      - break-ui
+      - learn-taste
+      - graphify
+      - tdd
+      - diagnosing-bugs
+      - codebase-design
+      - domain-modeling
+      - research
+      - code-review
+      - pr
+      - modern-web-guidance
+    CODEX_USER_INVOKED_ONLY:
+      - grill-with-docs
+      - to-spec
+      - implement
+      - implement-spec
+      - wayfinder
+      - improve-codebase-architecture
+    notes:
+      - "Codex does not technically filter skills per project in the verified version."
+      - "Non-enabled global ecosystem skills may remain visible but must not be selected or invoked."
+
+  antigravity:
+    project_filter: "manifest: .agents/skills.json"
+    global_root: "~/.gemini/config/skills"
+    discovery_state: "present"
+    orchestrator_note: "Orchestrator uses the same workspace skills manifest and routing gate."
+
+scope_rules:
+  one_primary_owner: true
+  design_primary_for_frontend: true
+  backend_bypasses_design_families: true
+  ui_ux_pro_max_prohibited: true
+  graph_build_during_setup: false
