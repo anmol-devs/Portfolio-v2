@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-poppins);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-serif);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-success: var(--success);
+}
+
+:root {
+  color-scheme: dark;
+  --canvas: oklch(0.135 0.002 80);
+  --surface: oklch(0.185 0.003 80);
+  --surface-raised: oklch(0.225 0.004 80);
+  --paper: oklch(0.97 0.002 80);
+  --paper-ink: oklch(0.16 0.002 80);
+  --paper-muted: oklch(0.39 0.003 80);
+  --ink: oklch(0.955 0.004 80);
+  --ink-muted: oklch(0.68 0.006 80);
+  --line: oklch(0.3 0.004 80);
+  --accent: oklch(0.74 0.18 51);
+  --accent-strong: oklch(0.67 0.19 43);
+  --success: oklch(0.72 0.14 151);
+}
+
+@layer base {
+  html {
+    min-height: 100%;
+    background: var(--canvas);
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 55%, transparent);
+    color: var(--ink);
+  }
+
+  :where(a, button, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: fixed;
+    inset-block-start: 1rem;
+    inset-inline-start: 1rem;
+    z-index: 100;
+    translate: 0 calc(-100% - 2rem);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--paper-ink);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: translate 180ms ease-out;
+  }
+
+  .skip-link:focus {
+    translate: 0 0;
+  }
+
+  .type-display {
+    font-family: var(--font-display);
+    font-size: clamp(3.3rem, 2rem + 6vw, 7.25rem);
+    font-weight: 400;
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .type-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.4rem + 3vw, 4.75rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .type-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .type-body {
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+
+}

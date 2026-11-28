@@ -1,0 +1,12 @@
+import { SiteMark } from "@/components/layout/site-mark";
+
+export function PublicHeader() {
+  return (
+    <header>
+      <div className="flex items-center justify-between px-4 py-4 sm:px-5 sm:py-5">
+        <SiteMark />
+        <span className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-ink-muted">Portfolio / 2026</span>
+      </div>
+    </header>
+  );
+}
