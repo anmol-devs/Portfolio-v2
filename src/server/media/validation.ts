@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import sharp from "sharp";
 
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-export const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
-export const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
+export const MAX_REQUEST_BYTES = 5 * 1024 * 1024;
 
 export type MediaInspection = {
   kind: "image" | "document";
@@ -82,10 +82,10 @@ export async function inspectMediaFile({ buffer, fileName }: { buffer: Buffer; f
   if (!trusted) throw new MediaValidationError("Only JPEG, PNG, WebP, AVIF and PDF files are allowed.");
 
   if (trusted.kind === "image" && buffer.byteLength > MAX_IMAGE_BYTES) {
-    throw new MediaValidationError("Images must be 8 MB or smaller.");
+    throw new MediaValidationError("Images must be 4 MB or smaller.");
   }
   if (trusted.kind === "document" && buffer.byteLength > MAX_DOCUMENT_BYTES) {
-    throw new MediaValidationError("Documents must be 15 MB or smaller.");
+    throw new MediaValidationError("Documents must be 4 MB or smaller.");
   }
 
   let width: number | undefined;

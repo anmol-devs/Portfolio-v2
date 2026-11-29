@@ -1,10 +1,10 @@
 # Media and Messages Setup
 
-Status: implementation complete; external credentials are placeholders in `.env.local`.
+Status: implementation complete; Blob and Resend credentials configured locally and verified on 2026-11-29.
 
 ## Fill These Values Locally
 
-The following keys already exist in `.env.local` with empty values:
+The following keys are configured in `.env.local`:
 
 ```env
 BLOB_READ_WRITE_TOKEN=
@@ -20,7 +20,7 @@ CONTACT_NOTIFICATION_EMAIL=
 3. Copy the store read-write token into `BLOB_READ_WRITE_TOKEN`.
 4. Restart the development server after changing the value.
 
-Until the token exists, the media page explains that uploads are disabled and the upload API returns `503`. Validation and reference tracking are already implemented and tested.
+If the token is removed, the media page explains that uploads are disabled and the upload API returns `503`.
 
 ### Resend
 
@@ -43,10 +43,11 @@ If `CONTACT_NOTIFICATION_EMAIL` is left empty, contact notifications fall back t
 
 - Admin-only media uploads with same-origin, TOTP-backed session and 20-per-hour limits.
 - Magic-byte validation accepts only JPEG, PNG, WebP, AVIF and PDF.
-- Images must be 8 MB or less, PDFs 15 MB or less, and decoded image limits prevent decompression abuse.
+- Image and PDF files must be 4 MB or less, and decoded image limits prevent decompression abuse. This stays below Vercel's server-upload request limit.
 - SVG, HTML, executable files, disguised MIME types and unsafe filenames are rejected.
 - Image alt text is mandatory; dimensions and SHA-256 checksums are stored.
 - Blob paths are environment-scoped and generated server-side.
+- Development image optimization permits private-IP resolution because some local networks resolve Vercel Blob through NAT64. Production keeps Next.js SSRF protection enabled.
 - Contact submissions use a honeypot, UUID idempotency keys, request-size limits and per-IP/global rate limits.
 - Stored message text is rendered as plain text only.
 - Replies are sent through Resend only after rechecking the admin session, origin and mutation limit.

@@ -10,6 +10,7 @@ import {
   settingsContentSchema,
   socialLinkContentSchema,
   slugify,
+  techStackContentSchema,
 } from "@/server/admin/content/schemas";
 
 describe("admin content schemas", () => {
@@ -27,6 +28,8 @@ describe("admin content schemas", () => {
       isAvailable: true,
       heroTagline: "A concise hero tagline.",
       heroFocus: "Currently building useful products.",
+      heroRotatingRoles: ["UX Designer", "AI Developer", "Founder"],
+      hireLabel: "HIRE ME",
       contactEmail: "person@example.com",
       contactPhone: "",
       availabilityNote: "Available for internships.",
@@ -34,6 +37,7 @@ describe("admin content schemas", () => {
       seoTitle: "Anmol Singh | Full Stack Developer",
       seoDescription: "Portfolio of Anmol Singh, a full-stack developer building database-backed products.",
       canonicalBaseUrl: "https://example.com",
+      techStackTitle: "Tech Stack",
       projectsTitle: "Projects",
       experienceTitle: "Experience",
       githubTitle: "GitHub Activity",
@@ -44,6 +48,8 @@ describe("admin content schemas", () => {
     expect(settingsContentSchema.safeParse(valid).success).toBe(true);
     expect(settingsContentSchema.safeParse({ ...valid, contactEmail: "invalid" }).success).toBe(false);
     expect(settingsContentSchema.safeParse({ ...valid, canonicalBaseUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(settingsContentSchema.safeParse({ ...valid, heroRotatingRoles: [] }).success).toBe(false);
+    expect(settingsContentSchema.safeParse({ ...valid, hireLabel: "" }).success).toBe(false);
   });
 
   it("requires three to five About paragraphs", () => {
@@ -69,17 +75,22 @@ describe("admin content schemas", () => {
       slug: "staywise-ai",
       title: "StayWise.ai",
       summary: "A full-stack hotel booking product with AI-assisted recommendations.",
+      category: "Full-stack app",
       features: ["AI recommendations"],
       technologies: ["React", "Node.js"],
       liveUrl: "https://example.com",
       githubUrl: "https://github.com/example/repo",
       status: "published",
+      launchStatus: "live",
+      coverMediaId: "",
       isFeatured: true,
     };
     expect(projectContentSchema.safeParse(valid).success).toBe(true);
     expect(projectContentSchema.safeParse({ ...valid, liveUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, status: "deleted" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, slug: "Bad Slug" }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, launchStatus: "retired" }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, coverMediaId: "not-an-id" }).success).toBe(false);
   });
 
   it("validates Experience dates and contribution rules", () => {
@@ -105,6 +116,12 @@ describe("admin content schemas", () => {
     expect(socialLinkContentSchema.safeParse({ platform: "GitHub", url: "https://github.com/example", isActive: true }).success).toBe(true);
     expect(socialLinkContentSchema.safeParse({ platform: "Facebook", url: "https://example.com", isActive: true }).success).toBe(false);
     expect(socialLinkContentSchema.safeParse({ platform: "X", url: "javascript:alert(1)", isActive: true }).success).toBe(false);
+  });
+
+  it("validates Tech Stack labels and icon keys", () => {
+    expect(techStackContentSchema.safeParse({ label: "React", iconKey: "react", isVisible: true }).success).toBe(true);
+    expect(techStackContentSchema.safeParse({ label: "", iconKey: "react", isVisible: true }).success).toBe(false);
+    expect(techStackContentSchema.safeParse({ label: "React", iconKey: "unsupported", isVisible: true }).success).toBe(false);
   });
 });
 

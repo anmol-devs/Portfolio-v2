@@ -1,13 +1,20 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { AboutPage, Experience, Project, SiteSettings, SocialLink } from "../src/server/db/models/index.js";
+import { AboutPage, Experience, Project, SiteSettings, SocialLink, TechStackItem } from "../src/server/db/models/index.js";
 import {
   previewAbout,
   previewExperience,
   previewProfile,
   previewProjects,
+  previewTechStack,
 } from "../src/features/public-home/data/preview-content.js";
 import type { ProjectView } from "../src/features/public-home/types.js";
+import {
+  DEFAULT_HERO_ROTATING_ROLES,
+  DEFAULT_HERO_TAGLINE,
+  DEFAULT_HIRE_LABEL,
+} from "../src/config/hero.js";
+import { PROJECT_SHOWCASE_DEFAULTS } from "../src/config/portfolio-showcase.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -41,8 +48,10 @@ async function main() {
     location: previewProfile.location,
     availability: { label: previewProfile.availability, isAvailable: true },
     hero: {
-      tagline: previewProfile.tagline,
+      tagline: DEFAULT_HERO_TAGLINE,
       focus: previewProfile.focus,
+      rotatingRoles: [...DEFAULT_HERO_ROTATING_ROLES],
+      hireLabel: DEFAULT_HIRE_LABEL,
     },
     contact: {
       email: previewProfile.email,
@@ -55,6 +64,7 @@ async function main() {
       canonicalBaseUrl,
     },
     sectionCopy: {
+      techStackTitle: "Tech Stack",
       projectsTitle: "Projects",
       experienceTitle: "Experience",
       githubTitle: "GitHub Activity",
@@ -79,11 +89,13 @@ async function main() {
     slug: project.id,
     title: project.title,
     summary: project.description,
+    category: PROJECT_SHOWCASE_DEFAULTS[project.id]?.category ?? "Project",
     features: project.features,
     technologies: project.technologies,
     liveUrl: project.liveUrl,
     githubUrl: project.githubUrl,
     status: projectStatus(project),
+    launchStatus: PROJECT_SHOWCASE_DEFAULTS[project.id]?.launchStatus ?? "live",
     isFeatured: true,
     order: index,
     publishedAt: projectStatus(project) === "published" ? new Date() : undefined,
@@ -115,17 +127,40 @@ async function main() {
     order: index,
   }));
 
+  const techStack = previewTechStack.map((item, index) => ({
+    label: item.label,
+    iconKey: item.iconKey,
+    isVisible: true,
+    order: index,
+  }));
+
   for (const document of [new SiteSettings(siteSettings), new AboutPage(aboutPage)]) {
     await document.validate();
   }
   for (const document of projects) await new Project(document).validate();
   for (const document of experiences) await new Experience(document).validate();
   for (const document of socialLinks) await new SocialLink(document).validate();
+  for (const document of techStack) await new TechStackItem(document).validate();
 
   if (apply) {
     await mongoose.connect(uri, { dbName, autoIndex: true });
 
-    await SiteSettings.findOneAndUpdate({ key: "site" }, { $set: siteSettings }, { upsert: true, runValidators: true });
+    const existingSettings = await SiteSettings.findOne({ key: "site" }).select({ hero: 1, resume: 1 }).lean();
+    await SiteSettings.findOneAndUpdate(
+      { key: "site" },
+      {
+        $set: {
+          ...siteSettings,
+          hero: {
+            ...siteSettings.hero,
+            artworkMediaId: existingSettings?.hero.artworkMediaId,
+            portraitMediaId: existingSettings?.hero.portraitMediaId,
+          },
+          resume: existingSettings?.resume ?? siteSettings.resume,
+        },
+      },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    );
     await AboutPage.findOneAndUpdate({ key: "about" }, { $set: aboutPage }, { upsert: true, runValidators: true });
 
     for (const project of projects) {
@@ -141,6 +176,13 @@ async function main() {
     for (const link of socialLinks) {
       await SocialLink.findOneAndUpdate({ platform: link.platform }, { $set: link }, { upsert: true, runValidators: true });
     }
+    for (const item of techStack) {
+      await TechStackItem.findOneAndUpdate(
+        { label: item.label },
+        { $setOnInsert: item },
+        { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      );
+    }
   }
 
   console.log(JSON.stringify({
@@ -152,6 +194,7 @@ async function main() {
       projects: projects.length,
       experiences: experiences.length,
       socialLinks: socialLinks.length,
+      techStack: techStack.length,
     },
   }, null, 2));
 

@@ -2,6 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-poppins);
+  --font-geist: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-instrument-serif);
 
@@ -117,4 +118,99 @@
     text-wrap: pretty;
   }
 
+  .hero-rise {
+    animation: hero-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .availability-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--success);
+    border-radius: 999px;
+    animation: availability-pulse 1s ease-out infinite;
+  }
+
+  .tech-marquee-track {
+    animation: tech-marquee 50s linear infinite;
+    will-change: transform;
+  }
+
+  .tech-stack-marquee {
+    --tech-stack-fade: 1.5rem;
+    mask-image: linear-gradient(to right, transparent, #000 var(--tech-stack-fade), #000 calc(100% - var(--tech-stack-fade)), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tech-stack-fade), #000 calc(100% - var(--tech-stack-fade)), transparent);
+  }
+
+  .tech-stack-marquee:hover .tech-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .project-view-enter {
+    animation: project-view-enter 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .project-card-enter {
+    animation: project-card-enter 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@media (min-width: 640px) {
+  .tech-stack-marquee {
+    --tech-stack-fade: 2.5rem;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes availability-pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes tech-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes project-view-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes project-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }

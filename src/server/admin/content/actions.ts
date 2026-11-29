@@ -9,6 +9,7 @@ import {
   parseProjectForm,
   parseSettingsForm,
   parseSocialLinkForm,
+  parseTechStackForm,
   firstIssueMessage,
   readFormString,
 } from "@/server/admin/content/form-data";
@@ -16,7 +17,7 @@ import { auditAdminMutation, beginAdminMutation } from "@/server/admin/content/m
 import { normalizeOrderUpdates, parseDateInput, planOrderMove } from "@/server/admin/content/schemas";
 import type { ContentActionState } from "@/server/admin/content/types";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
 function errorState(message: string, fieldError?: string): ContentActionState {
@@ -51,6 +52,27 @@ async function normalizeSocialLinkOrder() {
   }
 }
 
+async function normalizeTechStackOrder() {
+  const entries = await TechStackItem.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
+  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
+  if (updates.length > 0) {
+    await TechStackItem.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
+  }
+}
+
+async function validateProjectCover(coverMediaId: string, status: "draft" | "published" | "archived") {
+  if (!coverMediaId) {
+    return status === "published"
+      ? { ok: false as const, message: "Choose a cover image before publishing." }
+      : { ok: true as const, value: undefined };
+  }
+  if (!isValidObjectId(coverMediaId)) return { ok: false as const, message: "Choose a valid cover image." };
+  const media = await MediaAsset.findOne({ _id: coverMediaId, kind: "image", status: "active" }).select({ _id: 1 }).lean();
+  return media
+    ? { ok: true as const, value: media._id }
+    : { ok: false as const, message: "The selected cover image is unavailable." };
+}
+
 export async function updateSettingsAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
@@ -69,6 +91,8 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.availability.isAvailable = parsed.data.isAvailable;
   settings.hero.tagline = parsed.data.heroTagline;
   settings.hero.focus = parsed.data.heroFocus;
+  settings.hero.rotatingRoles = parsed.data.heroRotatingRoles;
+  settings.hero.hireLabel = parsed.data.hireLabel;
   settings.contact.email = parsed.data.contactEmail;
   settings.contact.phone = parsed.data.contactPhone || undefined;
   settings.contact.availabilityNote = parsed.data.availabilityNote;
@@ -76,6 +100,7 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.seo.title = parsed.data.seoTitle;
   settings.seo.description = parsed.data.seoDescription;
   settings.seo.canonicalBaseUrl = parsed.data.canonicalBaseUrl;
+  settings.sectionCopy.techStackTitle = parsed.data.techStackTitle;
   settings.sectionCopy.projectsTitle = parsed.data.projectsTitle;
   settings.sectionCopy.experienceTitle = parsed.data.experienceTitle;
   settings.sectionCopy.githubTitle = parsed.data.githubTitle;
@@ -144,12 +169,15 @@ export async function createProjectAction(_previous: ContentActionState, formDat
   if (!parsed.success) return errorState("Review the project values.", firstIssueMessage(parsed));
 
   await connectDB();
+  const cover = await validateProjectCover(parsed.data.coverMediaId, parsed.data.status);
+  if (!cover.ok) return errorState(cover.message, cover.message);
   const last = await Project.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
 
   let project;
   try {
     project = await Project.create({
       ...parsed.data,
+      coverMediaId: cover.value,
       order: (last?.order ?? -1) + 1,
       publishedAt: parsed.data.status === "published" ? new Date() : undefined,
     });
@@ -180,15 +208,20 @@ export async function updateProjectAction(_previous: ContentActionState, formDat
   await connectDB();
   const project = await Project.findById(id);
   if (!project) return errorState("Project not found.");
+  const cover = await validateProjectCover(parsed.data.coverMediaId, parsed.data.status);
+  if (!cover.ok) return errorState(cover.message, cover.message);
 
   project.slug = parsed.data.slug;
   project.title = parsed.data.title;
   project.summary = parsed.data.summary;
+  project.category = parsed.data.category;
   project.features = parsed.data.features;
   project.technologies = parsed.data.technologies;
   project.liveUrl = parsed.data.liveUrl;
   project.githubUrl = parsed.data.githubUrl;
   project.status = parsed.data.status;
+  project.launchStatus = parsed.data.launchStatus;
+  project.coverMediaId = cover.value;
   project.isFeatured = parsed.data.isFeatured;
   if (project.status === "published" && !project.publishedAt) project.publishedAt = new Date();
 
@@ -487,4 +520,112 @@ export async function deleteSocialLinkAction(formData: FormData) {
   invalidatePortfolioContent(["social"]);
   revalidatePath("/admin/social-links");
   redirect("/admin/social-links");
+}
+
+export async function createTechStackAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const parsed = parseTechStackForm(formData);
+  if (!parsed.success) return errorState("Review the technology values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const last = await TechStackItem.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+  let item;
+  try {
+    item = await TechStackItem.create({ ...parsed.data, order: (last?.order ?? -1) + 1 });
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That technology already exists.", "Choose a unique label.");
+    return errorState("Could not create the technology. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.tech-stack.created",
+    targetType: "TechStackItem",
+    targetId: item._id.toString(),
+    metadata: { label: item.label, iconKey: item.iconKey },
+  });
+  invalidatePortfolioContent(["tech-stack"]);
+  revalidatePath("/admin/tech-stack");
+  redirect(`/admin/tech-stack/${item._id.toString()}/edit`);
+}
+
+export async function updateTechStackAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const id = readFormString(formData, "techStackId");
+  if (!isValidObjectId(id)) return errorState("Technology not found.");
+  const parsed = parseTechStackForm(formData);
+  if (!parsed.success) return errorState("Review the technology values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const item = await TechStackItem.findById(id);
+  if (!item) return errorState("Technology not found.");
+  item.label = parsed.data.label;
+  item.iconKey = parsed.data.iconKey;
+  item.isVisible = parsed.data.isVisible;
+
+  try {
+    await item.save();
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That technology already exists.", "Choose a unique label.");
+    return errorState("Could not save the technology. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.tech-stack.updated",
+    targetType: "TechStackItem",
+    targetId: item._id.toString(),
+    metadata: { label: item.label, iconKey: item.iconKey, isVisible: item.isVisible },
+  });
+  invalidatePortfolioContent(["tech-stack"]);
+  revalidatePath("/admin/tech-stack");
+  return { status: "success", message: "Technology saved." };
+}
+
+export async function moveTechStackAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "techStackId");
+  const direction = readFormString(formData, "direction");
+  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
+
+  await connectDB();
+  const entries = await TechStackItem.find().select({ order: 1 }).lean();
+  const changes = planOrderMove(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })), id, direction);
+  if (changes.length === 0) redirect("/admin/tech-stack");
+
+  await TechStackItem.bulkWrite(
+    changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
+  );
+  await normalizeTechStackOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.tech-stack.reordered",
+    targetType: "TechStackItem",
+    targetId: id,
+    metadata: { direction },
+  });
+  invalidatePortfolioContent(["tech-stack"]);
+  revalidatePath("/admin/tech-stack");
+  redirect("/admin/tech-stack");
+}
+
+export async function deleteTechStackAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "techStackId");
+  if (!isValidObjectId(id)) throw new Error("Technology not found.");
+
+  await connectDB();
+  const item = await TechStackItem.findByIdAndDelete(id);
+  if (!item) throw new Error("Technology not found.");
+  await normalizeTechStackOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.tech-stack.deleted",
+    targetType: "TechStackItem",
+    targetId: id,
+    metadata: { label: item.label },
+  });
+  invalidatePortfolioContent(["tech-stack"]);
+  revalidatePath("/admin/tech-stack");
+  redirect("/admin/tech-stack");
 }

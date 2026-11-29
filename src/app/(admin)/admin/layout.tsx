@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const adminLinks = [
   ["Dashboard", "/admin"],
   ["Projects", "/admin/projects"],
+  ["Tech Stack", "/admin/tech-stack"],
   ["Experience", "/admin/experience"],
   ["Social", "/admin/social-links"],
   ["About", "/admin/about"],

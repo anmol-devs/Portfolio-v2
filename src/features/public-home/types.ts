@@ -9,12 +9,19 @@ export type ProjectView = {
   id: string;
   title: string;
   description: string;
+  category: string;
   features: readonly string[];
   technologies: readonly string[];
   liveUrl?: string;
   githubUrl?: string;
   status: "Live" | "Building";
-  cover: "agency" | "hotel" | "interview";
+  cover?: MediaImageView;
+};
+
+export type TechnologyView = {
+  id: string;
+  label: string;
+  iconKey: TechnologyIconKey;
 };
 
 export type ExperienceView = {
@@ -40,7 +47,24 @@ export type ProfileView = {
   socials: readonly SocialLinkView[];
 };
 
+export type MediaImageView = {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+};
+
+export type HeroImageView = MediaImageView;
+
+export type HeroView = {
+  artwork?: HeroImageView;
+  portrait?: HeroImageView;
+  rotatingRoles: readonly string[];
+  hireLabel: string;
+};
+
 export type SectionCopyView = {
+  techStackTitle: string;
   projectsTitle: string;
   experienceTitle: string;
   githubTitle: string;
@@ -57,6 +81,7 @@ export type SeoView = {
 
 export type SiteView = {
   profile: ProfileView;
+  hero: HeroView;
   sectionCopy: SectionCopyView;
   seo: SeoView;
 };
@@ -80,6 +105,7 @@ export type AboutView = {
 
 export type HomePageData = {
   site: SiteView;
+  techStack: readonly TechnologyView[];
   projects: readonly ProjectView[];
   experiences: readonly ExperienceView[];
   githubUsername: string;
@@ -89,3 +115,5 @@ export type AboutPageData = {
   site: SiteView;
   about: AboutView;
 };
+import type { TechnologyIconKey } from "@/config/technology-icons";
+

@@ -12,6 +12,8 @@ Last synchronized: 2026-11-28.
 - **Portfolio domain:** builtbyanmol.dev
 - **Status:** Open to Work
 - **Hero headline:** Anmol Singh - Full Stack Developer
+- **Hero tagline:** I do what I am proud of!!
+- **Hero rotating roles:** UX Designer, AI Developer, Founder
 - **About headline:** Building scalable web applications with MERN and AI.
 - **Short summary:** I build scalable MERN stack applications focused on clean architecture, performance, and AI integrations. Based in Jaipur, India. Open to remote opportunities.
 
@@ -73,7 +75,7 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Live URL:** https://crodonian.com
 - **Description:** Crodonian helps companies build their online presence through brand strategy, web development, UI/UX design, automation, and growth solutions. Its website highlights its services and completed projects.
 - **Features:** Brand-focused user experience; dedicated service and contact pages
-- **Stack:** Not currently stored in the portfolio database
+- **Stack:** React, Node.js, MongoDB
 
 ### StayWise.ai - Live
 

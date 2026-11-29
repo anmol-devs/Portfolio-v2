@@ -1,6 +1,6 @@
 # Portfolio v2 Implementation Specification
 
-Status: Approved for implementation - Phases 1-3 complete with TOTP enrolled; all primary admin CRUD, media library and contact inbox implemented; Blob/Resend credentials, media-reference selectors, analytics/backup and production integrations pending
+Status: Approved for implementation - Phases 1-3 complete with TOTP enrolled; all primary admin CRUD, media library and contact inbox implemented; local Blob and Resend integrations verified; media-reference selectors, analytics/backup and production deployment pending
 Date: 2026-11-28
 
 Authoritative supporting documents:
@@ -109,9 +109,9 @@ Required singleton key: `key: "site"`.
 
 - Identity: name, professional title, location, availability text/state
 - SEO: site title, description, canonical base URL, OG image media reference
-- Hero: headline, short subtitle, hero artwork media reference, portrait media reference, primary/secondary CTA copy
+- Hero: tagline, focus, rotating role labels, hire-link label, hero artwork media reference and portrait media reference
 - Contact: public email, phone, availability note, response-time note
-- Section copy: Projects, Experience, GitHub Activity, Contact, footer
+- Section copy: Tech Stack, Projects, Experience, GitHub Activity, Contact, footer
 - Resume: current media reference, file name, updated timestamp
 - Social preview and favicon references where editable
 
@@ -128,11 +128,12 @@ Required singleton key: `key: "about"`.
 
 ### Project
 
+- Category and separate public Live/Building state
+- Active image-cover media reference
 - title
 - summary
 - feature list
 - technology names: string array
-- cover media reference
 - live URL and optional GitHub URL
 - status: Draft | Published | Archived
 - featured flag

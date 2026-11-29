@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContactMessage, Experience, MediaAsset, Project, SocialLink } from "@/server/db/models";
+import { ContactMessage, Experience, MediaAsset, Project, SocialLink, TechStackItem } from "@/server/db/models";
 
 const validProject = {
   slug: "staywise-ai",
@@ -85,6 +85,17 @@ describe("MediaAsset model", () => {
     });
 
     await expect(media.validate()).resolves.toBeUndefined();
+  });
+});
+
+describe("TechStackItem model", () => {
+  it("requires a supported icon key", async () => {
+    const valid = new TechStackItem({ label: "React", iconKey: "react" });
+    await expect(valid.validate()).resolves.toBeUndefined();
+
+    const invalid = new TechStackItem({ label: "Unknown", iconKey: "unsupported" });
+    const error = await invalid.validate().catch((validationError) => validationError);
+    expect(error.errors.iconKey).toBeDefined();
   });
 });
 

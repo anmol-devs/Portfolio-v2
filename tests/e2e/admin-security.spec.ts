@@ -14,6 +14,9 @@ test("redirects unauthenticated admin routes to login", async ({ page }) => {
 
   await page.goto("/admin/messages");
   await expect(page).toHaveURL(/\/admin\/login$/);
+
+  await page.goto("/admin/tech-stack");
+  await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
 test("sets security headers on public and admin responses", async ({ page }) => {

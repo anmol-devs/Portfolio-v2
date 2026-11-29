@@ -35,6 +35,25 @@ export function SettingsForm({ settings }: { settings: SettingsAdminData }) {
           <div className="space-y-4">
             <AdminTextAreaField id="heroTagline" name="heroTagline" label="Hero tagline" defaultValue={settings.heroTagline} maxLength={320} rows={5} required />
             <AdminTextAreaField id="heroFocus" name="heroFocus" label="Current focus" defaultValue={settings.heroFocus} maxLength={180} rows={3} required />
+            <AdminTextAreaField
+              id="heroRotatingRoles"
+              name="heroRotatingRoles"
+              label="Rotating roles"
+              defaultValue={settings.heroRotatingRoles.join("\n")}
+              hint="One role per line. These rotate after the static professional title."
+              maxLength={240}
+              rows={4}
+              required
+            />
+            <AdminTextField
+              id="hireLabel"
+              name="hireLabel"
+              label="Hire link label"
+              defaultValue={settings.hireLabel}
+              hint="Shown beside the hero artwork and links to the public email."
+              maxLength={24}
+              required
+            />
           </div>
         </AdminPanel>
 
@@ -58,6 +77,7 @@ export function SettingsForm({ settings }: { settings: SettingsAdminData }) {
 
       <AdminPanel title="Section copy" description="Short labels used to frame the public sections.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <AdminTextField id="techStackTitle" name="techStackTitle" label="Tech Stack title" defaultValue={settings.techStackTitle} maxLength={60} required />
           <AdminTextField id="projectsTitle" name="projectsTitle" label="Projects title" defaultValue={settings.projectsTitle} maxLength={60} required />
           <AdminTextField id="experienceTitle" name="experienceTitle" label="Experience title" defaultValue={settings.experienceTitle} maxLength={60} required />
           <AdminTextField id="githubTitle" name="githubTitle" label="GitHub title" defaultValue={settings.githubTitle} maxLength={60} required />

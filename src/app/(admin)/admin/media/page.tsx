@@ -37,7 +37,7 @@ export default async function AdminMediaPage({
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.72fr)_minmax(20rem,0.38fr)]">
         <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-ink">Upload</h2>
-          <p className="mt-1 text-xs leading-5 text-ink-muted">JPEG, PNG, WebP, AVIF or PDF. Images are limited to 8 MB; PDFs to 15 MB.</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">JPEG, PNG, WebP, AVIF or PDF. Files are limited to 4 MB for reliable server uploads.</p>
           <div className="mt-5"><MediaUploadForm configured={isBlobConfigured()} /></div>
         </section>
         <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">

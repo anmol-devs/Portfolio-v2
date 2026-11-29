@@ -2,12 +2,13 @@ import "server-only";
 import { revalidatePath, updateTag } from "next/cache";
 import { PORTFOLIO_CACHE_TAGS } from "@/server/portfolio/cache-tags";
 
-export type PortfolioContentKind = "site" | "about" | "projects" | "experience" | "social" | "media" | "github";
+export type PortfolioContentKind = "site" | "about" | "projects" | "tech-stack" | "experience" | "social" | "media" | "github";
 
 const invalidationMap: Record<PortfolioContentKind, string[]> = {
   site: [PORTFOLIO_CACHE_TAGS.siteSettings],
   about: [PORTFOLIO_CACHE_TAGS.aboutPage],
   projects: [PORTFOLIO_CACHE_TAGS.projects],
+  "tech-stack": [PORTFOLIO_CACHE_TAGS.techStack],
   experience: [PORTFOLIO_CACHE_TAGS.experience],
   social: [PORTFOLIO_CACHE_TAGS.socialLinks, PORTFOLIO_CACHE_TAGS.siteSettings],
   media: [PORTFOLIO_CACHE_TAGS.media, PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.siteSettings],
@@ -18,6 +19,7 @@ const pathMap: Record<PortfolioContentKind, string[]> = {
   site: ["/", "/about"],
   about: ["/about"],
   projects: ["/"],
+  "tech-stack": ["/"],
   experience: ["/"],
   social: ["/"],
   media: ["/", "/about"],

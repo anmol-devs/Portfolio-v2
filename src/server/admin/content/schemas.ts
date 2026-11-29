@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TECHNOLOGY_ICON_KEYS, type TechnologyIconKey } from "@/config/technology-icons";
 
 const httpUrlSchema = z
   .string()
@@ -37,6 +38,11 @@ export const settingsContentSchema = z.object({
   isAvailable: z.boolean(),
   heroTagline: z.string().trim().min(20, "Use at least 20 characters.").max(320),
   heroFocus: z.string().trim().min(10, "Use at least 10 characters.").max(180),
+  heroRotatingRoles: z
+    .array(z.string().trim().min(1, "Enter a role.").max(40))
+    .min(1, "Add at least one rotating role.")
+    .max(6, "Use no more than six rotating roles."),
+  hireLabel: z.string().trim().min(1, "Enter the hire link label.").max(24),
   contactEmail: z.string().trim().email("Enter a valid contact email.").max(254),
   contactPhone: z.string().trim().max(40),
   availabilityNote: z.string().trim().min(10, "Use at least 10 characters.").max(240),
@@ -44,6 +50,7 @@ export const settingsContentSchema = z.object({
   seoTitle: z.string().trim().min(10, "Use at least 10 characters.").max(70),
   seoDescription: z.string().trim().min(30, "Use at least 30 characters.").max(170),
   canonicalBaseUrl: httpUrlSchema,
+  techStackTitle: z.string().trim().min(1).max(60),
   projectsTitle: z.string().trim().min(1).max(60),
   experienceTitle: z.string().trim().min(1).max(60),
   githubTitle: z.string().trim().min(1).max(60),
@@ -75,12 +82,24 @@ export const projectContentSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens."),
   title: z.string().trim().min(1, "Enter the project title.").max(120),
   summary: z.string().trim().min(30, "Use at least 30 characters.").max(600),
+  category: z.string().trim().min(1, "Enter a project category.").max(80),
   features: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one feature.").max(8),
   technologies: z.array(z.string().trim().min(1).max(60)).min(1, "Add at least one technology.").max(20),
   liveUrl: optionalHttpUrlSchema,
   githubUrl: optionalHttpUrlSchema,
   status: z.enum(["draft", "published", "archived"]),
+  launchStatus: z.enum(["live", "building"]),
+  coverMediaId: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^[a-f0-9]{24}$/i.test(value), "Choose a valid cover image."),
   isFeatured: z.boolean(),
+});
+
+export const techStackContentSchema = z.object({
+  label: z.string().trim().min(1, "Enter a technology label.").max(60),
+  iconKey: z.enum(TECHNOLOGY_ICON_KEYS as [TechnologyIconKey, ...TechnologyIconKey[]]),
+  isVisible: z.boolean(),
 });
 
 const dateInputSchema = z
@@ -129,6 +148,7 @@ export type AboutContentInput = z.infer<typeof aboutContentSchema>;
 export type ProjectContentInput = z.infer<typeof projectContentSchema>;
 export type ExperienceContentInput = z.infer<typeof experienceContentSchema>;
 export type SocialLinkContentInput = z.infer<typeof socialLinkContentSchema>;
+export type TechStackContentInput = z.infer<typeof techStackContentSchema>;
 
 export function planOrderMove<T extends { id: string; order: number }>(items: readonly T[], id: string, direction: "up" | "down") {
   const ordered = [...items].sort((left, right) => left.order - right.order);

@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+    qualities: [75, 85],
     remotePatterns: [
       {
         protocol: "https",

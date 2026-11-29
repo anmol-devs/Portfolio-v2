@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { put, del } from "@vercel/blob";
 import { getBlobToken, getServerEnv, isBlobConfigured } from "@/lib/env.server";
 import { getAuth } from "@/server/auth/auth";
@@ -15,7 +16,7 @@ import { tryRecordAuditEvent } from "@/server/security/audit";
 import { consumeRateLimit, rateLimitSubject } from "@/server/security/rate-limit";
 import { RATE_LIMIT_POLICIES } from "@/server/security/rate-limit/policies";
 import { isSameOriginRequest } from "@/server/security/request";
-import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
+import { PORTFOLIO_CACHE_TAGS } from "@/server/portfolio/cache-tags";
 
 function json(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   if (!decision.success) return json({ error: "Upload limit reached. Try again later." }, 429);
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_REQUEST_BYTES + 1024 * 1024) return json({ error: "Upload is too large." }, 413);
+  if (contentLength > MAX_REQUEST_BYTES) return json({ error: "Upload is too large." }, 413);
 
   let formData: FormData;
   try {
@@ -77,9 +78,10 @@ export async function POST(request: Request) {
     return json({ error: "Could not upload the file to Blob storage." }, 502);
   }
 
+  await connectDB();
+  let media;
   try {
-    await connectDB();
-    const media = await MediaAsset.create({
+    media = await MediaAsset.create({
       kind: inspection.kind,
       provider: "vercel-blob",
       storageKey: uploaded.pathname,
@@ -94,18 +96,19 @@ export async function POST(request: Request) {
       status: "active",
       createdBy: session.user.id,
     });
-    await tryRecordAuditEvent({
-      actorId: session.user.id,
-      action: "content.media.uploaded",
-      targetType: "MediaAsset",
-      targetId: media._id.toString(),
-      metadata: { kind: media.kind, mimeType: media.mimeType, sizeBytes: media.sizeBytes },
-      requestHeaders: request.headers,
-    });
-    invalidatePortfolioContent(["media"]);
-    return json({ media: { id: media._id.toString(), url: media.url, kind: media.kind } }, 201);
   } catch {
     await del(uploaded.url, { token }).catch(() => undefined);
     return json({ error: "The Blob upload was cleaned up because metadata could not be saved." }, 500);
   }
+
+  await tryRecordAuditEvent({
+    actorId: session.user.id,
+    action: "content.media.uploaded",
+    targetType: "MediaAsset",
+    targetId: media._id.toString(),
+    metadata: { kind: media.kind, mimeType: media.mimeType, sizeBytes: media.sizeBytes },
+    requestHeaders: request.headers,
+  });
+  revalidateTag(PORTFOLIO_CACHE_TAGS.media, { expire: 0 });
+  return json({ media: { id: media._id.toString(), url: media.url, kind: media.kind } }, 201);
 }

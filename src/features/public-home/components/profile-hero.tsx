@@ -1,88 +1,137 @@
-import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
-import { PublicContainer } from "@/components/ui/public-container";
+import Image from "next/image";
+import { RotatingRole } from "@/features/public-home/components/rotating-role";
 import { SocialLinks } from "@/features/public-home/components/social-links";
-import type { ProfileView } from "@/features/public-home/types";
+import type { HeroView, ProfileView } from "@/features/public-home/types";
 
-function HeroArtworkPlaceholder() {
+function RoleFrameCorners() {
   return (
-    <div aria-hidden="true" className="relative h-full w-full overflow-hidden bg-[#090909]">
-      <div className="absolute left-[8%] top-[12%] h-[64%] w-[52%] border border-white/20" />
-      <div className="absolute -right-[3%] top-[15%] size-[34%] rounded-full border-[18px] border-accent/80" />
-      <div className="absolute bottom-[14%] right-[20%] h-[36%] w-px bg-white/20" />
-      <div className="absolute bottom-[14%] right-[12%] h-px w-[18%] bg-white/20" />
-      <p className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2 text-center font-display text-3xl italic leading-[0.92] tracking-[-0.04em] text-white sm:text-5xl">
-        Build with intent.
-      </p>
-      <span className="absolute right-4 top-4 font-mono text-[0.52rem] uppercase tracking-[0.18em] text-white/65 sm:right-6 sm:top-6 sm:text-[0.58rem]">
-        Artwork placeholder
-      </span>
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <span className="absolute -left-[3px] -top-[3px] size-1.5 bg-[#2563eb]" />
+      <span className="absolute -right-[3px] -top-[3px] size-1.5 bg-[#2563eb]" />
+      <span className="absolute -bottom-[3px] -left-[3px] size-1.5 bg-[#2563eb]" />
+      <span className="absolute -bottom-[3px] -right-[3px] size-1.5 bg-[#2563eb]" />
+    </span>
+  );
+}
+
+function HireAnnotation({ email, name, label }: { email: string; name: string; label: string }) {
+  return (
+    <div className="absolute right-[calc(100%+1.25rem)] top-[78%] hidden flex-col items-end xl:flex">
+      <a
+        href={`mailto:${email}`}
+        aria-label={`${label} — ${name}`}
+        className="-rotate-6 whitespace-nowrap font-geist text-sm font-semibold uppercase tracking-[0.05em] text-white/70 transition-colors duration-200 hover:text-white"
+      >
+        {label}
+      </a>
+      <svg aria-hidden="true" viewBox="0 0 88 62" className="mt-1 h-14 w-[5.5rem] overflow-visible text-white/40">
+        <path
+          d="M10 4c12 15 9 31 23 40 9 6 23 8 39 4"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M63 41l10 7-9 6"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.25"
+        />
+      </svg>
     </div>
   );
 }
 
-export function ProfileHero({ profile }: { profile: ProfileView }) {
+export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: HeroView }) {
+  const initials = profile.name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
-    <section aria-labelledby="intro-title" className="pt-3 sm:pt-5">
-      <PublicContainer>
-        <div className="relative">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-surface sm:aspect-[2.45/1]">
-            <HeroArtworkPlaceholder />
-            <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-2.5 py-1.5 text-[0.62rem] font-medium text-white backdrop-blur-sm sm:bottom-4 sm:right-4 sm:text-[0.68rem]">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-              {profile.availability}
-            </div>
+    <section aria-labelledby="intro-title" className="pb-0 pt-6 sm:pb-5 sm:pt-10 lg:pt-12">
+      <div className="mx-auto w-[calc(100%-2rem)] max-w-[47.5rem] sm:w-[calc(100%-2.5rem)] xl:w-full">
+        <div className="hero-rise relative">
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
+            {hero.artwork ? (
+              <Image
+                src={hero.artwork.src}
+                alt={hero.artwork.alt}
+                fill
+                preload
+                sizes="(max-width: 1024px) 100vw, 760px"
+                className="object-cover"
+              />
+            ) : (
+              <div aria-hidden="true" className="absolute inset-0 bg-surface" />
+            )}
           </div>
 
-          <div className="absolute -bottom-9 left-5 flex size-20 items-center justify-center rounded-full border-[5px] border-canvas bg-paper text-lg font-semibold tracking-[-0.04em] text-paper-ink shadow-lg sm:-bottom-11 sm:left-7 sm:size-24 sm:text-xl">
-            AS
-          </div>
+          <HireAnnotation email={profile.email} name={profile.name} label={hero.hireLabel} />
 
-          <div className="absolute -left-24 top-[38%] hidden flex-col items-center text-ink-muted lg:flex" aria-hidden="true">
-            <span className="whitespace-nowrap font-display text-lg italic">Let&apos;s talk</span>
-            <svg viewBox="0 0 52 72" className="mt-1 h-16 w-12 overflow-visible">
-              <path d="M4 64c10-20 20-32 38-45" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-              <path d="M31 15l12 2-4 11" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+          <div className="absolute -bottom-[70px] left-1/2 z-10 size-[140px] -translate-x-1/2 overflow-hidden rounded-full border-4 border-canvas bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.46)] sm:-bottom-14 sm:left-8 sm:size-40 sm:translate-x-0">
+            {hero.portrait ? (
+              <Image
+                src={hero.portrait.src}
+                alt={hero.portrait.alt}
+                fill
+                loading="eager"
+                sizes="320px"
+                quality={85}
+                className="object-cover object-center"
+              />
+            ) : (
+              <div aria-hidden="true" className="grid size-full place-items-center bg-paper font-semibold tracking-[-0.05em] text-paper-ink">
+                {initials}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-12 sm:mt-14">
-          <h1 id="intro-title" className="font-display text-[2rem] italic leading-none tracking-[-0.035em] sm:text-[2.25rem]">
+        <div className="mt-[84px] flex justify-center sm:mt-10 sm:justify-end">
+          <span className="inline-flex h-10 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.025] px-4 font-geist text-sm font-medium text-ink">
+            <span aria-hidden="true" className="availability-dot relative size-2 rounded-full bg-success" />
+            {profile.availability}
+          </span>
+        </div>
+
+        <div className="hero-rise mt-6 text-center font-geist sm:mt-[4.25rem] sm:text-left [animation-delay:100ms]">
+          <h1 id="intro-title" className="font-display text-[2.2rem] italic leading-none tracking-[-0.035em] text-ink sm:text-[2.55rem]">
             {profile.name}
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-ink-muted sm:text-[0.95rem]">
-            I&apos;m a{" "}
-            <span className="inline-block border border-accent/40 px-1.5 py-0.5 font-medium text-ink">
+          <p className="sr-only">I am a {profile.role}. Also a {hero.rotatingRoles.join(", ")}.</p>
+          <div
+            aria-hidden="true"
+            className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-[1.05rem] leading-7 text-ink sm:mt-5 sm:justify-start sm:text-[1.25rem]"
+          >
+            <span className="text-ink-muted">I&apos;m a</span>
+            <span className="relative inline-flex items-center border border-[#2563eb] px-[7px] py-[3px] font-medium text-ink">
               {profile.role}
-            </span>{" "}
-            turning product ideas into fast, maintainable web applications.
-          </p>
-
-          <p className="mt-4 max-w-[51ch] text-sm leading-6 text-ink-muted sm:text-[0.95rem]">{profile.tagline}</p>
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <SocialLinks links={profile.socials} className="-ml-2" />
-            <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
-            <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-              <MapPin aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
-              {profile.location}
+              <RoleFrameCorners />
+            </span>
+            <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+              <span className="text-ink-muted">&amp;</span>
+              <RotatingRole roles={hero.rotatingRoles} />
             </span>
           </div>
 
-          <div className="mt-5 flex items-center justify-between gap-4 border-t border-line/70 pt-4">
-            <p className="flex items-center gap-2 text-xs text-ink-muted">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-              {profile.focus}
-            </p>
-            <Link href={profile.resumeUrl} className="group inline-flex items-center gap-1 text-xs font-medium text-ink transition-colors hover:text-accent">
-              Resume
-              <ArrowUpRight aria-hidden="true" className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.8} />
-            </Link>
-          </div>
+          <p className="mt-4 text-balance text-[1rem] leading-7 text-ink sm:mt-5 sm:text-[1.0625rem]">{profile.tagline}</p>
+
+          <SocialLinks
+            links={profile.socials}
+            variant="hero"
+            email={profile.email}
+            className="-ml-2 mt-4 justify-center sm:mt-5 sm:justify-start"
+          />
         </div>
-      </PublicContainer>
+      </div>
     </section>
   );
 }

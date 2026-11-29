@@ -6,6 +6,7 @@ import {
   settingsContentSchema,
   socialLinkContentSchema,
   slugify,
+  techStackContentSchema,
 } from "@/server/admin/content/schemas";
 
 export function readFormString(formData: FormData, key: string) {
@@ -21,6 +22,10 @@ export function readFormList(formData: FormData, key: string) {
   return cleanStringList(formData.getAll(key).map((value) => String(value)));
 }
 
+export function readFormLines(formData: FormData, key: string) {
+  return cleanStringList(readFormString(formData, key).split(/\r?\n|,/));
+}
+
 export function parseSettingsForm(formData: FormData) {
   return settingsContentSchema.safeParse({
     ownerName: readFormString(formData, "ownerName"),
@@ -30,6 +35,8 @@ export function parseSettingsForm(formData: FormData) {
     isAvailable: readFormBoolean(formData, "isAvailable"),
     heroTagline: readFormString(formData, "heroTagline"),
     heroFocus: readFormString(formData, "heroFocus"),
+    heroRotatingRoles: readFormLines(formData, "heroRotatingRoles"),
+    hireLabel: readFormString(formData, "hireLabel"),
     contactEmail: readFormString(formData, "contactEmail"),
     contactPhone: readFormString(formData, "contactPhone"),
     availabilityNote: readFormString(formData, "availabilityNote"),
@@ -37,6 +44,7 @@ export function parseSettingsForm(formData: FormData) {
     seoTitle: readFormString(formData, "seoTitle"),
     seoDescription: readFormString(formData, "seoDescription"),
     canonicalBaseUrl: readFormString(formData, "canonicalBaseUrl"),
+    techStackTitle: readFormString(formData, "techStackTitle"),
     projectsTitle: readFormString(formData, "projectsTitle"),
     experienceTitle: readFormString(formData, "experienceTitle"),
     githubTitle: readFormString(formData, "githubTitle"),
@@ -68,11 +76,14 @@ export function parseProjectForm(formData: FormData) {
     slug: suppliedSlug || slugify(title),
     title,
     summary: readFormString(formData, "summary"),
+    category: readFormString(formData, "category"),
     features: readFormList(formData, "features"),
     technologies: readFormList(formData, "technologies"),
     liveUrl: readFormString(formData, "liveUrl"),
     githubUrl: readFormString(formData, "githubUrl"),
     status: readFormString(formData, "status"),
+    launchStatus: readFormString(formData, "launchStatus"),
+    coverMediaId: readFormString(formData, "coverMediaId"),
     isFeatured: readFormBoolean(formData, "isFeatured"),
   });
 }
@@ -97,6 +108,14 @@ export function parseSocialLinkForm(formData: FormData) {
     platform: readFormString(formData, "platform"),
     url: readFormString(formData, "url"),
     isActive: readFormBoolean(formData, "isActive"),
+  });
+}
+
+export function parseTechStackForm(formData: FormData) {
+  return techStackContentSchema.safeParse({
+    label: readFormString(formData, "label"),
+    iconKey: readFormString(formData, "iconKey"),
+    isVisible: readFormBoolean(formData, "isVisible"),
   });
 }
 

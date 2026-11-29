@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isResendSenderAddress } from "@/lib/sender-address";
 
 const optionalString = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -17,6 +18,10 @@ const optionalSecret = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.string().min(32).optional(),
 );
+const optionalSender = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().max(320).refine(isResendSenderAddress, "RESEND_FROM_EMAIL must be an email or Name <email>").optional(),
+);
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -26,7 +31,7 @@ const serverEnvSchema = z.object({
   BETTER_AUTH_URL: optionalUrl,
   BETTER_AUTH_SECRET: optionalSecret,
   RESEND_API_KEY: optionalString,
-  RESEND_FROM_EMAIL: optionalEmail,
+  RESEND_FROM_EMAIL: optionalSender,
   CONTACT_NOTIFICATION_EMAIL: optionalEmail,
   BLOB_READ_WRITE_TOKEN: optionalString,
   UPSTASH_REDIS_REST_URL: optionalUrl,

@@ -3,17 +3,20 @@ import { getModel } from "@/server/db/model";
 import { isOptionalHttpUrl } from "@/server/db/validation";
 
 export type ProjectStatus = "draft" | "published" | "archived";
+export type ProjectLaunchStatus = "live" | "building";
 
 export interface IProject extends Document {
   slug: string;
   title: string;
   summary: string;
+  category: string;
   features: string[];
   technologies: string[];
   coverMediaId?: Types.ObjectId;
   liveUrl?: string;
   githubUrl?: string;
   status: ProjectStatus;
+  launchStatus: ProjectLaunchStatus;
   isFeatured: boolean;
   order: number;
   publishedAt?: Date;
@@ -32,12 +35,14 @@ const projectSchema = new Schema<IProject>(
     },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     summary: { type: String, required: true, trim: true, maxlength: 600 },
+    category: { type: String, required: true, trim: true, maxlength: 80, default: "Project" },
     features: { type: [String], default: [] },
     technologies: { type: [String], default: [] },
     coverMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     liveUrl: { type: String, trim: true, validate: { validator: isOptionalHttpUrl, message: "Live URL must be HTTP(S)" } },
     githubUrl: { type: String, trim: true, validate: { validator: isOptionalHttpUrl, message: "GitHub URL must be HTTP(S)" } },
     status: { type: String, enum: ["draft", "published", "archived"], default: "draft", index: true },
+    launchStatus: { type: String, enum: ["live", "building"], default: "live", required: true },
     isFeatured: { type: Boolean, default: false, index: true },
     order: { type: Number, default: 0, min: 0 },
     publishedAt: { type: Date },

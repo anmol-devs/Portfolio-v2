@@ -8,6 +8,8 @@ export type SettingsAdminData = {
   isAvailable: boolean;
   heroTagline: string;
   heroFocus: string;
+  heroRotatingRoles: string[];
+  hireLabel: string;
   contactEmail: string;
   contactPhone: string;
   availabilityNote: string;
@@ -15,6 +17,7 @@ export type SettingsAdminData = {
   seoTitle: string;
   seoDescription: string;
   canonicalBaseUrl: string;
+  techStackTitle: string;
   projectsTitle: string;
   experienceTitle: string;
   githubTitle: string;
@@ -40,14 +43,32 @@ export type ProjectAdminData = {
   slug: string;
   title: string;
   summary: string;
+  category: string;
   features: string[];
   technologies: string[];
   liveUrl: string;
   githubUrl: string;
   status: ProjectAdminStatus;
+  launchStatus: "live" | "building";
+  coverMediaId: string;
   isFeatured: boolean;
   order: number;
   updatedAt: string;
+};
+
+export type TechStackAdminData = {
+  id: string;
+  label: string;
+  iconKey: string;
+  isVisible: boolean;
+  order: number;
+  updatedAt: string;
+};
+
+export type ProjectCoverOption = {
+  id: string;
+  label: string;
+  url: string;
 };
 
 export type ExperienceAdminData = {

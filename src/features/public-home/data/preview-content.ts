@@ -1,11 +1,13 @@
 import type { AboutView, ExperienceView, ProfileView, ProjectView, SocialLinkView } from "@/features/public-home/types";
+import { DEFAULT_HERO_TAGLINE } from "@/config/hero";
+import { DEFAULT_TECH_STACK } from "@/config/portfolio-showcase";
 
 export const previewProfile = {
   name: "Anmol Singh",
   role: "Full Stack Developer",
   availability: "Open to work",
   location: "Jaipur, India",
-  tagline: "I build reliable web products across the MERN stack, with a focus on performance, clean architecture and useful AI.",
+  tagline: DEFAULT_HERO_TAGLINE,
   focus: "Currently building AI-powered MERN applications.",
   email: "anmolbhambra24@gmail.com",
   availabilityNote: "Open to internships, entry-level roles and freelance engineering.",
@@ -22,35 +24,42 @@ export const previewProjects: ProjectView[] = [
     id: "crodonian",
     title: "Crodonian",
     description: "A company site that turns brand direction, web development and automation into one clear digital presence.",
+    category: "Company website",
     features: ["Brand-led experience", "Service and contact journeys"],
-    technologies: [],
+    technologies: ["React", "Node.js", "MongoDB"],
     liveUrl: "https://crodonian.com",
     status: "Live",
-    cover: "agency",
   },
   {
     id: "staywise",
     title: "StayWise.ai",
     description: "AI-assisted hotel booking with Redis-backed performance, secure payments and a complete management dashboard.",
+    category: "Full-stack app",
     features: ["AI recommendations", "Razorpay payments", "Hotel dashboard"],
     technologies: ["React", "Node.js", "MongoDB", "Redis", "Tailwind CSS"],
     liveUrl: "https://staywiseai.vercel.app/",
     githubUrl: "https://github.com/anmol-devs/StayWise.ai",
     status: "Live",
-    cover: "hotel",
   },
   {
     id: "intervor",
     title: "Intervor AI",
     description: "A technical interview workspace with real-time voice, live coding and immediate AI feedback.",
+    category: "AI platform",
     features: ["Voice interviews", "Coding workspace", "AI feedback"],
     technologies: ["React", "TypeScript", "Node.js", "MongoDB", "Python"],
     liveUrl: "https://intervor.vercel.app/",
     githubUrl: "https://github.com/anmol-devs/AI-Interviewer",
     status: "Live",
-    cover: "interview",
   },
 ];
+
+export const previewTechStack = DEFAULT_TECH_STACK.map((item, index) => ({
+  id: item.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  label: item.label,
+  iconKey: item.iconKey,
+  order: index,
+}));
 
 export const previewExperience: ExperienceView[] = [
   {

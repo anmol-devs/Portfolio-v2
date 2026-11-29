@@ -4,7 +4,9 @@ Database-backed portfolio for Anmol Singh, built with Next.js App Router, TypeSc
 
 ## Status
 
-Phases 1 and 2 are complete. Phase 3 authentication and security are implemented. Admin content management now includes Site Settings, About, Projects, Experience and Social Links CRUD, plus a validated media library and contact inbox. Blob and Resend credentials are prepared as empty environment placeholders.
+Phases 1 and 2 are complete. Phase 3 authentication and security are implemented. Admin content management includes Site Settings, About, Projects, Experience and Social Links CRUD, a validated media library and contact inbox. Local Blob uploads and Resend contact delivery are configured and verified end to end.
+
+All supplied portfolio media is uploaded to Blob and referenced from Site Settings and Projects. The home page now includes the database-backed hero, non-wrapping Tech Stack marquee and project showcase with real covers, technology icons, statuses and grid/list views.
 
 ## Commands
 
@@ -18,6 +20,10 @@ npm run test:e2e
 npm run check
 npm run db:seed
 npm run db:seed:apply
+npm run db:hero:backfill
+npm run db:hero:backfill:apply
+npm run db:showcase:backfill
+npm run db:showcase:backfill:apply
 npm run db:migrate
 npm run db:migrate:apply
 npm run admin:setup
@@ -36,6 +42,7 @@ Public database reads use Next.js `use cache`, `cacheLife('max')` and the cache 
 Admin authentication and environment setup are documented in `docs/ops/AUTH-SETUP.md`.
 Admin content workflows are documented in `docs/ops/ADMIN-CONTENT.md`.
 Media and message credential setup is documented in `docs/ops/MEDIA-MESSAGES-SETUP.md`.
+Portfolio media mapping is documented in `docs/ops/PORTFOLIO-MEDIA.md`.
 
 ## Documentation
 
@@ -45,6 +52,7 @@ Media and message credential setup is documented in `docs/ops/MEDIA-MESSAGES-SET
 - `docs/ops/AUTH-SETUP.md`
 - `docs/ops/ADMIN-CONTENT.md`
 - `docs/ops/MEDIA-MESSAGES-SETUP.md`
+- `docs/ops/PORTFOLIO-MEDIA.md`
 - `docs/ops/FREE-TIER-ENVIRONMENTS.md`
 - `docs/ops/ATLAS-VERCEL-SETUP.md`
 - `docs/agent-workflow/SKILL-PREFLIGHT.md`

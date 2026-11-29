@@ -1,4 +1,5 @@
 import { Schema, type Document, type Types } from "mongoose";
+import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { getModel } from "@/server/db/model";
 import { isEmailAddress, isHttpUrl } from "@/server/db/validation";
 
@@ -14,6 +15,8 @@ export interface ISiteSettings extends Document {
   hero: {
     tagline: string;
     focus: string;
+    rotatingRoles: string[];
+    hireLabel: string;
     artworkMediaId?: Types.ObjectId;
     portraitMediaId?: Types.ObjectId;
   };
@@ -29,6 +32,7 @@ export interface ISiteSettings extends Document {
     canonicalBaseUrl: string;
   };
   sectionCopy: {
+    techStackTitle: string;
     projectsTitle: string;
     experienceTitle: string;
     githubTitle: string;
@@ -57,6 +61,11 @@ const heroSchema = new Schema(
   {
     tagline: { type: String, required: true, trim: true, maxlength: 320 },
     focus: { type: String, required: true, trim: true, maxlength: 180 },
+    rotatingRoles: {
+      type: [{ type: String, trim: true, maxlength: 40 }],
+      default: () => [...DEFAULT_HERO_ROTATING_ROLES],
+    },
+    hireLabel: { type: String, trim: true, maxlength: 24, default: DEFAULT_HIRE_LABEL },
     artworkMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     portraitMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
   },
@@ -95,6 +104,7 @@ const seoSchema = new Schema(
 
 const sectionCopySchema = new Schema(
   {
+    techStackTitle: { type: String, default: "Tech Stack", trim: true, maxlength: 60 },
     projectsTitle: { type: String, default: "Projects", trim: true, maxlength: 60 },
     experienceTitle: { type: String, default: "Experience", trim: true, maxlength: 60 },
     githubTitle: { type: String, default: "GitHub Activity", trim: true, maxlength: 60 },

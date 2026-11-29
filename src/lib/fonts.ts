@@ -1,4 +1,10 @@
-import { Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
+
+export const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+  display: "swap",
+});
 
 export const sans = Poppins({
   subsets: ["latin"],

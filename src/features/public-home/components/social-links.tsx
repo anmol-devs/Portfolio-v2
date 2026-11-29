@@ -1,4 +1,5 @@
 import { siGithub, siX } from "simple-icons";
+import { Mail } from "lucide-react";
 import type { SocialLinkView, SocialPlatform } from "@/features/public-home/types";
 import { cn } from "@/lib/cn";
 
@@ -14,11 +15,18 @@ const iconPaths: Record<SocialPlatform, string> = {
 type SocialLinksProps = {
   links: readonly SocialLinkView[];
   className?: string;
+  variant?: "default" | "hero";
+  email?: string;
 };
 
-export function SocialLinks({ links, className }: SocialLinksProps) {
+const linkClassName = {
+  default: "flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink",
+  hero: "flex size-10 items-center justify-center rounded-md text-ink-muted transition-colors duration-200 hover:text-ink",
+} as const;
+
+export function SocialLinks({ links, className, variant = "default", email }: SocialLinksProps) {
   return (
-    <div className={cn("flex items-center gap-1", className)}>
+    <div className={cn("flex items-center", variant === "hero" ? "gap-2 sm:gap-3" : "gap-1", className)}>
       {links.map((link) => (
         <a
           key={link.platform}
@@ -26,13 +34,18 @@ export function SocialLinks({ links, className }: SocialLinksProps) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={link.platform}
-          className="flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink"
+          className={linkClassName[variant]}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1.05rem]" fill="currentColor">
             <path d={iconPaths[link.platform]} />
           </svg>
         </a>
       ))}
+      {email ? (
+        <a href={`mailto:${email}`} aria-label="Email" className={linkClassName[variant]}>
+          <Mail aria-hidden="true" className={variant === "hero" ? "size-6" : "size-[1.05rem]"} strokeWidth={1.7} />
+        </a>
+      ) : null}
     </div>
   );
 }

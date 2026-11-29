@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useState } from "react";
 import { useUnsavedChanges } from "@/features/admin/content/hooks/use-unsaved-changes";
 import {
@@ -16,6 +17,7 @@ import {
   INITIAL_CONTENT_ACTION_STATE,
   type ProjectAdminData,
   type ProjectAdminStatus,
+  type ProjectCoverOption,
 } from "@/server/admin/content/types";
 
 function RepeatableList({
@@ -71,7 +73,7 @@ function RepeatableList({
   );
 }
 
-export function ProjectForm({ project }: { project?: ProjectAdminData }) {
+export function ProjectForm({ project, coverOptions }: { project?: ProjectAdminData; coverOptions: ProjectCoverOption[] }) {
   const isCreate = !project;
   const [state, action, pending] = useActionState(
     isCreate ? createProjectAction : updateProjectAction,
@@ -80,7 +82,9 @@ export function ProjectForm({ project }: { project?: ProjectAdminData }) {
   const [dirty, setDirty] = useState(false);
   const [features, setFeatures] = useState(project?.features.length ? project.features : [""]);
   const [technologies, setTechnologies] = useState(project?.technologies.length ? project.technologies : [""]);
+  const [coverMediaId, setCoverMediaId] = useState(project?.coverMediaId ?? "");
   useUnsavedChanges(dirty);
+  const selectedCover = coverOptions.find((option) => option.id === coverMediaId);
 
   return (
     <form action={action} className="space-y-5" onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
@@ -91,6 +95,7 @@ export function ProjectForm({ project }: { project?: ProjectAdminData }) {
           <div className="space-y-4">
             <AdminTextField id="title" name="title" label="Title" defaultValue={project?.title ?? ""} maxLength={120} required />
             <AdminTextField id="slug" name="slug" label="URL slug" defaultValue={project?.slug ?? ""} maxLength={100} hint="Lowercase letters, numbers and hyphens. Leave blank to derive it from the title." />
+            <AdminTextField id="category" name="category" label="Category" defaultValue={project?.category ?? ""} maxLength={80} hint="Shown under the project title, for example Full-stack app." required />
             <AdminTextAreaField id="summary" name="summary" label="Summary" defaultValue={project?.summary ?? ""} maxLength={600} rows={5} required />
           </div>
         </AdminPanel>
@@ -102,6 +107,10 @@ export function ProjectForm({ project }: { project?: ProjectAdminData }) {
                 <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>
               ))}
             </AdminSelectField>
+            <AdminSelectField id="launchStatus" name="launchStatus" label="Public status" defaultValue={project?.launchStatus ?? "live"}>
+              <option value="live">Live</option>
+              <option value="building">Building</option>
+            </AdminSelectField>
             <AdminCheckbox id="isFeatured" name="isFeatured" label="Featured project" hint="Keeps this project marked as featured in the database." defaultChecked={project?.isFeatured ?? true} />
             {project ? (
               <dl className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas p-4 text-xs text-ink-muted">
@@ -112,6 +121,43 @@ export function ProjectForm({ project }: { project?: ProjectAdminData }) {
           </div>
         </AdminPanel>
       </div>
+
+      <AdminPanel title="Cover image" description="Select an active image from the media library. A cover is required before publishing.">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          <div className="space-y-3">
+            <AdminSelectField
+              id="coverMediaId"
+              name="coverMediaId"
+              label="Project cover"
+              value={coverMediaId}
+              onChange={(event) => {
+                setCoverMediaId(event.target.value);
+                setDirty(true);
+              }}
+            >
+              <option value="">No cover selected</option>
+              {project?.coverMediaId && !coverOptions.some((option) => option.id === project.coverMediaId) ? (
+                <option value={project.coverMediaId}>Current cover (unavailable)</option>
+              ) : null}
+              {coverOptions.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
+            </AdminSelectField>
+            {coverOptions.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-muted">Upload an image in the <a href="/admin/media" className="underline underline-offset-4 hover:text-ink">media library</a> first.</p>
+            ) : null}
+          </div>
+          {selectedCover ? (
+            <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-canvas">
+              <Image src={selectedCover.url} alt="" fill sizes="288px" className="object-cover" />
+            </div>
+          ) : (
+            <div className="grid aspect-[16/10] place-items-center rounded-xl border border-dashed border-line bg-canvas px-4 text-center text-xs text-ink-muted">
+              Select a cover to preview it.
+            </div>
+          )}
+        </div>
+      </AdminPanel>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <AdminPanel title="Feature labels" description="Short proof points shown alongside the project. One to eight.">

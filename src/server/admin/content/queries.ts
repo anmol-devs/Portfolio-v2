@@ -1,13 +1,16 @@
 import "server-only";
 import { isValidObjectId } from "mongoose";
+import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import type {
   AboutAdminData,
   ExperienceAdminData,
   ProjectAdminData,
   SettingsAdminData,
   SocialLinkAdminData,
+  TechStackAdminData,
+  ProjectCoverOption,
 } from "@/server/admin/content/types";
 
 export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
@@ -23,6 +26,10 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
     isAvailable: settings.availability.isAvailable,
     heroTagline: settings.hero.tagline,
     heroFocus: settings.hero.focus,
+    heroRotatingRoles: settings.hero.rotatingRoles?.length
+      ? [...settings.hero.rotatingRoles]
+      : [...DEFAULT_HERO_ROTATING_ROLES],
+    hireLabel: settings.hero.hireLabel || DEFAULT_HIRE_LABEL,
     contactEmail: settings.contact.email,
     contactPhone: settings.contact.phone ?? "",
     availabilityNote: settings.contact.availabilityNote,
@@ -30,6 +37,7 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
     seoTitle: settings.seo.title,
     seoDescription: settings.seo.description,
     canonicalBaseUrl: settings.seo.canonicalBaseUrl,
+    techStackTitle: settings.sectionCopy.techStackTitle,
     projectsTitle: settings.sectionCopy.projectsTitle,
     experienceTitle: settings.sectionCopy.experienceTitle,
     githubTitle: settings.sectionCopy.githubTitle,
@@ -65,11 +73,14 @@ export async function getProjectsForAdmin(): Promise<ProjectAdminData[]> {
     slug: project.slug,
     title: project.title,
     summary: project.summary,
+    category: project.category,
     features: [...project.features],
     technologies: [...project.technologies],
     liveUrl: project.liveUrl ?? "",
     githubUrl: project.githubUrl ?? "",
     status: project.status,
+    launchStatus: project.launchStatus,
+    coverMediaId: project.coverMediaId?.toString() ?? "",
     isFeatured: project.isFeatured,
     order: project.order,
     updatedAt: new Date(project.updatedAt).toISOString(),
@@ -86,14 +97,58 @@ export async function getProjectForAdmin(id: string): Promise<ProjectAdminData |
     slug: project.slug,
     title: project.title,
     summary: project.summary,
+    category: project.category,
     features: [...project.features],
     technologies: [...project.technologies],
     liveUrl: project.liveUrl ?? "",
     githubUrl: project.githubUrl ?? "",
     status: project.status,
+    launchStatus: project.launchStatus,
+    coverMediaId: project.coverMediaId?.toString() ?? "",
     isFeatured: project.isFeatured,
     order: project.order,
     updatedAt: new Date(project.updatedAt).toISOString(),
+  };
+}
+
+export async function getProjectCoverOptions(): Promise<ProjectCoverOption[]> {
+  await connectDB();
+  const media = await MediaAsset.find({ status: "active", kind: "image" })
+    .sort({ createdAt: -1 })
+    .select({ fileName: 1, altText: 1, url: 1 })
+    .lean();
+  return media.map((asset) => ({
+    id: asset._id.toString(),
+    label: asset.altText ? `${asset.fileName} — ${asset.altText}` : asset.fileName,
+    url: asset.url,
+  }));
+}
+
+export async function getTechStackForAdmin(): Promise<TechStackAdminData[]> {
+  await connectDB();
+  const items = await TechStackItem.find().sort({ order: 1, createdAt: 1 }).lean();
+  return items.map((item) => ({
+    id: item._id.toString(),
+    label: item.label,
+    iconKey: item.iconKey,
+    isVisible: item.isVisible,
+    order: item.order,
+    updatedAt: new Date(item.updatedAt).toISOString(),
+  }));
+}
+
+export async function getTechStackItemForAdmin(id: string): Promise<TechStackAdminData | null> {
+  if (!isValidObjectId(id)) return null;
+  await connectDB();
+  const item = await TechStackItem.findById(id).lean();
+  if (!item) return null;
+  return {
+    id: item._id.toString(),
+    label: item.label,
+    iconKey: item.iconKey,
+    isVisible: item.isVisible,
+    order: item.order,
+    updatedAt: new Date(item.updatedAt).toISOString(),
   };
 }
 

@@ -3,14 +3,16 @@ import { ExperienceSection } from "@/features/public-home/components/experience-
 import { GitHubSection } from "@/features/public-home/components/github-section";
 import { ProfileHero } from "@/features/public-home/components/profile-hero";
 import { ProjectsSection } from "@/features/public-home/components/projects-section";
+import { TechStackSection } from "@/features/public-home/components/tech-stack-section";
 import { getHomePageData } from "@/server/portfolio/queries";
 
 export default async function HomePage() {
-  const { site, projects, experiences, githubUsername } = await getHomePageData();
+  const { site, projects, techStack, experiences, githubUsername } = await getHomePageData();
 
   return (
     <>
-      <ProfileHero profile={site.profile} />
+      <ProfileHero profile={site.profile} hero={site.hero} />
+      <TechStackSection items={techStack} title={site.sectionCopy.techStackTitle} />
       <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} />
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
       <GitHubSection title={site.sectionCopy.githubTitle} username={githubUsername} />

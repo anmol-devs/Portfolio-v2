@@ -3,14 +3,17 @@
 ## Implemented
 
 - Shared authenticated mutation boundary with same-origin checks, per-session rate limiting, safe audit logging and public cache invalidation.
-- Site Settings editor for identity, hero copy, contact details, search metadata and section labels.
+- Site Settings editor for identity, hero copy, rotating roles, hire-link label, contact details, search metadata and section labels including Tech Stack.
+- Tech Stack CRUD for labels, supported brand icons, visibility and ordering.
 - About editor for biography, education, current focus and one-to-five working principles.
 - Projects list with draft, published and archived states.
-- Project create/edit forms for summaries, feature labels, technology labels, optional links and featured state.
+- Project create/edit forms for categories, public Live/Building state, active-media covers, summaries, features, technologies, optional links and featured state.
 - Project ordering controls, permanent deletion with confirmation, and audit events for create, update, reorder and deletion.
 - Experience CRUD with date validation, current-role handling, visibility, contribution/technology labels, ordering and deletion.
 - Social Links CRUD for LinkedIn, GitHub and X with activity state, unique-platform validation, ordering and deletion.
 - Media library with authenticated uploads, magic-byte validation, alt text, references, search, trash and restore.
+- All supplied hero, portrait, resume and project-cover assets uploaded and referenced; project covers render through Next.js image optimization.
+- Public hero media is resolved from active MediaAsset records with the `media` cache tag.
 - Contact inbox with delivery state, read/unread state, search and Resend replies.
 - Contiguous order normalization after reorder/delete operations.
 - Server-side Zod validation, safe URL protocols, duplicate-slug handling and unsaved-change warnings.
@@ -24,7 +27,7 @@
 5. A safe audit event records the actor, action, target and hashed request metadata.
 6. Relevant public cache tags and routes are invalidated immediately.
 
-Settings changes refresh both routes under the public layout. About changes refresh `/about`. Project, Experience and Social Link changes refresh the home route and their management lists.
+Settings changes refresh both routes under the public layout. About changes refresh `/about`. Project, Experience and Social Link changes refresh the home route and their management lists. Hero media reference changes invalidate the `media`, `site-settings`, `projects` and public layout caches.
 
 ## Project Lifecycle
 
@@ -35,5 +38,5 @@ Settings changes refresh both routes under the public layout. About changes refr
 
 ## Remaining Management Work
 
-- Assigning media references from the Project/Settings forms.
 - Dashboard content analytics and authenticated backup export.
+- Assigning hero artwork, hero portrait and resume media references from the admin forms.

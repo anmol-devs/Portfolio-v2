@@ -1,6 +1,12 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { SiteMark } from "@/components/layout/site-mark";
 
 export function PublicHeader() {
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+
   return (
     <header>
       <div className="flex items-center justify-between px-4 py-4 sm:px-5 sm:py-5">

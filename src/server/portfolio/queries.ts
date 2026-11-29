@@ -1,30 +1,34 @@
 import "server-only";
+import type { Types } from "mongoose";
 import { cacheLife, cacheTag } from "next/cache";
+import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import type {
   AboutPageData,
   AboutView,
   ExperienceView,
+  HeroImageView,
   HomePageData,
   ProjectView,
   SiteView,
+  TechnologyView,
 } from "@/features/public-home/types";
 import { siteConfig } from "@/config/site";
 import { PORTFOLIO_CACHE_TAGS } from "@/server/portfolio/cache-tags";
 
-const projectCovers = {
-  crodonian: "agency",
-  "staywise-ai": "hotel",
-  "intervor-ai": "interview",
-} as const;
+type MediaRecord = {
+  url: string;
+  width?: number | null;
+  height?: number | null;
+  altText?: string | null;
+};
 
-function projectCover(slug: string, index: number): ProjectView["cover"] {
-  const knownCover = projectCovers[slug as keyof typeof projectCovers];
-  if (knownCover) return knownCover;
-
-  const fallbacks: ProjectView["cover"][] = ["agency", "hotel", "interview"];
-  return fallbacks[index % fallbacks.length] ?? "agency";
+function resolveMediaImage(mediaById: Map<string, MediaRecord>, id?: Types.ObjectId | null): HeroImageView | undefined {
+  if (!id) return undefined;
+  const media = mediaById.get(id.toString());
+  if (!media?.url || !media.width || !media.height || !media.altText) return undefined;
+  return { src: media.url, width: media.width, height: media.height, alt: media.altText };
 }
 
 function formatMonthYear(value: Date) {
@@ -47,7 +51,7 @@ function formatExperiencePeriod(startDate: Date, endDate?: Date | null, isCurren
 export async function getSiteView(): Promise<SiteView> {
   "use cache";
   cacheLife("max");
-  cacheTag(PORTFOLIO_CACHE_TAGS.siteSettings, PORTFOLIO_CACHE_TAGS.socialLinks);
+  cacheTag(PORTFOLIO_CACHE_TAGS.siteSettings, PORTFOLIO_CACHE_TAGS.socialLinks, PORTFOLIO_CACHE_TAGS.media);
 
   await connectDB();
 
@@ -59,6 +63,16 @@ export async function getSiteView(): Promise<SiteView> {
   if (!settings) {
     throw new Error("Site settings are not configured");
   }
+
+  const mediaIds = [settings.hero.artworkMediaId, settings.hero.portraitMediaId].filter(
+    (id): id is Types.ObjectId => Boolean(id),
+  );
+  const media = mediaIds.length
+    ? await MediaAsset.find({ _id: { $in: mediaIds }, status: "active" })
+        .select({ url: 1, width: 1, height: 1, altText: 1 })
+        .lean()
+    : [];
+  const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset]));
 
   return {
     profile: {
@@ -73,7 +87,16 @@ export async function getSiteView(): Promise<SiteView> {
       resumeUrl: "/resume",
       socials: socials.map((social) => ({ platform: social.platform, href: social.url })),
     },
+    hero: {
+      artwork: resolveMediaImage(mediaById, settings.hero.artworkMediaId),
+      portrait: resolveMediaImage(mediaById, settings.hero.portraitMediaId),
+      rotatingRoles: settings.hero.rotatingRoles?.length
+        ? [...settings.hero.rotatingRoles]
+        : [...DEFAULT_HERO_ROTATING_ROLES],
+      hireLabel: settings.hero.hireLabel || DEFAULT_HIRE_LABEL,
+    },
     sectionCopy: {
+      techStackTitle: settings.sectionCopy.techStackTitle || "Tech Stack",
       projectsTitle: settings.sectionCopy.projectsTitle,
       experienceTitle: settings.sectionCopy.experienceTitle,
       githubTitle: settings.sectionCopy.githubTitle,
@@ -89,26 +112,58 @@ export async function getSiteView(): Promise<SiteView> {
   };
 }
 
-export async function getProjectsView(): Promise<ProjectView[]> {
+export async function getTechStackView(): Promise<TechnologyView[]> {
   "use cache";
   cacheLife("max");
-  cacheTag(PORTFOLIO_CACHE_TAGS.projects);
+  cacheTag(PORTFOLIO_CACHE_TAGS.techStack);
 
   await connectDB();
 
-  const projects = await Project.find({ status: "published" }).sort({ order: 1, publishedAt: -1 }).lean();
+  const items = await TechStackItem.find({ isVisible: true }).sort({ order: 1, createdAt: 1 }).lean();
+  return items.map((item) => ({ id: item._id.toString(), label: item.label, iconKey: item.iconKey }));
+}
 
-  return projects.map((project, index) => ({
+async function loadProjectsView(filter: Record<string, unknown>, limit?: number): Promise<ProjectView[]> {
+  await connectDB();
+  let query = Project.find(filter).sort({ order: 1, publishedAt: -1 });
+  if (limit) query = query.limit(limit);
+  const projects = await query.lean();
+  const coverIds = projects
+    .map((project) => project.coverMediaId)
+    .filter((id): id is Types.ObjectId => Boolean(id));
+  const covers = coverIds.length
+    ? await MediaAsset.find({ _id: { $in: coverIds }, status: "active" })
+        .select({ url: 1, width: 1, height: 1, altText: 1 })
+        .lean()
+    : [];
+  const coversById = new Map(covers.map((asset) => [asset._id.toString(), asset]));
+
+  return projects.map((project) => ({
     id: project.slug,
     title: project.title,
     description: project.summary,
+    category: project.category || "Project",
     features: project.features,
     technologies: project.technologies,
     liveUrl: project.liveUrl || undefined,
     githubUrl: project.githubUrl || undefined,
-    status: "Live",
-    cover: projectCover(project.slug, index),
+    status: project.launchStatus === "building" ? "Building" : "Live",
+    cover: resolveMediaImage(coversById, project.coverMediaId),
   }));
+}
+
+export async function getFeaturedProjectsView(): Promise<ProjectView[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.media);
+  return loadProjectsView({ status: "published", isFeatured: true }, 4);
+}
+
+export async function getAllProjectsView(): Promise<ProjectView[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.media);
+  return loadProjectsView({ status: "published" });
 }
 
 export async function getExperiencesView(): Promise<ExperienceView[]> {
@@ -162,15 +217,17 @@ export async function getAboutPageView(): Promise<AboutView> {
 }
 
 export async function getHomePageData(): Promise<HomePageData> {
-  const [site, projects, experiences] = await Promise.all([
+  const [site, projects, techStack, experiences] = await Promise.all([
     getSiteView(),
-    getProjectsView(),
+    getFeaturedProjectsView(),
+    getTechStackView(),
     getExperiencesView(),
   ]);
 
   return {
     site,
     projects,
+    techStack,
     experiences,
     githubUsername: siteConfig.githubUsername,
   };
