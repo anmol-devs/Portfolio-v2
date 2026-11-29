@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "graphify-out/**",
     ".taste-skill/**",
+    ".artifacts/**",
     ".impeccable/**",
     "next-env.d.ts",
   ]),

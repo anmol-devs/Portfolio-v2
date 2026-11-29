@@ -1,0 +1,105 @@
+import {
+  aboutContentSchema,
+  cleanStringList,
+  experienceContentSchema,
+  projectContentSchema,
+  settingsContentSchema,
+  socialLinkContentSchema,
+  slugify,
+} from "@/server/admin/content/schemas";
+
+export function readFormString(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
+export function readFormBoolean(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return value === "on" || value === "true" || value === "1";
+}
+
+export function readFormList(formData: FormData, key: string) {
+  return cleanStringList(formData.getAll(key).map((value) => String(value)));
+}
+
+export function parseSettingsForm(formData: FormData) {
+  return settingsContentSchema.safeParse({
+    ownerName: readFormString(formData, "ownerName"),
+    professionalTitle: readFormString(formData, "professionalTitle"),
+    location: readFormString(formData, "location"),
+    availabilityLabel: readFormString(formData, "availabilityLabel"),
+    isAvailable: readFormBoolean(formData, "isAvailable"),
+    heroTagline: readFormString(formData, "heroTagline"),
+    heroFocus: readFormString(formData, "heroFocus"),
+    contactEmail: readFormString(formData, "contactEmail"),
+    contactPhone: readFormString(formData, "contactPhone"),
+    availabilityNote: readFormString(formData, "availabilityNote"),
+    responseTimeNote: readFormString(formData, "responseTimeNote"),
+    seoTitle: readFormString(formData, "seoTitle"),
+    seoDescription: readFormString(formData, "seoDescription"),
+    canonicalBaseUrl: readFormString(formData, "canonicalBaseUrl"),
+    projectsTitle: readFormString(formData, "projectsTitle"),
+    experienceTitle: readFormString(formData, "experienceTitle"),
+    githubTitle: readFormString(formData, "githubTitle"),
+    contactTitle: readFormString(formData, "contactTitle"),
+    contactCta: readFormString(formData, "contactCta"),
+    footerNote: readFormString(formData, "footerNote"),
+  });
+}
+
+export function parseAboutForm(formData: FormData) {
+  return aboutContentSchema.safeParse({
+    headline: readFormString(formData, "headline"),
+    introduction: readFormString(formData, "introduction"),
+    paragraphs: formData.getAll("paragraphs").map((value) => String(value).trim()).filter(Boolean),
+    educationDegree: readFormString(formData, "educationDegree"),
+    educationInstitution: readFormString(formData, "educationInstitution"),
+    educationDetail: readFormString(formData, "educationDetail"),
+    educationPeriod: readFormString(formData, "educationPeriod"),
+    currentFocus: readFormString(formData, "currentFocus"),
+    principleTitles: formData.getAll("principleTitle").map((value) => String(value).trim()).filter(Boolean),
+    principleDescriptions: formData.getAll("principleDescription").map((value) => String(value).trim()).filter(Boolean),
+  });
+}
+
+export function parseProjectForm(formData: FormData) {
+  const title = readFormString(formData, "title");
+  const suppliedSlug = readFormString(formData, "slug");
+  return projectContentSchema.safeParse({
+    slug: suppliedSlug || slugify(title),
+    title,
+    summary: readFormString(formData, "summary"),
+    features: readFormList(formData, "features"),
+    technologies: readFormList(formData, "technologies"),
+    liveUrl: readFormString(formData, "liveUrl"),
+    githubUrl: readFormString(formData, "githubUrl"),
+    status: readFormString(formData, "status"),
+    isFeatured: readFormBoolean(formData, "isFeatured"),
+  });
+}
+
+export function parseExperienceForm(formData: FormData) {
+  return experienceContentSchema.safeParse({
+    company: readFormString(formData, "company"),
+    role: readFormString(formData, "role"),
+    startDate: readFormString(formData, "startDate"),
+    endDate: readFormString(formData, "endDate"),
+    isCurrent: readFormBoolean(formData, "isCurrent"),
+    location: readFormString(formData, "location"),
+    description: readFormString(formData, "description"),
+    contributions: readFormList(formData, "contributions"),
+    technologies: readFormList(formData, "technologies"),
+    isVisible: readFormBoolean(formData, "isVisible"),
+  });
+}
+
+export function parseSocialLinkForm(formData: FormData) {
+  return socialLinkContentSchema.safeParse({
+    platform: readFormString(formData, "platform"),
+    url: readFormString(formData, "url"),
+    isActive: readFormBoolean(formData, "isActive"),
+  });
+}
+
+export function firstIssueMessage(result: { success: true } | { success: false; error: { issues: Array<{ message: string }> } }) {
+  return result.success ? undefined : result.error.issues[0]?.message ?? "Check the submitted values.";
+}

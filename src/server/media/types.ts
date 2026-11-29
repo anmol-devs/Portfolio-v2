@@ -1,0 +1,15 @@
+export type MediaAdminData = {
+  id: string;
+  kind: "image" | "document";
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  width?: number;
+  height?: number;
+  altText: string;
+  status: "active" | "trash";
+  url: string;
+  downloadUrl: string;
+  createdAt: string;
+  references: string[];
+};

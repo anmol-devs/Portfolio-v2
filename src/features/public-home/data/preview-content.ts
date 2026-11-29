@@ -1,31 +1,4 @@
-export type SocialPlatform = "LinkedIn" | "GitHub" | "X";
-
-export type SocialLinkPreview = {
-  platform: SocialPlatform;
-  href: string;
-};
-
-export type ProjectPreview = {
-  id: string;
-  title: string;
-  description: string;
-  features: string[];
-  technologies: string[];
-  liveUrl: string;
-  githubUrl?: string;
-  status: "Live" | "Building";
-  cover: "agency" | "hotel" | "interview";
-};
-
-export type ExperiencePreview = {
-  company: string;
-  role: string;
-  period: string;
-  location: string;
-  description: string;
-  contributions: string[];
-  technologies: string[];
-};
+import type { AboutView, ExperienceView, ProfileView, ProjectView, SocialLinkView } from "@/features/public-home/types";
 
 export const previewProfile = {
   name: "Anmol Singh",
@@ -35,15 +8,16 @@ export const previewProfile = {
   tagline: "I build reliable web products across the MERN stack, with a focus on performance, clean architecture and useful AI.",
   focus: "Currently building AI-powered MERN applications.",
   email: "anmolbhambra24@gmail.com",
+  availabilityNote: "Open to internships, entry-level roles and freelance engineering.",
   resumeUrl: "/resume",
   socials: [
     { platform: "LinkedIn", href: "https://www.linkedin.com/in/anmol-singh-6b17b0298/" },
     { platform: "GitHub", href: "https://github.com/anmol-devs" },
     { platform: "X", href: "https://x.com/anmol_creates" },
-  ] satisfies SocialLinkPreview[],
-} as const;
+  ] satisfies readonly SocialLinkView[],
+} as const satisfies ProfileView;
 
-export const previewProjects: ProjectPreview[] = [
+export const previewProjects: ProjectView[] = [
   {
     id: "crodonian",
     title: "Crodonian",
@@ -78,7 +52,7 @@ export const previewProjects: ProjectPreview[] = [
   },
 ];
 
-export const previewExperience: ExperiencePreview[] = [
+export const previewExperience: ExperienceView[] = [
   {
     company: "Xebia",
     role: "Full Stack Developer Intern",
@@ -120,7 +94,7 @@ export const previewAbout = {
     detail: "9.12 CGPA",
     period: "Expected 2028",
   },
-  focus: "AI-powered MERN applications, backend engineering and product-quality frontend systems.",
+  currentFocus: "AI-powered MERN applications, backend engineering and product-quality frontend systems.",
   principles: [
     {
       title: "Make the path clear",
@@ -135,9 +109,4 @@ export const previewAbout = {
       description: "Clean boundaries and straightforward code make the product easier to trust and improve.",
     },
   ],
-} as const;
-
-export const previewGitHub = {
-  username: "anmol-devs",
-  label: "12-month contribution activity",
-} as const;
+} as const satisfies AboutView;

@@ -3,11 +3,12 @@ import { ArrowUpRight, FolderKanban } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { ProjectCover } from "@/features/public-home/components/project-cover";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
-import { previewProjects, type ProjectPreview } from "@/features/public-home/data/preview-content";
+import type { ProjectView } from "@/features/public-home/types";
 import { cn } from "@/lib/cn";
 
-function ProjectCard({ project, wide = false }: { project: ProjectPreview; wide?: boolean }) {
+function ProjectCard({ project, wide = false }: { project: ProjectView; wide?: boolean }) {
   const badgeItems = project.technologies.length > 0 ? project.technologies : project.features;
+  const primaryUrl = project.liveUrl ?? project.githubUrl;
 
   return (
     <article className={cn("group", wide && "md:col-span-2 md:grid md:grid-cols-[1.1fr_0.9fr] md:items-center md:gap-7")}>
@@ -20,15 +21,17 @@ function ProjectCard({ project, wide = false }: { project: ProjectPreview; wide?
       <div className={cn("mt-4", wide && "md:mt-0")}>
         <div className="flex items-start justify-between gap-4">
           <h3 className="font-display text-[1.65rem] leading-none tracking-[-0.025em]">{project.title}</h3>
-          <Link
-            href={project.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Visit ${project.title}`}
-            className="mt-0.5 text-ink-muted transition-colors hover:text-ink"
-          >
-            <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.7} />
-          </Link>
+          {primaryUrl ? (
+            <Link
+              href={primaryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Visit ${project.title}`}
+              className="mt-0.5 text-ink-muted transition-colors hover:text-ink"
+            >
+              <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.7} />
+            </Link>
+          ) : null}
         </div>
 
         <p className="mt-2 max-w-[46ch] text-sm leading-6 text-ink-muted">{project.description}</p>
@@ -51,22 +54,24 @@ function ProjectCard({ project, wide = false }: { project: ProjectPreview; wide?
               GitHub
             </Link>
           ) : null}
-          <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-ink">
-            Live site
-          </Link>
+          {project.liveUrl ? (
+            <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-ink">
+              Live site
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>
   );
 }
 
-export function ProjectsSection() {
+export function ProjectsSection({ projects, title }: { projects: readonly ProjectView[]; title: string }) {
   return (
     <section aria-labelledby="projects-heading" id="projects" className="scroll-mt-6 pt-16 sm:pt-20">
       <PublicContainer>
-        <SectionHeading id="projects-heading" icon={FolderKanban} title="Projects" />
+        <SectionHeading id="projects-heading" icon={FolderKanban} title={title} />
         <div className="mt-6 grid gap-x-6 gap-y-10 md:grid-cols-2">
-          {previewProjects.map((project, index) => (
+          {projects.map((project, index) => (
             <ProjectCard key={project.id} project={project} wide={index === 2} />
           ))}
         </div>

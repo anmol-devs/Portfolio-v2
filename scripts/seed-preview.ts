@@ -6,8 +6,8 @@ import {
   previewExperience,
   previewProfile,
   previewProjects,
-  type ProjectPreview,
 } from "../src/features/public-home/data/preview-content.js";
+import type { ProjectView } from "../src/features/public-home/types.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -18,7 +18,7 @@ function requireEnv(name: string) {
   return value;
 }
 
-function projectStatus(project: ProjectPreview) {
+function projectStatus(project: ProjectView) {
   return project.status === "Live" ? "published" : "draft";
 }
 
@@ -46,7 +46,7 @@ async function main() {
     },
     contact: {
       email: previewProfile.email,
-      availabilityNote: "Open to internships, entry-level roles and freelance engineering.",
+      availabilityNote: previewProfile.availabilityNote,
       responseTimeNote: "I typically reply within 24 hours.",
     },
     seo: {
@@ -71,7 +71,7 @@ async function main() {
     introduction: previewAbout.introduction,
     paragraphs: [...previewAbout.paragraphs],
     education: previewAbout.education,
-    currentFocus: previewAbout.focus,
+    currentFocus: previewAbout.currentFocus,
     principles: previewAbout.principles.map((principle) => ({ ...principle })),
   };
 

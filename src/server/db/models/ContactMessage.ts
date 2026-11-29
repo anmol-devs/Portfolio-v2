@@ -14,6 +14,7 @@ export interface IContactMessage extends Document {
   notificationStatus: NotificationStatus;
   notificationError?: string;
   requestId?: string;
+  submissionId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +36,7 @@ const contactMessageSchema = new Schema<IContactMessage>(
     notificationStatus: { type: String, enum: ["pending", "sent", "failed"], default: "pending", index: true },
     notificationError: { type: String, trim: true, maxlength: 500 },
     requestId: { type: String, trim: true, maxlength: 100 },
+    submissionId: { type: String, trim: true, maxlength: 100 },
   },
   { timestamps: true, versionKey: false, strict: "throw" },
 );
@@ -42,5 +44,6 @@ const contactMessageSchema = new Schema<IContactMessage>(
 contactMessageSchema.index({ createdAt: -1 });
 contactMessageSchema.index({ isRead: 1, createdAt: -1 });
 contactMessageSchema.index({ notificationStatus: 1, createdAt: -1 });
+contactMessageSchema.index({ submissionId: 1 }, { unique: true, sparse: true });
 
 export const ContactMessage = getModel<IContactMessage>("ContactMessage", contactMessageSchema);

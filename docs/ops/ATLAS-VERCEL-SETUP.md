@@ -1,6 +1,6 @@
 # Atlas and Vercel Setup
 
-Status: Atlas development database configured and seeded. Vercel configuration is intentionally deferred.
+Status: Atlas development database configured, seeded and verified through the public cached query layer. Vercel configuration is intentionally deferred.
 
 ## Atlas Structure
 
@@ -22,6 +22,8 @@ Create separate database users with strong generated passwords. Do not use the A
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 MONGODB_URI=mongodb+srv://<dev-user>:<password>@<cluster-host>/?retryWrites=true&w=majority
 MONGODB_DB_NAME=portfolio_dev
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=<generated secret>
 ```
 
 Never commit `.env.local` or paste credentials into documentation, source code or chat.
@@ -58,6 +60,14 @@ When deployment work begins, configure Vercel environment variables separately.
 NEXT_PUBLIC_SITE_URL=https://builtbyanmol.dev
 MONGODB_URI=mongodb+srv://<production-user>:<password>@<cluster-host>/?retryWrites=true&w=majority
 MONGODB_DB_NAME=portfolio_prod
+BETTER_AUTH_URL=https://builtbyanmol.dev
+BETTER_AUTH_SECRET=<production secret>
+RESEND_API_KEY=<production Resend key>
+RESEND_FROM_EMAIL=<verified sender>
+CONTACT_NOTIFICATION_EMAIL=<notification inbox>
+BLOB_READ_WRITE_TOKEN=<production Blob token>
+UPSTASH_REDIS_REST_URL=<production Upstash URL>
+UPSTASH_REDIS_REST_TOKEN=<production Upstash token>
 ```
 
 ### Preview
@@ -66,9 +76,11 @@ MONGODB_DB_NAME=portfolio_prod
 NEXT_PUBLIC_SITE_URL=<preview-deployment-or-canonical-preview-URL>
 MONGODB_URI=mongodb+srv://<preview-user>:<password>@<cluster-host>/?retryWrites=true&w=majority
 MONGODB_DB_NAME=portfolio_preview
+BETTER_AUTH_URL=<preview-deployment-URL>
+BETTER_AUTH_SECRET=<separate preview secret>
 ```
 
-Preview must use a different database user and database name from production. Preview admin mutations and contact email delivery remain disabled until their dedicated implementation phases.
+Preview must use a different database user, database name and auth secret from production. Preview admin mutations, production Redis credentials and contact email delivery remain disabled until their dedicated implementation phases. See `docs/ops/AUTH-SETUP.md` for the one-time administrator bootstrap.
 
 ## Deferred Operations
 

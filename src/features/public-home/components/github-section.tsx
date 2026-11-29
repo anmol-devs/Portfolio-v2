@@ -1,7 +1,6 @@
 import { GitBranch } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
-import { previewGitHub } from "@/features/public-home/data/preview-content";
 import { cn } from "@/lib/cn";
 
 const levelClasses = ["bg-surface-raised", "bg-success/20", "bg-success/40", "bg-success/65", "bg-success"] as const;
@@ -10,19 +9,19 @@ function contributionLevel(index: number) {
   return (index * 7 + Math.floor(index / 9) * 3) % 5;
 }
 
-export function GitHubSection() {
+export function GitHubSection({ title, username }: { title: string; username: string }) {
   return (
     <section aria-labelledby="github-heading" id="github" className="scroll-mt-6 pt-16 sm:pt-20">
       <PublicContainer>
         <SectionHeading
           id="github-heading"
           icon={GitBranch}
-          title="GitHub Activity"
-          aside={<span className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{previewGitHub.username}</span>}
+          title={title}
+          aside={<span className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{username}</span>}
         />
         <div className="mt-6 rounded-xl border border-line bg-surface/55 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-xs text-ink-muted">{previewGitHub.label}</p>
+            <p className="text-xs text-ink-muted">12-month contribution activity</p>
             <span className="rounded-md bg-surface-raised px-2 py-1 font-mono text-[0.55rem] uppercase tracking-[0.1em] text-ink-muted">Preview</span>
           </div>
           <div aria-hidden="true" className="mt-4 grid grid-flow-col grid-rows-7 gap-1 overflow-hidden">

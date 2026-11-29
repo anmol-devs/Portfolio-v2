@@ -6,4 +6,5 @@ export const siteConfig = {
   description:
     "Portfolio of Anmol Singh, a Full Stack Developer building database-backed web products with modern frontend engineering.",
   url: env.NEXT_PUBLIC_SITE_URL,
+  githubUsername: "anmol-devs",
 } as const;

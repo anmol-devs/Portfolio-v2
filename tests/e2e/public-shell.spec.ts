@@ -73,3 +73,13 @@ test("reports service health", async ({ request }) => {
     service: "portfolio-v2",
   });
 });
+
+test("renders the public contact form without exposing delivery configuration", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Send a message" })).toBeVisible();
+  await expect(page.getByLabel("Name")).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Message")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
+  await expect(page.getByText(/resend|blob_read_write_token/i)).toHaveCount(0);
+});

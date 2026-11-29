@@ -1,15 +1,15 @@
 import { BriefcaseBusiness } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
-import { previewExperience } from "@/features/public-home/data/preview-content";
+import type { ExperienceView } from "@/features/public-home/types";
 
-export function ExperienceSection() {
+export function ExperienceSection({ experiences, title }: { experiences: readonly ExperienceView[]; title: string }) {
   return (
     <section aria-labelledby="experience-heading" id="experience" className="scroll-mt-6 pt-16 sm:pt-20">
       <PublicContainer>
-        <SectionHeading id="experience-heading" icon={BriefcaseBusiness} title="Experience" />
+        <SectionHeading id="experience-heading" icon={BriefcaseBusiness} title={title} />
         <div className="mt-6 border-y border-line/80">
-          {previewExperience.map((experience) => (
+          {experiences.map((experience) => (
             <article key={`${experience.company}-${experience.role}`} className="border-b border-line/80 py-5 last:border-b-0 sm:py-6">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start sm:gap-6">
                 <div>

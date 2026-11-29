@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { SocialLinks } from "@/features/public-home/components/social-links";
-import { previewProfile } from "@/features/public-home/data/preview-content";
+import type { ProfileView } from "@/features/public-home/types";
 
 function HeroArtworkPlaceholder() {
   return (
@@ -21,7 +21,7 @@ function HeroArtworkPlaceholder() {
   );
 }
 
-export function ProfileHero() {
+export function ProfileHero({ profile }: { profile: ProfileView }) {
   return (
     <section aria-labelledby="intro-title" className="pt-3 sm:pt-5">
       <PublicContainer>
@@ -30,7 +30,7 @@ export function ProfileHero() {
             <HeroArtworkPlaceholder />
             <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-2.5 py-1.5 text-[0.62rem] font-medium text-white backdrop-blur-sm sm:bottom-4 sm:right-4 sm:text-[0.68rem]">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-              {previewProfile.availability}
+              {profile.availability}
             </div>
           </div>
 
@@ -49,34 +49,34 @@ export function ProfileHero() {
 
         <div className="mt-12 sm:mt-14">
           <h1 id="intro-title" className="font-display text-[2rem] italic leading-none tracking-[-0.035em] sm:text-[2.25rem]">
-            {previewProfile.name}
+            {profile.name}
           </h1>
 
           <p className="mt-2 text-sm leading-6 text-ink-muted sm:text-[0.95rem]">
             I&apos;m a{" "}
             <span className="inline-block border border-accent/40 px-1.5 py-0.5 font-medium text-ink">
-              {previewProfile.role}
+              {profile.role}
             </span>{" "}
             turning product ideas into fast, maintainable web applications.
           </p>
 
-          <p className="mt-4 max-w-[51ch] text-sm leading-6 text-ink-muted sm:text-[0.95rem]">{previewProfile.tagline}</p>
+          <p className="mt-4 max-w-[51ch] text-sm leading-6 text-ink-muted sm:text-[0.95rem]">{profile.tagline}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <SocialLinks links={previewProfile.socials} className="-ml-2" />
+            <SocialLinks links={profile.socials} className="-ml-2" />
             <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
             <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
               <MapPin aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
-              {previewProfile.location}
+              {profile.location}
             </span>
           </div>
 
           <div className="mt-5 flex items-center justify-between gap-4 border-t border-line/70 pt-4">
             <p className="flex items-center gap-2 text-xs text-ink-muted">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-              {previewProfile.focus}
+              {profile.focus}
             </p>
-            <Link href={previewProfile.resumeUrl} className="group inline-flex items-center gap-1 text-xs font-medium text-ink transition-colors hover:text-accent">
+            <Link href={profile.resumeUrl} className="group inline-flex items-center gap-1 text-xs font-medium text-ink transition-colors hover:text-accent">
               Resume
               <ArrowUpRight aria-hidden="true" className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.8} />
             </Link>

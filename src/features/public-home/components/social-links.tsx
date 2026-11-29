@@ -1,5 +1,5 @@
 import { siGithub, siX } from "simple-icons";
-import type { SocialLinkPreview, SocialPlatform } from "@/features/public-home/data/preview-content";
+import type { SocialLinkView, SocialPlatform } from "@/features/public-home/types";
 import { cn } from "@/lib/cn";
 
 const linkedInPath =
@@ -12,7 +12,7 @@ const iconPaths: Record<SocialPlatform, string> = {
 };
 
 type SocialLinksProps = {
-  links: readonly SocialLinkPreview[];
+  links: readonly SocialLinkView[];
   className?: string;
 };
 

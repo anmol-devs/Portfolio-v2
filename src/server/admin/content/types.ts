@@ -1,0 +1,84 @@
+export type ProjectAdminStatus = "draft" | "published" | "archived";
+
+export type SettingsAdminData = {
+  ownerName: string;
+  professionalTitle: string;
+  location: string;
+  availabilityLabel: string;
+  isAvailable: boolean;
+  heroTagline: string;
+  heroFocus: string;
+  contactEmail: string;
+  contactPhone: string;
+  availabilityNote: string;
+  responseTimeNote: string;
+  seoTitle: string;
+  seoDescription: string;
+  canonicalBaseUrl: string;
+  projectsTitle: string;
+  experienceTitle: string;
+  githubTitle: string;
+  contactTitle: string;
+  contactCta: string;
+  footerNote: string;
+};
+
+export type AboutAdminData = {
+  headline: string;
+  introduction: string;
+  paragraphs: string[];
+  educationDegree: string;
+  educationInstitution: string;
+  educationDetail: string;
+  educationPeriod: string;
+  currentFocus: string;
+  principles: Array<{ title: string; description: string }>;
+};
+
+export type ProjectAdminData = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  features: string[];
+  technologies: string[];
+  liveUrl: string;
+  githubUrl: string;
+  status: ProjectAdminStatus;
+  isFeatured: boolean;
+  order: number;
+  updatedAt: string;
+};
+
+export type ExperienceAdminData = {
+  id: string;
+  company: string;
+  role: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  location: string;
+  description: string;
+  contributions: string[];
+  technologies: string[];
+  isVisible: boolean;
+  order: number;
+  updatedAt: string;
+};
+
+export type SocialLinkAdminData = {
+  id: string;
+  platform: "LinkedIn" | "GitHub" | "X";
+  url: string;
+  isActive: boolean;
+  order: number;
+  updatedAt: string;
+};
+
+export type ContentActionState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+  fieldError?: string;
+};
+
+export const INITIAL_CONTENT_ACTION_STATE: ContentActionState = { status: "idle" };

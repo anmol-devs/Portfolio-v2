@@ -4,7 +4,7 @@ Database-backed portfolio for Anmol Singh, built with Next.js App Router, TypeSc
 
 ## Status
 
-Phase 1 is complete. Phase 2 now includes the server-only MongoDB layer, typed models, validation, indexes, migration mapping and dry-run-first seed tooling. Live database wiring waits for production/preview MongoDB credentials.
+Phases 1 and 2 are complete. Phase 3 authentication and security are implemented. Admin content management now includes Site Settings, About, Projects, Experience and Social Links CRUD, plus a validated media library and contact inbox. Blob and Resend credentials are prepared as empty environment placeholders.
 
 ## Commands
 
@@ -20,6 +20,7 @@ npm run db:seed
 npm run db:seed:apply
 npm run db:migrate
 npm run db:migrate:apply
+npm run admin:setup
 ```
 
 End-to-end tests use the locally installed Google Chrome channel, so no Playwright browser download is required.
@@ -30,11 +31,20 @@ Copy `.env.example` to `.env.local` and provide the MongoDB target values. Seed 
 
 Legacy migration requires `SOURCE_MONGODB_URI` and optionally `SOURCE_DB_NAME`. It migrates only current settings/About copy, Projects, Experience and Social Links. Skills, achievements, admins, contact messages, media and Cloudinary references are excluded.
 
+Public database reads use Next.js `use cache`, `cacheLife('max')` and the cache tags defined in `src/server/portfolio/cache-tags.ts`. Future content mutations must call the invalidation helper in `src/server/portfolio/invalidate.ts`.
+
+Admin authentication and environment setup are documented in `docs/ops/AUTH-SETUP.md`.
+Admin content workflows are documented in `docs/ops/ADMIN-CONTENT.md`.
+Media and message credential setup is documented in `docs/ops/MEDIA-MESSAGES-SETUP.md`.
+
 ## Documentation
 
 - `docs/IMPLEMENTATION-SPEC.md`
 - `docs/design/DESIGN-DIRECTION.md`
 - `docs/security/SECURITY-BASELINE.md`
+- `docs/ops/AUTH-SETUP.md`
+- `docs/ops/ADMIN-CONTENT.md`
+- `docs/ops/MEDIA-MESSAGES-SETUP.md`
 - `docs/ops/FREE-TIER-ENVIRONMENTS.md`
 - `docs/ops/ATLAS-VERCEL-SETUP.md`
 - `docs/agent-workflow/SKILL-PREFLIGHT.md`

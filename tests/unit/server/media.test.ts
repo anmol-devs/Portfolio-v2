@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import sharp from "sharp";
+import {
+  buildMediaStorageKey,
+  inspectMediaFile,
+  MediaValidationError,
+  sanitizeFileName,
+} from "@/server/media/validation";
+
+describe("media validation", () => {
+  it("accepts a real PNG and derives trusted metadata", async () => {
+    const png = await sharp({
+      create: { width: 3, height: 2, channels: 4, background: { r: 255, g: 120, b: 40, alpha: 1 } },
+    }).png().toBuffer();
+
+    const result = await inspectMediaFile({ buffer: png, fileName: "Hero Image.png" });
+    expect(result).toMatchObject({
+      kind: "image",
+      mimeType: "image/png",
+      width: 3,
+      height: 2,
+      extension: "png",
+    });
+    expect(result.checksum).toHaveLength(64);
+  });
+
+  it("rejects disguised HTML and unsupported image formats", async () => {
+    const disguised = Buffer.from("<html><script>alert(1)</script></html>");
+    await expect(inspectMediaFile({ buffer: disguised, fileName: "hero.png" })).rejects.toBeInstanceOf(MediaValidationError);
+  });
+
+  it("strips unsafe path characters from filenames", () => {
+    expect(sanitizeFileName("../../Hero Photo<script>.png")).toBe("Hero-Photo-script-.png");
+  });
+
+  it("builds a date and environment scoped storage key without user path segments", () => {
+    const key = buildMediaStorageKey({
+      databaseName: "portfolio_dev",
+      kind: "image",
+      fileName: "Hero Photo.png",
+      extension: "png",
+      now: new Date("2026-11-29T00:00:00Z"),
+      id: "abc123",
+    });
+    expect(key).toBe("portfolio_dev/images/2026/11/hero-photo-abc123.png");
+  });
+});

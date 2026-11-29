@@ -1,7 +1,7 @@
-import type { ProjectPreview } from "@/features/public-home/data/preview-content";
+import type { ProjectView } from "@/features/public-home/types";
 
 type ProjectCoverProps = {
-  project: ProjectPreview;
+  project: ProjectView;
 };
 
 function BrowserBar({ inverse = false }: { inverse?: boolean }) {

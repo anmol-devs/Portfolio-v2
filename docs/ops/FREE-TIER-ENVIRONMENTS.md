@@ -17,7 +17,14 @@ The project must run without paid subscriptions. Production and preview therefor
 - One free Redis database.
 - Use Upstash only in production for distributed rate limiting and security counters.
 - Local and preview environments do not receive the production Upstash token.
-- Local development uses an in-memory fallback. Preview protection and disabled mutation/contact endpoints reduce the need for distributed limits there.
+- Local development uses an in-memory fallback. Production fails closed when Upstash credentials are missing.
+- Better Auth auth endpoints and custom server-action limits both use the production Redis database.
+
+## Authentication Secrets
+
+- Every environment has a separate `BETTER_AUTH_SECRET`.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` are temporary bootstrap values and are removed after the single administrator is created.
+- Preview must not reuse production sessions, auth secrets or admin accounts.
 
 ## Vercel Blob
 

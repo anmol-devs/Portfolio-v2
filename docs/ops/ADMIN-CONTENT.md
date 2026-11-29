@@ -1,0 +1,39 @@
+# Admin Content Management
+
+## Implemented
+
+- Shared authenticated mutation boundary with same-origin checks, per-session rate limiting, safe audit logging and public cache invalidation.
+- Site Settings editor for identity, hero copy, contact details, search metadata and section labels.
+- About editor for biography, education, current focus and one-to-five working principles.
+- Projects list with draft, published and archived states.
+- Project create/edit forms for summaries, feature labels, technology labels, optional links and featured state.
+- Project ordering controls, permanent deletion with confirmation, and audit events for create, update, reorder and deletion.
+- Experience CRUD with date validation, current-role handling, visibility, contribution/technology labels, ordering and deletion.
+- Social Links CRUD for LinkedIn, GitHub and X with activity state, unique-platform validation, ordering and deletion.
+- Media library with authenticated uploads, magic-byte validation, alt text, references, search, trash and restore.
+- Contact inbox with delivery state, read/unread state, search and Resend replies.
+- Contiguous order normalization after reorder/delete operations.
+- Server-side Zod validation, safe URL protocols, duplicate-slug handling and unsaved-change warnings.
+
+## Content Flow
+
+1. An authenticated admin submits a Server Action.
+2. The action checks the request origin, confirms a TOTP-backed session and applies the admin mutation rate limit.
+3. The form is validated before MongoDB is changed.
+4. The write is saved with Mongoose validation.
+5. A safe audit event records the actor, action, target and hashed request metadata.
+6. Relevant public cache tags and routes are invalidated immediately.
+
+Settings changes refresh both routes under the public layout. About changes refresh `/about`. Project, Experience and Social Link changes refresh the home route and their management lists.
+
+## Project Lifecycle
+
+- Draft: editable in admin, excluded from public queries.
+- Published: included on the public home page.
+- Archived: retained in admin, excluded from public queries.
+- Delete: permanently removes the database record after an explicit confirmation.
+
+## Remaining Management Work
+
+- Assigning media references from the Project/Settings forms.
+- Dashboard content analytics and authenticated backup export.

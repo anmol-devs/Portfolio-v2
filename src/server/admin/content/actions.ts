@@ -1,0 +1,490 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { isValidObjectId } from "mongoose";
+import {
+  parseAboutForm,
+  parseExperienceForm,
+  parseProjectForm,
+  parseSettingsForm,
+  parseSocialLinkForm,
+  firstIssueMessage,
+  readFormString,
+} from "@/server/admin/content/form-data";
+import { auditAdminMutation, beginAdminMutation } from "@/server/admin/content/mutation-context";
+import { normalizeOrderUpdates, parseDateInput, planOrderMove } from "@/server/admin/content/schemas";
+import type { ContentActionState } from "@/server/admin/content/types";
+import { connectDB } from "@/server/db/connection";
+import { AboutPage, Experience, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
+
+function errorState(message: string, fieldError?: string): ContentActionState {
+  return { status: "error", message, fieldError };
+}
+
+function duplicateKey(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+}
+
+async function normalizeProjectOrder() {
+  const entries = await Project.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
+  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
+  if (updates.length > 0) {
+    await Project.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
+  }
+}
+
+async function normalizeExperienceOrder() {
+  const entries = await Experience.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
+  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
+  if (updates.length > 0) {
+    await Experience.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
+  }
+}
+
+async function normalizeSocialLinkOrder() {
+  const entries = await SocialLink.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
+  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
+  if (updates.length > 0) {
+    await SocialLink.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
+  }
+}
+
+export async function updateSettingsAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+
+  const parsed = parseSettingsForm(formData);
+  if (!parsed.success) return errorState("Review the highlighted values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const settings = await SiteSettings.findOne({ key: "site" });
+  if (!settings) return errorState("Site settings are not configured.");
+
+  settings.ownerName = parsed.data.ownerName;
+  settings.professionalTitle = parsed.data.professionalTitle;
+  settings.location = parsed.data.location;
+  settings.availability.label = parsed.data.availabilityLabel;
+  settings.availability.isAvailable = parsed.data.isAvailable;
+  settings.hero.tagline = parsed.data.heroTagline;
+  settings.hero.focus = parsed.data.heroFocus;
+  settings.contact.email = parsed.data.contactEmail;
+  settings.contact.phone = parsed.data.contactPhone || undefined;
+  settings.contact.availabilityNote = parsed.data.availabilityNote;
+  settings.contact.responseTimeNote = parsed.data.responseTimeNote;
+  settings.seo.title = parsed.data.seoTitle;
+  settings.seo.description = parsed.data.seoDescription;
+  settings.seo.canonicalBaseUrl = parsed.data.canonicalBaseUrl;
+  settings.sectionCopy.projectsTitle = parsed.data.projectsTitle;
+  settings.sectionCopy.experienceTitle = parsed.data.experienceTitle;
+  settings.sectionCopy.githubTitle = parsed.data.githubTitle;
+  settings.sectionCopy.contactTitle = parsed.data.contactTitle;
+  settings.sectionCopy.contactCta = parsed.data.contactCta;
+  settings.sectionCopy.footerNote = parsed.data.footerNote;
+
+  try {
+    await settings.save();
+  } catch {
+    return errorState("Could not save site settings. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.settings.updated",
+    targetType: "SiteSettings",
+    targetId: settings._id.toString(),
+  });
+  invalidatePortfolioContent(["site"]);
+  return { status: "success", message: "Site settings saved. Public pages will refresh from the new tag." };
+}
+
+export async function updateAboutAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+
+  const parsed = parseAboutForm(formData);
+  if (!parsed.success) return errorState("Review the highlighted values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const about = await AboutPage.findOne({ key: "about" });
+  if (!about) return errorState("About page content is not configured.");
+
+  about.headline = parsed.data.headline;
+  about.introduction = parsed.data.introduction;
+  about.paragraphs = parsed.data.paragraphs;
+  about.education.degree = parsed.data.educationDegree;
+  about.education.institution = parsed.data.educationInstitution;
+  about.education.detail = parsed.data.educationDetail;
+  about.education.period = parsed.data.educationPeriod;
+  about.currentFocus = parsed.data.currentFocus;
+  about.principles = parsed.data.principleTitles.map((title, index) => ({
+    title,
+    description: parsed.data.principleDescriptions[index],
+  }));
+
+  try {
+    await about.save();
+  } catch {
+    return errorState("Could not save the About page. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.about.updated",
+    targetType: "AboutPage",
+    targetId: about._id.toString(),
+  });
+  invalidatePortfolioContent(["about"]);
+  return { status: "success", message: "About page saved." };
+}
+
+export async function createProjectAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const parsed = parseProjectForm(formData);
+  if (!parsed.success) return errorState("Review the project values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const last = await Project.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+
+  let project;
+  try {
+    project = await Project.create({
+      ...parsed.data,
+      order: (last?.order ?? -1) + 1,
+      publishedAt: parsed.data.status === "published" ? new Date() : undefined,
+    });
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That slug is already in use.", "Choose a unique project slug.");
+    return errorState("Could not create the project. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.project.created",
+    targetType: "Project",
+    targetId: project._id.toString(),
+    metadata: { slug: project.slug },
+  });
+  invalidatePortfolioContent(["projects"]);
+  revalidatePath("/admin/projects");
+  redirect(`/admin/projects/${project._id.toString()}/edit`);
+}
+
+export async function updateProjectAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const id = readFormString(formData, "projectId");
+  if (!isValidObjectId(id)) return errorState("Project not found.");
+  const parsed = parseProjectForm(formData);
+  if (!parsed.success) return errorState("Review the project values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const project = await Project.findById(id);
+  if (!project) return errorState("Project not found.");
+
+  project.slug = parsed.data.slug;
+  project.title = parsed.data.title;
+  project.summary = parsed.data.summary;
+  project.features = parsed.data.features;
+  project.technologies = parsed.data.technologies;
+  project.liveUrl = parsed.data.liveUrl;
+  project.githubUrl = parsed.data.githubUrl;
+  project.status = parsed.data.status;
+  project.isFeatured = parsed.data.isFeatured;
+  if (project.status === "published" && !project.publishedAt) project.publishedAt = new Date();
+
+  try {
+    await project.save();
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That slug is already in use.", "Choose a unique project slug.");
+    return errorState("Could not save the project. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.project.updated",
+    targetType: "Project",
+    targetId: project._id.toString(),
+    metadata: { slug: project.slug, status: project.status },
+  });
+  invalidatePortfolioContent(["projects"]);
+  revalidatePath("/admin/projects");
+  return { status: "success", message: "Project saved." };
+}
+
+export async function moveProjectAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "projectId");
+  const direction = readFormString(formData, "direction");
+  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
+
+  await connectDB();
+  const projects = await Project.find().select({ order: 1 }).lean();
+  const ordered = projects.map((project) => ({ id: project._id.toString(), order: project.order }));
+  const changes = planOrderMove(ordered, id, direction);
+  if (changes.length === 0) redirect("/admin/projects");
+
+  await Project.bulkWrite(
+    changes.map((change) => ({
+      updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } },
+    })),
+  );
+  await normalizeProjectOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.project.reordered",
+    targetType: "Project",
+    targetId: id,
+    metadata: { direction },
+  });
+  invalidatePortfolioContent(["projects"]);
+  revalidatePath("/admin/projects");
+  redirect("/admin/projects");
+}
+
+export async function deleteProjectAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "projectId");
+  if (!isValidObjectId(id)) throw new Error("Project not found.");
+
+  await connectDB();
+  const project = await Project.findByIdAndDelete(id);
+  if (!project) throw new Error("Project not found.");
+  await normalizeProjectOrder();
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.project.deleted",
+    targetType: "Project",
+    targetId: id,
+    metadata: { slug: project.slug },
+  });
+  invalidatePortfolioContent(["projects"]);
+  revalidatePath("/admin/projects");
+  redirect("/admin/projects");
+}
+
+export async function createExperienceAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const parsed = parseExperienceForm(formData);
+  if (!parsed.success) return errorState("Review the experience values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const last = await Experience.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+  let experience;
+  try {
+    experience = await Experience.create({
+      ...parsed.data,
+      startDate: parseDateInput(parsed.data.startDate),
+      endDate: parsed.data.isCurrent ? undefined : parseDateInput(parsed.data.endDate),
+      order: (last?.order ?? -1) + 1,
+    });
+  } catch {
+    return errorState("Could not create the experience entry. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.experience.created",
+    targetType: "Experience",
+    targetId: experience._id.toString(),
+    metadata: { company: experience.company, role: experience.role },
+  });
+  invalidatePortfolioContent(["experience"]);
+  revalidatePath("/admin/experience");
+  redirect(`/admin/experience/${experience._id.toString()}/edit`);
+}
+
+export async function updateExperienceAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const id = readFormString(formData, "experienceId");
+  if (!isValidObjectId(id)) return errorState("Experience entry not found.");
+  const parsed = parseExperienceForm(formData);
+  if (!parsed.success) return errorState("Review the experience values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const experience = await Experience.findById(id);
+  if (!experience) return errorState("Experience entry not found.");
+
+  experience.company = parsed.data.company;
+  experience.role = parsed.data.role;
+  experience.startDate = parseDateInput(parsed.data.startDate)!;
+  experience.isCurrent = parsed.data.isCurrent;
+  experience.endDate = parsed.data.isCurrent ? undefined : parseDateInput(parsed.data.endDate);
+  experience.location = parsed.data.location;
+  experience.description = parsed.data.description;
+  experience.contributions = parsed.data.contributions;
+  experience.technologies = parsed.data.technologies;
+  experience.isVisible = parsed.data.isVisible;
+
+  try {
+    await experience.save();
+  } catch {
+    return errorState("Could not save the experience entry. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.experience.updated",
+    targetType: "Experience",
+    targetId: experience._id.toString(),
+    metadata: { company: experience.company, role: experience.role, isVisible: experience.isVisible },
+  });
+  invalidatePortfolioContent(["experience"]);
+  revalidatePath("/admin/experience");
+  return { status: "success", message: "Experience entry saved." };
+}
+
+export async function moveExperienceAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "experienceId");
+  const direction = readFormString(formData, "direction");
+  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
+
+  await connectDB();
+  const entries = await Experience.find().select({ order: 1 }).lean();
+  const changes = planOrderMove(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })), id, direction);
+  if (changes.length === 0) redirect("/admin/experience");
+
+  await Experience.bulkWrite(
+    changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
+  );
+  await normalizeExperienceOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.experience.reordered",
+    targetType: "Experience",
+    targetId: id,
+    metadata: { direction },
+  });
+  invalidatePortfolioContent(["experience"]);
+  revalidatePath("/admin/experience");
+  redirect("/admin/experience");
+}
+
+export async function deleteExperienceAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "experienceId");
+  if (!isValidObjectId(id)) throw new Error("Experience entry not found.");
+
+  await connectDB();
+  const experience = await Experience.findByIdAndDelete(id);
+  if (!experience) throw new Error("Experience entry not found.");
+  await normalizeExperienceOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.experience.deleted",
+    targetType: "Experience",
+    targetId: id,
+    metadata: { company: experience.company, role: experience.role },
+  });
+  invalidatePortfolioContent(["experience"]);
+  revalidatePath("/admin/experience");
+  redirect("/admin/experience");
+}
+
+export async function createSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const parsed = parseSocialLinkForm(formData);
+  if (!parsed.success) return errorState("Review the social link values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const last = await SocialLink.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+  let social;
+  try {
+    social = await SocialLink.create({ ...parsed.data, order: (last?.order ?? -1) + 1 });
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That social platform already exists.", "Choose a different platform.");
+    return errorState("Could not create the social link. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.social-link.created",
+    targetType: "SocialLink",
+    targetId: social._id.toString(),
+    metadata: { platform: social.platform },
+  });
+  invalidatePortfolioContent(["social"]);
+  revalidatePath("/admin/social-links");
+  redirect(`/admin/social-links/${social._id.toString()}/edit`);
+}
+
+export async function updateSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const id = readFormString(formData, "socialLinkId");
+  if (!isValidObjectId(id)) return errorState("Social link not found.");
+  const parsed = parseSocialLinkForm(formData);
+  if (!parsed.success) return errorState("Review the social link values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const social = await SocialLink.findById(id);
+  if (!social) return errorState("Social link not found.");
+  social.platform = parsed.data.platform;
+  social.url = parsed.data.url;
+  social.isActive = parsed.data.isActive;
+
+  try {
+    await social.save();
+  } catch (error) {
+    if (duplicateKey(error)) return errorState("That social platform already exists.", "Choose a different platform.");
+    return errorState("Could not save the social link. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.social-link.updated",
+    targetType: "SocialLink",
+    targetId: social._id.toString(),
+    metadata: { platform: social.platform, isActive: social.isActive },
+  });
+  invalidatePortfolioContent(["social"]);
+  revalidatePath("/admin/social-links");
+  return { status: "success", message: "Social link saved." };
+}
+
+export async function moveSocialLinkAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "socialLinkId");
+  const direction = readFormString(formData, "direction");
+  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
+
+  await connectDB();
+  const links = await SocialLink.find().select({ order: 1 }).lean();
+  const changes = planOrderMove(links.map((link) => ({ id: link._id.toString(), order: link.order })), id, direction);
+  if (changes.length === 0) redirect("/admin/social-links");
+
+  await SocialLink.bulkWrite(
+    changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
+  );
+  await normalizeSocialLinkOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.social-link.reordered",
+    targetType: "SocialLink",
+    targetId: id,
+    metadata: { direction },
+  });
+  invalidatePortfolioContent(["social"]);
+  revalidatePath("/admin/social-links");
+  redirect("/admin/social-links");
+}
+
+export async function deleteSocialLinkAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "socialLinkId");
+  if (!isValidObjectId(id)) throw new Error("Social link not found.");
+
+  await connectDB();
+  const social = await SocialLink.findByIdAndDelete(id);
+  if (!social) throw new Error("Social link not found.");
+  await normalizeSocialLinkOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.social-link.deleted",
+    targetType: "SocialLink",
+    targetId: id,
+    metadata: { platform: social.platform },
+  });
+  invalidatePortfolioContent(["social"]);
+  revalidatePath("/admin/social-links");
+  redirect("/admin/social-links");
+}
