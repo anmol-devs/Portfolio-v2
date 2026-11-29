@@ -27,6 +27,7 @@ export function BottomDock() {
   const navRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallbackRef = useRef<HTMLSpanElement>(null);
+  const cursorLinesRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const iconRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const engineRef = useRef<LiquidGlassEngine | null>(null);
@@ -83,12 +84,17 @@ export function BottomDock() {
   }, [activeIndex]);
 
   const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType !== "mouse" || !navRef.current || !engineRef.current) return;
-    engineRef.current.pointerMove(event.clientX, event.clientY, navRef.current.getBoundingClientRect());
+    if (event.pointerType !== "mouse" || !navRef.current || !cursorLinesRef.current) return;
+    const nav = navRef.current;
+    const lines = cursorLinesRef.current;
+    const lineWidth = 132;
+    const x = Math.max(0, Math.min(nav.clientWidth - lineWidth, event.clientX - nav.getBoundingClientRect().left - lineWidth / 2));
+    lines.style.transform = `translate3d(${x}px,0,0)`;
+    if (lines.dataset.visible !== "true") lines.dataset.visible = "true";
   }, []);
 
   const handlePointerLeave = useCallback(() => {
-    engineRef.current?.pointerLeave();
+    if (cursorLinesRef.current) cursorLinesRef.current.dataset.visible = "false";
   }, []);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
@@ -133,6 +139,7 @@ export function BottomDock() {
         <span className="liquid-glass" aria-hidden="true" />
         <canvas ref={canvasRef} className="liquid-water" aria-hidden="true" />
         <span ref={fallbackRef} className="liquid-drop" aria-hidden="true" />
+        <span ref={cursorLinesRef} className="liquid-cursor-lines" data-visible="false" aria-hidden="true" />
 
         {dockItems.map((item, index) => {
           const current = index === activeIndex;

@@ -244,6 +244,49 @@
     display: none;
   }
 
+  .liquid-cursor-lines {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    width: 8.25rem;
+    opacity: 0;
+    transition: opacity 420ms ease;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .liquid-cursor-lines[data-visible="true"] {
+    opacity: 1;
+  }
+
+  .liquid-cursor-lines::before,
+  .liquid-cursor-lines::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgb(198 231 255 / 0),
+      rgb(198 231 255 / 0.72) 26%,
+      rgb(255 255 255 / 0.95) 50%,
+      rgb(198 231 255 / 0.72) 74%,
+      rgb(198 231 255 / 0)
+    );
+    box-shadow: 0 0 5px rgb(137 207 255 / 0.38);
+  }
+
+  .liquid-cursor-lines::before {
+    top: 3px;
+  }
+
+  .liquid-cursor-lines::after {
+    bottom: 3px;
+  }
+
   .liquid-item {
     position: relative;
     z-index: 1;

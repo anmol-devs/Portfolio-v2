@@ -1,6 +1,6 @@
 const CANVAS_OVERHANG = 14;
 const DROPLET_POSITIONS = [0.3, 0.5, 0.72] as const;
-const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uMouse", "uDark", "uAmb"] as const;
+const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uDark", "uAmb"] as const;
 
 type UniformName = (typeof UNIFORM_NAMES)[number];
 
@@ -23,7 +23,6 @@ type LiquidState = {
   rips: Ripple[];
   t: { x: number; cy: number; q: number; r: number };
   q: number;
-  mouse: { x: number; y: number; s: number; on: boolean };
   moving: boolean;
   split: boolean;
   ready: boolean;
@@ -43,7 +42,7 @@ void main(){gl_Position=vec4(a,0.,1.);}
 
 const FRAGMENT_SHADER = `precision highp float;
 uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;
-uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform vec3 uMouse;uniform float uDark;uniform float uAmb;
+uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform float uDark;uniform float uAmb;
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float sdCap(vec2 p,vec4 B,float sy){p-=B.xy;p.y/=sy;p.x=max(abs(p.x)-B.z,0.);return(length(p)-B.w)*min(1.,sy);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -52,7 +51,6 @@ float pillD(vec2 p){vec2 h=uPill.zw*.5;return sdRB(p-uPill.xy-h,h,h.y);}
 float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
 float waves(vec2 p){float w=0.;
  for(int i=0;i<6;i++){vec4 R=uRip[i];if(R.w>0.){float x=length(p-R.xy)-R.z*240.;w+=R.w*exp(-R.z*1.7)*sin(x*.3)*exp(-x*x/700.);}}
- vec2 m=p-uMouse.xy;w+=uMouse.z*3.6*exp(-dot(m,m)/1000.);
  w+=uAmb*(sin(p.x*.05+uTime*1.2)*.45+sin(p.x*.13-uTime*.85+p.y*.2)*.25);return w;}
 float H(vec2 p){float dp=pillD(p);return lens(dp,uPill.w*.36)*2.4+lens(dropD(p),11.)*7.5+waves(p)*smoothstep(0.,7.,-dp);}
 float caus(vec2 p,float t){vec2 q=p;float c=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.1+t),cos(q.x*1.3-t*.7))*.6;c+=1./(1.+16.*abs(sin(q.x)*sin(q.y)));}return c/3.;}
@@ -97,7 +95,6 @@ function makeState(): LiquidState {
     rips: [],
     t: { x: 0, cy: 0, q: 0, r: 21 },
     q: 0,
-    mouse: { x: 0, y: 0, s: 0, on: false },
     moving: false,
     split: false,
     ready: false,
@@ -235,19 +232,6 @@ export class LiquidGlassEngine {
     this.start();
   }
 
-  pointerMove(clientX: number, clientY: number, rect: DOMRect) {
-    const state = this.state;
-    state.mouse.x = clientX - rect.left + CANVAS_OVERHANG;
-    state.mouse.y = clientY - rect.top + CANVAS_OVERHANG;
-    state.mouse.on = true;
-    this.start();
-  }
-
-  pointerLeave() {
-    this.state.mouse.on = false;
-    this.start();
-  }
-
   rippleAt(clientX: number, clientY: number, rect: DOMRect, amplitude: number) {
     this.addRipple(clientX - rect.left + CANVAS_OVERHANG, clientY - rect.top + CANVAS_OVERHANG, amplitude);
   }
@@ -299,7 +283,7 @@ export class LiquidGlassEngine {
       this.simulate(dt, now);
       this.render();
 
-      const active = state.moving || state.rips.length > 0 || state.sats.length > 0 || state.mouse.s > 0.01;
+      const active = state.moving || state.rips.length > 0 || state.sats.length > 0;
       if (state.visible && active) {
         state.raf = requestAnimationFrame(tick);
       } else {
@@ -393,8 +377,6 @@ export class LiquidGlassEngine {
     }
     state.rips.length = rippleCount;
 
-    const mouseTarget = state.mouse.on ? 1 : 0;
-    state.mouse.s += (mouseTarget - state.mouse.s) * Math.min(1, dt * 7);
   }
 
   private render() {
@@ -455,7 +437,6 @@ export class LiquidGlassEngine {
       gl.uniform4fv(uniforms.uBlob, blobs);
       gl.uniform1fv(uniforms.uSy, sy);
       gl.uniform4fv(uniforms.uRip, ripples);
-      gl.uniform3f(uniforms.uMouse, state.mouse.x, state.mouse.y, state.mouse.s);
       gl.uniform1f(uniforms.uDark, 1);
       gl.uniform1f(uniforms.uAmb, 1);
       gl.clearColor(0, 0, 0, 0);

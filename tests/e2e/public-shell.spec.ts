@@ -276,6 +276,29 @@ test("renders the resume page with an inline PDF and download actions", async ({
   await expect(navigation.getByRole("link", { name: "Resume" })).toHaveAttribute("aria-current", "page");
 });
 
+test("moves only the constrained hover lines across the dock", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Pointer hover is desktop-only");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const lines = navigation.locator(".liquid-cursor-lines");
+  const box = await navigation.boundingBox();
+  expect(box).not.toBeNull();
+
+  await expect(lines).toHaveAttribute("data-visible", "false");
+  await page.mouse.move(box!.x + box!.width * 0.35, box!.y + box!.height / 2);
+  await expect(lines).toHaveAttribute("data-visible", "true");
+  const firstTransform = await lines.evaluate((node) => getComputedStyle(node).transform);
+
+  await page.mouse.move(box!.x + box!.width * 0.68, box!.y + box!.height / 2);
+  const secondTransform = await lines.evaluate((node) => getComputedStyle(node).transform);
+  expect(secondTransform).not.toBe(firstTransform);
+
+  await page.mouse.move(20, 200);
+  await expect(lines).toHaveAttribute("data-visible", "false");
+});
+
 test("has no serious or critical automated accessibility violations", async ({ page }) => {
   await page.goto("/");
 
