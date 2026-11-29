@@ -104,7 +104,7 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
         <AdminPanel title="Publishing" description="Control public visibility. Hidden entries remain in the admin.">
           <div className="space-y-4">
             <AdminCheckbox id="isVisible" name="isVisible" label="Visible on public portfolio" defaultChecked={experience?.isVisible ?? true} />
-            <AdminTextAreaField id="description" name="description" label="Focus label" defaultValue={experience?.description ?? ""} maxLength={240} rows={4} hint="A concise label such as “AI hospitality platform”." required />
+            <AdminTextAreaField id="description" name="description" label="Public overview" defaultValue={experience?.description ?? ""} maxLength={240} rows={4} hint="A concise overview shown beneath the role and company." required />
             {experience ? (
               <dl className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas p-4 text-xs text-ink-muted">
                 <div><dt>Order</dt><dd className="mt-1 font-mono text-ink">{experience.order}</dd></div>

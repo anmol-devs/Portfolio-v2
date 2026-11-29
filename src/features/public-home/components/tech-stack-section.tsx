@@ -9,7 +9,7 @@ export function TechStackSection({ items, title }: { items: readonly TechnologyV
   const repeated = [...items, ...items];
 
   return (
-    <section aria-labelledby="tech-stack-heading" id="tech-stack" className="scroll-mt-6 pt-10 sm:pt-12">
+    <section aria-labelledby="tech-stack-heading" id="tech-stack" className="scroll-mt-6 pt-10 sm:pt-8">
       <PublicContainer>
         <SectionHeading id="tech-stack-heading" icon={CodeXml} title={title} />
         <div className="tech-stack-marquee relative mt-7 overflow-hidden py-2 sm:mt-9">

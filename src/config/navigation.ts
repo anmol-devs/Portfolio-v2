@@ -1,16 +1,19 @@
-import { FileText, FolderKanban, House, Mail, UserRound, type LucideIcon } from "lucide-react";
+export type DockGlyph = "home" | "projects" | "resume" | "contact";
+
+export type DockEffect = "glow" | "spin" | "drop" | "pop";
 
 export type DockItem = {
   label: string;
   href: string;
-  icon: LucideIcon;
+  glyph: DockGlyph;
+  effect: DockEffect;
   currentPath?: string;
+  sectionHash?: string;
 };
 
 export const dockItems: DockItem[] = [
-  { label: "Home", href: "/", icon: House, currentPath: "/" },
-  { label: "Projects", href: "/#projects", icon: FolderKanban },
-  { label: "Resume", href: "/resume", icon: FileText },
-  { label: "Contact", href: "/#contact", icon: Mail },
-  { label: "About", href: "/about", icon: UserRound, currentPath: "/about" },
+  { label: "Home", href: "/", glyph: "home", effect: "glow", currentPath: "/" },
+  { label: "Projects", href: "/projects", glyph: "projects", effect: "spin", currentPath: "/projects" },
+  { label: "Resume", href: "/resume", glyph: "resume", effect: "drop", currentPath: "/resume" },
+  { label: "Contact", href: "/#contact", glyph: "contact", effect: "pop", sectionHash: "#contact" },
 ];

@@ -7,7 +7,7 @@ import { TechStackSection } from "@/features/public-home/components/tech-stack-s
 import { getHomePageData } from "@/server/portfolio/queries";
 
 export default async function HomePage() {
-  const { site, projects, techStack, experiences, githubUsername } = await getHomePageData();
+  const { site, projects, techStack, experiences, githubActivity } = await getHomePageData();
 
   return (
     <>
@@ -15,7 +15,7 @@ export default async function HomePage() {
       <TechStackSection items={techStack} title={site.sectionCopy.techStackTitle} />
       <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} />
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
-      <GitHubSection title={site.sectionCopy.githubTitle} username={githubUsername} />
+      <GitHubSection title={site.sectionCopy.githubTitle} activity={githubActivity} />
       <ContactSection profile={site.profile} title={site.sectionCopy.contactTitle} cta={site.sectionCopy.contactCta} />
     </>
   );

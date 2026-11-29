@@ -55,7 +55,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
     .toUpperCase();
 
   return (
-    <section aria-labelledby="intro-title" className="pb-0 pt-6 sm:pb-5 sm:pt-10 lg:pt-12">
+    <section aria-labelledby="intro-title" className="pb-0 pt-6 sm:pt-10 lg:pt-12">
       <div className="mx-auto w-[calc(100%-2rem)] max-w-[47.5rem] sm:w-[calc(100%-2.5rem)] xl:w-full">
         <div className="hero-rise relative">
           <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
@@ -101,7 +101,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
           </span>
         </div>
 
-        <div className="hero-rise mt-6 text-center font-geist sm:mt-[4.25rem] sm:text-left [animation-delay:100ms]">
+        <div className="hero-rise mt-4 text-center font-geist sm:mt-8 sm:text-left [animation-delay:100ms]">
           <h1 id="intro-title" className="font-display text-[2.2rem] italic leading-none tracking-[-0.035em] text-ink sm:text-[2.55rem]">
             {profile.name}
           </h1>

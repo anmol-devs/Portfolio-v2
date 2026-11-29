@@ -12,8 +12,8 @@
 
 - Dark editorial base.
 - Solid near-black surfaces, thin neutral borders and sparse orange accents.
-- Gradients are prohibited everywhere, including content, controls and decorative visuals.
-- No complete light theme or theme toggle in version one.
+- Decorative gradients remain prohibited. Subtle specular gradients are allowed only inside the liquid-glass dock and the active skyline visualization.
+- The site remains dark-only for now. The dock includes a visible light/dark switch placeholder; theme switching will be implemented later.
 
 ## Typography
 
@@ -25,7 +25,7 @@
 
 ## Home Hero
 
-- The public header is hidden on `/`; the five-item dock remains visible.
+- The public header is hidden on `/`; the four-item liquid-glass dock remains visible.
 - The hero content column exactly matches the inner Tech Stack and Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance.
 - Artwork and identity copy rise approximately 18px into place over 500ms. No gradient is used.
 - A 160px circular portrait overlaps the artwork's lower-left edge. Mobile centers a 140px portrait below a 16:9 artwork frame.
@@ -52,11 +52,16 @@ The dock contains exactly:
 2. Projects
 3. Resume
 4. Contact
-5. About
 
-Resume is a direct document action rather than a page section. Experience and GitHub Activity remain on the home page but are not dock items.
+About remains available from the footer but is not a dock item. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
-The dock is icon-only with accessible names and hover/focus tooltips, matching the primary reference's compact navigation character.
+- Dark liquid-glass capsule built from a smoked translucent navy tint, dual inset rim highlights, deep blue-black shadow and the WebGL liquid overlay. Backdrop filtering is intentionally excluded to prevent Chromium compositor color artifacts while keeping the surface sharp and legible.
+- Labels and icons show on desktop. Labels become visually hidden below 520px while remaining accessible.
+- The active item is rendered by a transparent WebGL layer: two spring-driven liquid blobs merge into a capsule, split into three transient droplets on longer jumps, squash on impact, and settle with the reference's specular, fresnel and iridescent blue-mint rim. The selected label and icon update in the same frame as the liquid.
+- The glass responds continuously to mouse position with a shader meniscus. Pressing anywhere adds a liquid ripple; selecting an item adds its icon-specific feedback and, for the drop effect, an additional sampled ripple.
+- Home uses the hop/door-fill feedback, Projects spins, Resume drops with splash droplets and Contact uses an in-place pop. Every icon remains within its dock slot. The active icon remains lifted and scaled.
+- The trailing control previews the light/dark switch in its dark state and is explicitly disabled until theme behavior is implemented.
+- The shader reuses its uniform buffers and removes expired droplets/ripples in place so the animation loop does not allocate every frame. It stops while idle or off-screen and resumes on interaction. If WebGL is unavailable, the reference's stretched glass-drop fallback is used. Motion remains enabled for every visitor; no reduced-motion override is added.
 
 ## Home Sections
 
@@ -103,6 +108,21 @@ The home page has no separate About or Skills section. Technology names appear o
 - Cards use active Blob cover images, serif italic titles, categories, two-line summaries, technology icon bubbles and Live/Building status pills.
 - Grid and List views are available on both pages. The preference resets to Grid on navigation.
 - Cover hover uses a 1.03 scale over 500ms; arrows move 4px up-right over 200ms; live-link overlays fade in over 200ms.
+
+## Experience
+
+- A vertical timeline with a continuous rule, muted dots and the shared serif section heading.
+- Each entry shows role, company, date range and a short overview by default.
+- The chevron expands branded technology icons followed by the complete “What I did” contribution list.
+- Expansion animates over 300ms with opacity and a grid-row transition; the chevron rotates 180 degrees over 200ms and becomes visible on desktop hover/focus.
+
+## GitHub Activity
+
+- The section heading is paired with a GitHub mark and a `View Profile` link.
+- It identifies the database-derived GitHub username as the owner of the activity, with no fabricated editor-status copy.
+- The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
+- The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.
+- The component collapses stats below the chart on narrow screens and never causes page-level horizontal overflow.
 
 ## GitHub Activity
 

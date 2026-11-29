@@ -16,13 +16,13 @@ const invalidationMap: Record<PortfolioContentKind, string[]> = {
 };
 
 const pathMap: Record<PortfolioContentKind, string[]> = {
-  site: ["/", "/about"],
+  site: ["/", "/about", "/resume"],
   about: ["/about"],
   projects: ["/"],
   "tech-stack": ["/"],
   experience: ["/"],
   social: ["/"],
-  media: ["/", "/about"],
+  media: ["/", "/about", "/resume"],
   github: ["/"],
 };
 

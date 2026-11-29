@@ -11,10 +11,13 @@ import type {
   HeroImageView,
   HomePageData,
   ProjectView,
+  ResumeDocumentView,
+  ResumePageData,
   SiteView,
   TechnologyView,
 } from "@/features/public-home/types";
 import { siteConfig } from "@/config/site";
+import { getGitHubActivityView } from "@/server/github/queries";
 import { PORTFOLIO_CACHE_TAGS } from "@/server/portfolio/cache-tags";
 
 type MediaRecord = {
@@ -41,11 +44,11 @@ function formatMonthYear(value: Date) {
 
 function formatExperiencePeriod(startDate: Date, endDate?: Date | null, isCurrent = false) {
   const start = formatMonthYear(new Date(startDate));
-  if (isCurrent) return `${start} - Present`;
+  if (isCurrent) return `${start} – Present`;
   if (!endDate) return start;
 
   const end = formatMonthYear(new Date(endDate));
-  return start === end ? start : `${start} - ${end}`;
+  return start === end ? start : `${start} – ${end}`;
 }
 
 export async function getSiteView(): Promise<SiteView> {
@@ -110,6 +113,57 @@ export async function getSiteView(): Promise<SiteView> {
       canonicalBaseUrl: settings.seo.canonicalBaseUrl,
     },
   };
+}
+
+function formatFileSize(bytes: number) {
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) return `${Math.max(1, Math.round(kilobytes))} KB`;
+  return `${(kilobytes / 1024).toFixed(1)} MB`;
+}
+
+export async function getResumeView(): Promise<ResumeDocumentView | null> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.siteSettings, PORTFOLIO_CACHE_TAGS.media);
+
+  await connectDB();
+
+  const settings = await SiteSettings.findOne({ key: "site" })
+    .select({ "resume.mediaId": 1, "resume.fileName": 1, "resume.lastUpdatedAt": 1 })
+    .lean();
+  if (!settings?.resume?.mediaId) return null;
+
+  const media = await MediaAsset.findOne({
+    _id: settings.resume.mediaId,
+    kind: "document",
+    mimeType: "application/pdf",
+    status: "active",
+  })
+    .select({ url: 1, fileName: 1, sizeBytes: 1, updatedAt: 1 })
+    .lean();
+  if (!media?.url) return null;
+
+  const updatedAt = settings.resume.lastUpdatedAt ?? media.updatedAt;
+
+  return {
+    url: media.url,
+    downloadUrl: "/resume/download",
+    fileName: settings.resume.fileName || media.fileName,
+    updatedAt: updatedAt
+      ? new Intl.DateTimeFormat("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(updatedAt)
+      : null,
+    sizeLabel: formatFileSize(media.sizeBytes),
+  };
+}
+
+export async function getResumePageData(): Promise<ResumePageData> {
+  const [site, resume] = await Promise.all([getSiteView(), getResumeView()]);
+  return { site, resume };
 }
 
 export async function getTechStackView(): Promise<TechnologyView[]> {
@@ -224,12 +278,18 @@ export async function getHomePageData(): Promise<HomePageData> {
     getExperiencesView(),
   ]);
 
+  const githubUsername =
+    site.profile.socials
+      .find((social) => social.platform === "GitHub")
+      ?.href.match(/^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9-]+)/i)?.[1] ?? siteConfig.githubUsername;
+  const githubActivity = await getGitHubActivityView(githubUsername);
+
   return {
     site,
     projects,
     techStack,
     experiences,
-    githubUsername: siteConfig.githubUsername,
+    githubActivity,
   };
 }
 

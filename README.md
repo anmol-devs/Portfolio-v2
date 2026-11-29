@@ -6,7 +6,7 @@ Database-backed portfolio for Anmol Singh, built with Next.js App Router, TypeSc
 
 Phases 1 and 2 are complete. Phase 3 authentication and security are implemented. Admin content management includes Site Settings, About, Projects, Experience and Social Links CRUD, a validated media library and contact inbox. Local Blob uploads and Resend contact delivery are configured and verified end to end.
 
-All supplied portfolio media is uploaded to Blob and referenced from Site Settings and Projects. The home page now includes the database-backed hero, non-wrapping Tech Stack marquee and project showcase with real covers, technology icons, statuses and grid/list views.
+All supplied portfolio media is uploaded to Blob and referenced from Site Settings and Projects. The home page includes the database-backed hero, non-wrapping Tech Stack marquee, project showcase, expandable Experience timeline, live blue GitHub contribution skyline and a dark WebGL liquid-glass dock with pointer meniscus, spring merge/split motion and per-icon click feedback. `/resume` displays the current DB-backed PDF inline with open/download actions. The theme switch is present but intentionally deferred.
 
 ## Commands
 
@@ -53,6 +53,7 @@ Portfolio media mapping is documented in `docs/ops/PORTFOLIO-MEDIA.md`.
 - `docs/ops/ADMIN-CONTENT.md`
 - `docs/ops/MEDIA-MESSAGES-SETUP.md`
 - `docs/ops/PORTFOLIO-MEDIA.md`
+- `docs/ops/GITHUB-ACTIVITY.md`
 - `docs/ops/FREE-TIER-ENVIRONMENTS.md`
 - `docs/ops/ATLAS-VERCEL-SETUP.md`
 - `docs/agent-workflow/SKILL-PREFLIGHT.md`

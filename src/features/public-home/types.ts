@@ -79,6 +79,13 @@ export type SeoView = {
   canonicalBaseUrl: string;
 };
 
+export type GitHubActivityView = {
+  username: string;
+  profileUrl: string;
+  days: Array<{ date: string; count: number }>;
+  available: boolean;
+};
+
 export type SiteView = {
   profile: ProfileView;
   hero: HeroView;
@@ -108,12 +115,25 @@ export type HomePageData = {
   techStack: readonly TechnologyView[];
   projects: readonly ProjectView[];
   experiences: readonly ExperienceView[];
-  githubUsername: string;
+  githubActivity: GitHubActivityView;
 };
 
 export type AboutPageData = {
   site: SiteView;
   about: AboutView;
+};
+
+export type ResumeDocumentView = {
+  url: string;
+  downloadUrl: string;
+  fileName: string;
+  updatedAt: string | null;
+  sizeLabel: string;
+};
+
+export type ResumePageData = {
+  site: SiteView;
+  resume: ResumeDocumentView | null;
 };
 import type { TechnologyIconKey } from "@/config/technology-icons";
 

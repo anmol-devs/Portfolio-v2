@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("renders the public route shell and five-item dock", async ({ page }) => {
+test("renders the public route shell and four-item liquid dock", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
@@ -12,12 +12,23 @@ test("renders the public route shell and five-item dock", async ({ page }) => {
 
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
   await expect(primaryNavigation).toBeVisible();
-  await expect(primaryNavigation.getByRole("link")).toHaveCount(5);
+  await expect(primaryNavigation.getByRole("link")).toHaveCount(4);
   await expect(primaryNavigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(primaryNavigation.getByRole("link", { name: "Projects" })).toBeVisible();
   await expect(primaryNavigation.getByRole("link", { name: "Resume" })).toBeVisible();
   await expect(primaryNavigation.getByRole("link", { name: "Contact" })).toBeVisible();
-  await expect(primaryNavigation.getByRole("link", { name: "About" })).toBeVisible();
+  await expect(primaryNavigation.getByRole("link", { name: "About" })).toHaveCount(0);
+  await expect(primaryNavigation.getByRole("button", { name: "Switch to light theme" })).toHaveAttribute("aria-disabled", "true");
+  await expect(primaryNavigation.locator(".liquid-glass")).toBeVisible();
+  await expect(primaryNavigation.locator("canvas.liquid-water")).toBeVisible();
+  await expect(primaryNavigation).toHaveAttribute("data-tone", "dark");
+  await expect(primaryNavigation).toHaveAttribute("data-gl", "on");
+  const glassStyle = await primaryNavigation.locator(".liquid-glass").evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, backdrop: style.backdropFilter };
+  });
+  expect(glassStyle.background).toBe("rgba(8, 13, 24, 0.52)");
+  expect(glassStyle.backdrop).toBe("none");
 });
 
 test("aligns the desktop hero with the Tech Stack and Projects column", async ({ page }) => {
@@ -33,15 +44,22 @@ test("aligns the desktop hero with the Tech Stack and Projects column", async ({
   const techRowBox = await page.locator(".tech-stack-marquee").boundingBox();
   const socialBox = await page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..").boundingBox();
   const techHeadingBox = await page.getByRole("heading", { name: "Tech Stack", exact: true }).boundingBox();
+  const portraitBox = await page.getByRole("img", { name: "Black-and-white illustration of a hooded developer working at a laptop." }).locator("..").boundingBox();
+  const nameBox = await page.getByRole("heading", { level: 1, name: "Anmol Singh" }).boundingBox();
   expect(artworkBox).not.toBeNull();
   expect(techRowBox).not.toBeNull();
   expect(socialBox).not.toBeNull();
   expect(techHeadingBox).not.toBeNull();
+  expect(portraitBox).not.toBeNull();
+  expect(nameBox).not.toBeNull();
   expect(Math.round(artworkBox!.x)).toBe(Math.round(techRowBox!.x));
   expect(Math.round(artworkBox!.width)).toBe(Math.round(techRowBox!.width));
   const gap = techHeadingBox!.y - (socialBox!.y + socialBox!.height);
-  expect(gap).toBeGreaterThanOrEqual(48);
-  expect(gap).toBeLessThanOrEqual(80);
+  expect(gap).toBeGreaterThanOrEqual(24);
+  expect(gap).toBeLessThanOrEqual(44);
+  const portraitToNameGap = nameBox!.y - (portraitBox!.y + portraitBox!.height);
+  expect(portraitToNameGap).toBeGreaterThanOrEqual(40);
+  expect(portraitToNameGap).toBeLessThanOrEqual(64);
 });
 
 test("keeps the mobile hero-to-tech-stack gap compact", async ({ page }) => {
@@ -115,20 +133,147 @@ test("navigates to the complete projects page", async ({ page }) => {
   expect(await page.locator("[data-project-view='grid']:visible").count()).toBe(3);
 });
 
-test("moves focus to the skip link first and navigates to About", async ({ page }) => {
+test("expands experience details in the timeline", async ({ page }) => {
+  test.slow();
+  await page.goto("/");
+
+  const experience = page.locator("#experience");
+  await expect(experience.getByRole("heading", { name: "Experience" })).toBeVisible();
+  await expect(experience.getByRole("heading", { level: 3, name: "Full Stack Developer Intern" }).first()).toBeVisible();
+  await expect(experience.getByText("Xebia", { exact: true })).toBeVisible();
+  await expect(experience.getByText("Jul 2026 – Aug 2026")).toBeVisible();
+
+  const toggle = experience.getByRole("button", { name: "Toggle Full Stack Developer Intern at Xebia details" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(experience.getByText("What I did").first()).toBeVisible();
+  await expect(experience.getByText("Built Redis-backed REST APIs to reduce database load and response time.")).toBeVisible();
+  await expect(experience.getByLabel("React").first()).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("renders live blue GitHub activity with flat and skyline views", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+
+  const github = page.locator("#github");
+  await github.scrollIntoViewIfNeeded();
+  await expect(github.getByRole("heading", { name: "GitHub Activity" })).toBeVisible();
+  await expect(github.getByRole("link", { name: "View Profile" })).toHaveAttribute(
+    "href",
+    "https://github.com/anmol-devs",
+  );
+  await expect(github.getByText("anmol-devs's proof of progress")).toBeVisible();
+
+  const canvas = github.locator("canvas[role='img']");
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute("aria-label", /3D skyline/);
+
+  const skylineButton = github.getByRole("button", { name: "3D skyline" });
+  const flatButton = github.getByRole("button", { name: "Flat heat map" });
+  await expect(skylineButton).toHaveAttribute("aria-pressed", "true");
+  await flatButton.click();
+  await expect(flatButton).toHaveAttribute("aria-pressed", "true");
+  await expect(canvas).toHaveAttribute("aria-label", /heat map/);
+
+  const swatches = github.locator('button[aria-label^="Highlight"]');
+  const colors = await swatches.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+  const blue = colors.some((color) => {
+    const channels = color.match(/\d+/g)?.map(Number);
+    return Boolean(channels && channels[2] > channels[0] && channels[2] > channels[1]);
+  });
+  expect(blue).toBe(true);
+});
+
+test("moves focus to the skip link first and keeps About outside the dock", async ({ page }) => {
   await page.goto("/");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About" }).click();
+  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { level: 1, name: "Full-stack work, without the noise." })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  const dock = page.getByRole("navigation", { name: "Primary" });
+  await expect(dock.getByRole("link", { name: "About" })).toHaveCount(0);
+  await expect(dock.locator("[aria-current]")).toHaveCount(0);
   await expect(page.getByRole("banner")).toBeVisible();
+});
+
+test("moves the liquid glass and animates the selected dock icon", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  await expect(navigation.locator(".liquid-glass")).toBeVisible();
+  await expect(navigation.locator("canvas.liquid-water")).toBeVisible();
+  await expect(navigation).toHaveAttribute("data-gl", "on");
+
+  const projects = navigation.getByRole("link", { name: "Projects" });
+  await projects.click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(projects).toHaveAttribute("aria-current", "page");
+
+  const iconAnimation = await projects.locator(".liquid-icon svg").evaluate((node) => getComputedStyle(node).animationName);
+  expect(iconAnimation).toContain("liquid-spin");
+
+  const backdrop = await navigation.locator(".liquid-glass").evaluate((node) => getComputedStyle(node).backdropFilter);
+  expect(backdrop).toBe("none");
+});
+
+test("keeps the Contact dock state stable after hash navigation", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const contact = navigation.getByRole("link", { name: "Contact" });
+
+  await contact.click();
+  await expect(page).toHaveURL(/\/#contact$/);
+  await expect(contact).toHaveAttribute("aria-current", "location");
+
+  await page.waitForTimeout(900);
+  await expect(contact).toHaveAttribute("aria-current", "location");
+  await expect(navigation.locator("[aria-current]")).toHaveCount(1);
+  const contactAnimation = await contact.locator(".liquid-icon svg").evaluate((node) => getComputedStyle(node).animationName);
+  expect(contactAnimation).toContain("liquid-pop");
+
+  await page.goto("/projects");
+  await navigation.getByRole("link", { name: "Contact" }).click();
+  await expect(page).toHaveURL(/\/#contact$/);
+  await page.waitForTimeout(900);
+  await expect(navigation.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "location");
+  await expect(navigation.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+});
+
+test("renders the resume page with an inline PDF and download actions", async ({ page }) => {
+  await page.goto("/resume");
+
+  await expect(page.getByRole("heading", { level: 1, name: "Resume" })).toBeVisible();
+  await expect(page.getByText("View and download my professional resume.")).toBeVisible();
+
+  const frame = page.locator('iframe[title="Anmol Singh resume PDF"]');
+  await expect(frame).toBeVisible();
+  await expect(frame).toHaveAttribute("src", "/resume/file#view=FitH");
+
+  const open = page.getByRole("link", { name: "Open PDF" });
+  await expect(open).toHaveAttribute("href", "/resume/file");
+  await expect(open).toHaveAttribute("target", "_blank");
+
+  const download = page.getByRole("link", { name: "Download", exact: true });
+  await expect(download).toHaveAttribute("href", "/resume/download");
+
+  const inlineResponse = await page.request.get("/resume/file");
+  expect(inlineResponse.status()).toBe(200);
+  expect(inlineResponse.headers()["content-type"]).toContain("application/pdf");
+  expect(inlineResponse.headers()["content-disposition"]).toContain("inline");
+  expect(inlineResponse.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+
+  const downloadResponse = await page.request.get("/resume/download");
+  expect(downloadResponse.status()).toBe(200);
+  expect(downloadResponse.headers()["content-disposition"]).toContain("attachment");
+
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  await expect(navigation.getByRole("link", { name: "Resume" })).toHaveAttribute("aria-current", "page");
 });
 
 test("has no serious or critical automated accessibility violations", async ({ page }) => {

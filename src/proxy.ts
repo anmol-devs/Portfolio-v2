@@ -37,9 +37,9 @@ function adminCsp(nonce: string) {
   ].join("; ");
 }
 
-function securityHeaders(response: NextResponse) {
+function securityHeaders(response: NextResponse, allowSameOriginFraming = false) {
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Frame-Options", allowSameOriginFraming ? "SAMEORIGIN" : "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
@@ -54,11 +54,12 @@ function securityHeaders(response: NextResponse) {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isResumeFile = pathname === "/resume/file";
 
   if (!isAdminPage && !pathname.startsWith("/api/")) {
     const response = NextResponse.next();
-    response.headers.set("Content-Security-Policy", publicCsp());
-    return securityHeaders(response);
+    if (!isResumeFile) response.headers.set("Content-Security-Policy", publicCsp());
+    return securityHeaders(response, isResumeFile);
   }
 
   if (!isAdminPage) {

@@ -50,7 +50,9 @@ MongoDB is the source of truth for all editable content. The public site and adm
 - `/` - Hero, Selected Projects, Experience, GitHub Activity, Contact, Footer
 - `/about` - Extended biography, education, current focus and working principles
 - `/privacy` - Analytics, cookies and contact-message processing notice
-- `/resume` - Redirect/download the current resume from Vercel Blob
+- `/resume` - Inline resume viewer with open and download actions
+- `/resume/file` - Same-origin inline PDF response for the viewer
+- `/resume/download` - Attachment response with the configured resume filename
 - `/robots.txt` and `/sitemap.xml`
 - `not-found` page
 
@@ -75,7 +77,9 @@ Admin routes and API responses use `noindex`. No admin route is linked from the 
 
 ### Bottom Dock
 
-Exactly five items: Home, Projects, Resume, Contact and About. Resume is a direct document action. Experience and GitHub Activity are not dock items.
+Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. About remains available from the footer. Experience and GitHub Activity are not dock items.
+
+The dock is a dark liquid-glass capsule built from a smoked translucent tint, inset rim highlights, deep shadow and a WebGL liquid layer. Backdrop filtering and SVG displacement are intentionally excluded because their combination with the animated canvas produced persistent Chromium color artifacts. Two spring-driven blobs form the active capsule; longer jumps launch three transient droplets along the path. Selected label and icon state update in the same frame as the liquid. The shader adds cursor-following meniscus lighting, ripple waves, specular/fresnel highlights and an iridescent blue-mint rim. Its uniform buffers are preallocated and expired particles are compacted in place, while the loop pauses when idle or off-screen. Home, Projects, Resume and Contact use hop, spin, drop and in-place pop icon feedback respectively. A stretched glass fallback is used when WebGL is unavailable. Desktop shows labels and icons; narrow screens use accessible icon-only items.
 
 ## 3. Technology
 
@@ -347,11 +351,11 @@ Do not block legitimate parallel asset requests. Limits remain route-specific.
 
 ### GitHub
 
-- Fetch the last 12 months of contribution activity for `anmol-devs`
-- Server-side token only
-- Cache about six hours
-- Show contribution heatmap only; no repository list
-- Graceful designed fallback when unavailable
+- Fetch the last 12 months of public contribution activity for `anmol-devs` without a token
+- Cache about six hours under the `github-activity` tag
+- Show the interactive blue Contribution Skyline with flat/3D views, keyboard support and legend filtering
+- No repository list
+- Graceful designed fallback when GitHub is unavailable or its public markup cannot be parsed
 
 ### Google Analytics
 
