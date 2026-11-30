@@ -21,7 +21,7 @@ type SocialLinksProps = {
 
 const linkClassName = {
   default: "flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink",
-  hero: "flex size-10 items-center justify-center rounded-md text-ink-muted transition-colors duration-200 hover:text-ink",
+  hero: "flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors duration-200 hover:text-ink",
 } as const;
 
 export function SocialLinks({ links, className, variant = "default", email }: SocialLinksProps) {

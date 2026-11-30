@@ -462,6 +462,46 @@
     transform: rotate(-14deg);
   }
 
+  .halftone-wordmark-footer {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .halftone-wordmark-footer canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .border-beam-ring {
+    position: absolute;
+    inset: 0;
+    padding: var(--border-beam-thickness, 1px);
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--border-beam-angle),
+      transparent,
+      var(--border-beam-color, #ededed) var(--border-beam-length, 10%),
+      transparent calc(var(--border-beam-length, 10%) * 1.2)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: border-beam var(--border-beam-duration, 5s) linear infinite;
+    animation-delay: var(--border-beam-delay, 0s);
+    pointer-events: none;
+  }
+
   @media (max-width: 520px) {
     .liquid-item {
       padding: 0 13px;
@@ -497,6 +537,18 @@
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
+  }
+}
+
+@property --border-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes border-beam {
+  to {
+    --border-beam-angle: 360deg;
   }
 }
 

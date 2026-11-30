@@ -1,0 +1,38 @@
+# Version control, dependencies, generated output, and local tooling
+.git/
+node_modules/
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+.artifacts/
+.taste-skill/
+.impeccable/
+.turbo/
+.cache/
+.vercel/
+graphify-out/
+next-env.d.ts
+*.tsbuildinfo
+.eslintcache
+*.log
+
+# Environment files and local credentials
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+
+# OS/editor metadata and lockfile noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*~
+package-lock.json

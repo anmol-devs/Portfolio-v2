@@ -26,12 +26,13 @@
 ## Home Hero
 
 - The public header is hidden on `/`; the four-item liquid-glass dock remains visible.
-- The hero content column exactly matches the inner Tech Stack and Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance.
+- The hero content column exactly matches the inner Tech Stack and Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance. Mobile uses a wider 2.04:1 artwork ratio and a 40px top inset to mirror the primary reference.
 - Artwork and identity copy rise approximately 18px into place over 500ms. No gradient is used.
-- A 160px circular portrait overlaps the artwork's lower-left edge. Mobile centers a 140px portrait below a 16:9 artwork frame.
-- The availability pill sits below the artwork's right edge on desktop and centers on mobile. Its green status dot emits a one-second expanding pulse.
+- A 140px circular portrait overlaps the artwork's lower-left edge on desktop; mobile centers a 128px portrait. The portrait is positioned against the artwork, not the availability row.
+- The availability pill sits 20px below the artwork's right edge on desktop and 96px below the artwork on mobile, centered. Its green status dot emits a one-second expanding pulse.
 - Identity copy aligns to the artwork's left edge. The name uses Instrument Serif italic; every other hero element uses Geist Sans.
-- The role line uses a static blue-framed `Full Stack Developer` label with four corner markers, followed by an ampersand and one of the database-configured roles. Roles change every two seconds with a 300ms opacity, 4px blur and 5px vertical transition.
+- The role line places `Full Stack Developer` inside a neutral 1px rounded frame with the MIT Border Beam effect: a white conic-gradient comet clipped to the border ring, completing one linear lap every five seconds. The ampersand and database-configured rotating role follow. Roles change every two seconds with a 300ms opacity, 4px blur and 5px vertical transition.
+- The identity rhythm follows the reference: 20px portrait-to-name gap, 8px name-to-role gap, 8px role-to-tagline gap and 12px tagline-to-socials gap. The role uses 20px desktop and 14px mobile type; the tagline uses 16px desktop and 14px mobile type.
 - Role rotation pauses when the hero is outside the viewport or the tab is hidden.
 - The tagline, availability label, rotating roles and hire-link label come from MongoDB.
 - The hire link uses the public email from MongoDB and sits outside the artwork's left edge on wide desktop screens.
@@ -70,10 +71,11 @@ About remains available from the footer but is not a dock item. Resume opens a d
 3. Selected Projects
 4. Experience
 5. GitHub Activity
-6. Contact
-7. Footer
+6. Halftone Wordmark Footer
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
+
+- Every public section heading follows the primary reference's display scale: Instrument Serif at 30px/36px on mobile and 36px/40px on desktop. Section icons scale from 20px to 24px so the heading remains the unmistakable visual anchor.
 
 ## Excluded Public Sections
 
@@ -123,6 +125,14 @@ The home page has no separate About or Skills section. Technology names appear o
 - The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
 - The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.
 - The component collapses stats below the chart on narrow screens and never causes page-level horizontal overflow.
+
+## Halftone Wordmark Footer
+
+- A full-bleed canvas wordmark follows GitHub Activity and replaces both the old contact section and the previous footer. The artwork occupies 80% of the available width, leaving generous side margins and additional breathing room above.
+- The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
+- Dots rest in the reference cream `#e9e4da`; pointer displacement warms only the moving dots from cream to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
+- Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.
+- No studio label, link columns, back-to-top button or other footer UI is included. A 96px internal bottom inset keeps the artwork clear of the fixed dock.
 
 ## GitHub Activity
 

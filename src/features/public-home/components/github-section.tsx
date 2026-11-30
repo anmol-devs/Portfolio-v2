@@ -14,8 +14,8 @@ export function GitHubSection({ title, activity }: { title: string; activity: Gi
     <section aria-labelledby="github-heading" id="github" className="scroll-mt-6 pt-10 sm:pt-12">
       <PublicContainer>
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <h2 id="github-heading" className="flex items-center gap-2 font-display text-3xl italic leading-none tracking-[-0.025em] sm:text-4xl">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-current">
+          <h2 id="github-heading" className="flex items-center gap-2 font-display text-3xl italic tracking-[-0.025em] text-balance sm:gap-2.5 sm:text-4xl">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 fill-current sm:size-7">
               <path d={siGithub.path} />
             </svg>
             {title}

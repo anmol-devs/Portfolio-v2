@@ -176,9 +176,9 @@ export function ProjectsBrowser({
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <FolderKanban aria-hidden="true" className="size-4 text-ink-muted" strokeWidth={1.8} />
-          <Heading id="projects-heading" className={cn("font-display italic leading-none tracking-[-0.02em]", headingLevel === "h1" ? "text-3xl sm:text-4xl" : "text-2xl sm:text-[1.7rem]")}>
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <FolderKanban aria-hidden="true" className={cn("shrink-0 text-ink-muted", headingLevel === "h1" ? "size-6 sm:size-7" : "size-5 sm:size-6")} strokeWidth={1.8} />
+          <Heading id="projects-heading" className={cn("font-display italic tracking-[-0.02em] text-balance", headingLevel === "h1" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl")}>
             {title}
           </Heading>
         </div>

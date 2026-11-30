@@ -1,15 +1,14 @@
 import Image from "next/image";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { RotatingRole } from "@/features/public-home/components/rotating-role";
 import { SocialLinks } from "@/features/public-home/components/social-links";
 import type { HeroView, ProfileView } from "@/features/public-home/types";
 
-function RoleFrameCorners() {
+function AvailabilityPill({ label }: { label: string }) {
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <span className="absolute -left-[3px] -top-[3px] size-1.5 bg-[#2563eb]" />
-      <span className="absolute -right-[3px] -top-[3px] size-1.5 bg-[#2563eb]" />
-      <span className="absolute -bottom-[3px] -left-[3px] size-1.5 bg-[#2563eb]" />
-      <span className="absolute -bottom-[3px] -right-[3px] size-1.5 bg-[#2563eb]" />
+    <span className="inline-flex h-8 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.025] px-4 font-geist text-sm font-medium text-ink">
+      <span aria-hidden="true" className="availability-dot relative size-2 rounded-full bg-success" />
+      {label}
     </span>
   );
 }
@@ -55,10 +54,10 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
     .toUpperCase();
 
   return (
-    <section aria-labelledby="intro-title" className="pb-0 pt-6 sm:pt-10 lg:pt-12">
+    <section aria-labelledby="intro-title" className="pb-0 pt-10">
       <div className="mx-auto w-[calc(100%-2rem)] max-w-[47.5rem] sm:w-[calc(100%-2.5rem)] xl:w-full">
         <div className="hero-rise relative">
-          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
+          <div className="relative aspect-[2.04] w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
             {hero.artwork ? (
               <Image
                 src={hero.artwork.src}
@@ -75,7 +74,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
 
           <HireAnnotation email={profile.email} name={profile.name} label={hero.hireLabel} />
 
-          <div className="absolute -bottom-[70px] left-1/2 z-10 size-[140px] -translate-x-1/2 overflow-hidden rounded-full border-4 border-canvas bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.46)] sm:-bottom-14 sm:left-8 sm:size-40 sm:translate-x-0">
+          <div className="absolute -bottom-20 left-1/2 z-10 size-[136px] -translate-x-1/2 overflow-hidden rounded-full border-4 border-canvas bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.46)] sm:-bottom-12 sm:left-8 sm:size-[148px] sm:translate-x-0">
             {hero.portrait ? (
               <Image
                 src={hero.portrait.src}
@@ -92,16 +91,17 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
               </div>
             )}
           </div>
+
+          <div className="absolute right-0 top-full z-20 mt-5 hidden sm:flex">
+            <AvailabilityPill label={profile.availability} />
+          </div>
         </div>
 
-        <div className="mt-[84px] flex justify-center sm:mt-10 sm:justify-end">
-          <span className="inline-flex h-10 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.025] px-4 font-geist text-sm font-medium text-ink">
-            <span aria-hidden="true" className="availability-dot relative size-2 rounded-full bg-success" />
-            {profile.availability}
-          </span>
+        <div className="mt-24 flex justify-center sm:hidden">
+          <AvailabilityPill label={profile.availability} />
         </div>
 
-        <div className="hero-rise mt-4 text-center font-geist sm:mt-8 sm:text-left [animation-delay:100ms]">
+        <div className="hero-rise mt-5 text-center font-geist sm:mt-16 sm:text-left [animation-delay:100ms]">
           <h1 id="intro-title" className="font-display text-[2.2rem] italic leading-none tracking-[-0.035em] text-ink sm:text-[2.55rem]">
             {profile.name}
           </h1>
@@ -109,26 +109,27 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
           <p className="sr-only">I am a {profile.role}. Also a {hero.rotatingRoles.join(", ")}.</p>
           <div
             aria-hidden="true"
-            className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-[1.05rem] leading-7 text-ink sm:mt-5 sm:justify-start sm:text-[1.25rem]"
+            className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm leading-6 text-ink sm:justify-start sm:text-[1.25rem] sm:leading-7"
           >
             <span className="text-ink-muted">I&apos;m a</span>
-            <span className="relative inline-flex items-center border border-[#2563eb] px-[7px] py-[3px] font-medium text-ink">
-              {profile.role}
-              <RoleFrameCorners />
-            </span>
+            <BorderBeam className="inline-flex rounded-[7px]" color="#e7e7e7">
+              <span className="inline-flex items-center rounded-[7px] border border-white/10 px-[7px] py-[3px] font-medium text-ink">
+                {profile.role}
+              </span>
+            </BorderBeam>
             <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
               <span className="text-ink-muted">&amp;</span>
               <RotatingRole roles={hero.rotatingRoles} />
             </span>
           </div>
 
-          <p className="mt-4 text-balance text-[1rem] leading-7 text-ink sm:mt-5 sm:text-[1.0625rem]">{profile.tagline}</p>
+          <p className="mt-2 text-balance text-sm leading-5 text-ink sm:text-base sm:leading-6">{profile.tagline}</p>
 
           <SocialLinks
             links={profile.socials}
             variant="hero"
             email={profile.email}
-            className="-ml-2 mt-4 justify-center sm:mt-5 sm:justify-start"
+            className="mt-3 justify-center sm:mt-3 sm:justify-start"
           />
         </div>
       </div>

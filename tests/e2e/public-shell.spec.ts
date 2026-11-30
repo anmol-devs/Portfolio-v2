@@ -20,15 +20,27 @@ test("renders the public route shell and four-item liquid dock", async ({ page }
   await expect(primaryNavigation.getByRole("link", { name: "About" })).toHaveCount(0);
   await expect(primaryNavigation.getByRole("button", { name: "Switch to light theme" })).toHaveAttribute("aria-disabled", "true");
   await expect(primaryNavigation.locator(".liquid-glass")).toBeVisible();
-  await expect(primaryNavigation.locator("canvas.liquid-water")).toBeVisible();
   await expect(primaryNavigation).toHaveAttribute("data-tone", "dark");
   await expect(primaryNavigation).toHaveAttribute("data-gl", "on");
+  await expect(primaryNavigation.locator("canvas.liquid-water")).toBeVisible();
   const glassStyle = await primaryNavigation.locator(".liquid-glass").evaluate((node) => {
     const style = getComputedStyle(node);
     return { background: style.backgroundColor, backdrop: style.backdropFilter };
   });
   expect(glassStyle.background).toBe("rgba(8, 13, 24, 0.52)");
   expect(glassStyle.backdrop).toBe("none");
+});
+
+test("uses the reference scale for every home section heading", async ({ page }) => {
+  await page.goto("/");
+
+  const viewportWidth = page.viewportSize()?.width ?? 1440;
+  const expectedSize = viewportWidth < 640 ? "30px" : "36px";
+
+  for (const name of ["Tech Stack", "Projects", "Experience", "GitHub Activity"]) {
+    const fontSize = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => getComputedStyle(heading).fontSize);
+    expect(fontSize, `${name} heading size`).toBe(expectedSize);
+  }
 });
 
 test("aligns the desktop hero with the Tech Stack and Projects column", async ({ page }) => {
@@ -58,8 +70,47 @@ test("aligns the desktop hero with the Tech Stack and Projects column", async ({
   expect(gap).toBeGreaterThanOrEqual(24);
   expect(gap).toBeLessThanOrEqual(44);
   const portraitToNameGap = nameBox!.y - (portraitBox!.y + portraitBox!.height);
-  expect(portraitToNameGap).toBeGreaterThanOrEqual(40);
-  expect(portraitToNameGap).toBeLessThanOrEqual(64);
+  expect(portraitToNameGap).toBeGreaterThanOrEqual(14);
+  expect(portraitToNameGap).toBeLessThanOrEqual(22);
+
+  const roleBox = await page.locator("[data-border-beam]").boundingBox();
+  const taglineBox = await page.getByText("I do what I am proud of!!", { exact: true }).boundingBox();
+  const socialLinkBox = await page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).boundingBox();
+  expect(roleBox).not.toBeNull();
+  expect(taglineBox).not.toBeNull();
+  expect(socialLinkBox).not.toBeNull();
+  expect(roleBox!.y - (nameBox!.y + nameBox!.height)).toBeGreaterThanOrEqual(6);
+  expect(roleBox!.y - (nameBox!.y + nameBox!.height)).toBeLessThanOrEqual(10);
+  expect(taglineBox!.y - (roleBox!.y + roleBox!.height)).toBeGreaterThanOrEqual(6);
+  expect(taglineBox!.y - (roleBox!.y + roleBox!.height)).toBeLessThanOrEqual(10);
+  expect(socialLinkBox!.y - (taglineBox!.y + taglineBox!.height)).toBeGreaterThanOrEqual(10);
+  expect(socialLinkBox!.y - (taglineBox!.y + taglineBox!.height)).toBeLessThanOrEqual(14);
+});
+
+test("runs the reference border beam around the primary role", async ({ page }) => {
+  await page.goto("/");
+
+  const role = page.getByText("Full Stack Developer", { exact: true }).first();
+  await expect(role).toBeVisible();
+  const beam = role.locator("xpath=ancestor::*[@data-border-beam][1]");
+  await expect(beam).toBeVisible();
+
+  const ring = beam.locator(".border-beam-ring");
+  const styles = await ring.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      animationName: style.animationName,
+      duration: style.animationDuration,
+      timing: style.animationTimingFunction,
+      background: style.backgroundImage,
+      maskComposite: style.maskComposite,
+    };
+  });
+  expect(styles.animationName).toBe("border-beam");
+  expect(styles.duration).toBe("5s");
+  expect(styles.timing).toBe("linear");
+  expect(styles.background).toContain("conic-gradient");
+  expect(styles.maskComposite).toContain("exclude");
 });
 
 test("keeps the mobile hero-to-tech-stack gap compact", async ({ page }) => {
@@ -194,7 +245,8 @@ test("moves focus to the skip link first and keeps About outside the dock", asyn
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 
-  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true })).toHaveCount(0);
+  await page.goto("/about");
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { level: 1, name: "Full-stack work, without the noise." })).toBeVisible();
   const dock = page.getByRole("navigation", { name: "Primary" });
@@ -342,12 +394,73 @@ test("reports service health", async ({ request }) => {
   });
 });
 
-test("renders the public contact form without exposing delivery configuration", async ({ page }) => {
+test("removes the contact section and renders only the halftone wordmark footer", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Send a message" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Email" })).toBeVisible();
-  await expect(page.getByLabel("Message")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
-  await expect(page.getByText(/resend|blob_read_write_token/i)).toHaveCount(0);
+
+  await expect(page.locator("section#contact")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Send a message" })).toHaveCount(0);
+
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toHaveAttribute("id", "contact");
+  await expect(footer.locator("canvas")).toBeVisible();
+  await expect(footer.locator("canvas")).toHaveAttribute("aria-hidden", "true");
+  await expect(footer.getByText("anmol", { exact: true })).toHaveCount(1);
+  await expect(footer.getByRole("link")).toHaveCount(0);
+});
+
+test("renders the halftone wordmark in cream and shifts it blue under the pointer", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Canvas pointer color is verified on desktop.");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.waitForTimeout(1800);
+
+  const footer = page.getByRole("contentinfo");
+  for (let index = 0; index < 3; index += 1) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(350);
+  }
+
+  const canvas = footer.locator("canvas");
+  const initialState = await canvas.evaluate((node) => {
+    const element = node as HTMLCanvasElement;
+    const context = element.getContext("2d");
+    const data = context?.getImageData(0, 0, element.width, element.height).data;
+    if (!data) return { cream: 0, blue: 0 };
+    let cream = 0;
+    let blue = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index] > 180 && data[index + 1] > 170 && data[index + 2] > 130) cream += 1;
+      if (data[index + 2] > data[index] + 12) blue += 1;
+    }
+    return { cream, blue };
+  });
+  expect(initialState.cream).toBeGreaterThan(1000);
+  expect(initialState.blue).toBe(0);
+
+  await footer.evaluate((node) => {
+    node.scrollIntoView({ block: "end", behavior: "instant" });
+    const bounds = node.getBoundingClientRect();
+    for (const y of [0.55, 0.66, 0.77]) {
+      node.dispatchEvent(new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: bounds.left + bounds.width * 0.25,
+        clientY: bounds.top + bounds.height * y,
+      }));
+    }
+  });
+  await page.waitForTimeout(600);
+
+  const bluePixels = await canvas.evaluate((node) => {
+    const element = node as HTMLCanvasElement;
+    const context = element.getContext("2d");
+    const data = context?.getImageData(0, 0, element.width, element.height).data;
+    if (!data) return 0;
+    let blue = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index + 2] > data[index] + 12) blue += 1;
+    }
+    return blue;
+  });
+  expect(bluePixels).toBeGreaterThan(0);
 });

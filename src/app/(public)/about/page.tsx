@@ -40,7 +40,7 @@ export default async function AboutPage() {
       </div>
 
       <section className="mt-12" aria-labelledby="principles-heading">
-        <h2 id="principles-heading" className="font-display text-3xl italic tracking-[-0.03em]">Working principles</h2>
+        <h2 id="principles-heading" className="font-display text-3xl italic tracking-[-0.03em] text-balance sm:text-4xl">Working principles</h2>
         <div className="mt-5 divide-y divide-line/80 border-t border-line/80">
           {about.principles.map((principle, index) => (
             <article key={principle.title} className="grid gap-3 py-5 sm:grid-cols-[2rem_1fr] sm:gap-5">
