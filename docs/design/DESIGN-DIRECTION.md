@@ -72,7 +72,7 @@ About remains available from the footer but is not a dock item. Resume opens a d
 4. Experience
 5. GitHub Activity
 6. Let's Work CTA
-7. Halftone Wordmark Footer
+7. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
 
@@ -135,7 +135,8 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Halftone Wordmark Footer
 
-- A full-bleed canvas wordmark follows the Let's Work CTA and replaces the previous footer. The artwork occupies 80% of the available width, leaving generous side margins and additional breathing room above.
+- A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. It uses a single top rule and aligns closely to the wordmark's outer width.
+- A full-bleed canvas wordmark follows the meta bar. The artwork occupies 80% of the available width, leaving generous side margins and additional breathing room above.
 - The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
 - Dots rest in the reference cream `#e9e4da`; pointer displacement warms only the moving dots from cream to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
 - Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.

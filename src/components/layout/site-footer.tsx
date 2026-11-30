@@ -1,0 +1,35 @@
+import { HalftoneWordmarkFooter } from "@/components/layout/halftone-wordmark-footer";
+import { SocialLinks } from "@/features/public-home/components/social-links";
+import type { ProfileView } from "@/features/public-home/types";
+
+const COPYRIGHT_YEAR = 2026;
+
+export function SiteFooter({
+  profile,
+  wordmark,
+  fontFamily,
+}: {
+  profile: ProfileView;
+  wordmark: string;
+  fontFamily: string;
+}) {
+  return (
+    <footer aria-label="Site footer">
+      <div className="mx-auto w-[calc(100%_-_2rem)] max-w-[71rem] border-t border-line/70 py-5 sm:py-6">
+        <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto]">
+          <p className="font-geist text-[0.67rem] uppercase leading-5 tracking-[0.14em] text-ink-muted">
+            <span className="text-ink/85">© <time dateTime={String(COPYRIGHT_YEAR)}>{COPYRIGHT_YEAR}</time> ANMOL S</span>
+            <span aria-hidden="true" className="mx-2 text-line">/</span>
+            <span>All rights reserved.</span>
+          </p>
+          <SocialLinks links={profile.socials} className="-mr-2 justify-self-end" />
+        </div>
+      </div>
+
+      <HalftoneWordmarkFooter
+        wordmark={wordmark}
+        fontFamily={fontFamily}
+      />
+    </footer>
+  );
+}

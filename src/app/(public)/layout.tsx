@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BottomDock } from "@/components/layout/bottom-dock";
-import { HalftoneWordmarkFooter } from "@/components/layout/halftone-wordmark-footer";
 import { PublicHeader } from "@/components/layout/public-header";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { wordmarkFont } from "@/lib/fonts";
 import { getSiteView } from "@/server/portfolio/queries";
 
@@ -37,7 +37,8 @@ export default async function PublicLayout({ children }: { children: React.React
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>
-      <HalftoneWordmarkFooter
+      <SiteFooter
+        profile={site.profile}
         wordmark={wordmark}
         fontFamily={wordmarkFont.style.fontFamily}
       />

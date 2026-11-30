@@ -417,8 +417,14 @@ test("renders the Let's Work CTA above the halftone wordmark footer", async ({ p
   await expect(footer).not.toHaveAttribute("id", "contact");
   await expect(footer.locator("canvas")).toBeVisible();
   await expect(footer.locator("canvas")).toHaveAttribute("aria-hidden", "true");
-  await expect(footer.getByText("anmol", { exact: true })).toHaveCount(1);
-  await expect(footer.getByRole("link")).toHaveCount(0);
+  await expect(footer.getByRole("img", { name: "anmol wordmark" })).toBeVisible();
+  await expect(footer.getByText(/2026 ANMOL S/)).toBeVisible();
+  await expect(footer.getByText(/All rights reserved\./)).toBeVisible();
+  await expect(footer.getByRole("link")).toHaveCount(3);
+  await expect(footer.getByRole("link", { name: "LinkedIn" })).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/anmol-singh-6b17b0298/",
+  );
 });
 
 test("reveals the email action from the Let's Work CTA", async ({ page }) => {
@@ -451,12 +457,14 @@ test("renders the halftone wordmark in cream and shifts it blue under the pointe
   await page.waitForTimeout(1800);
 
   const footer = page.getByRole("contentinfo");
+  const wordmark = footer.locator("[data-halftone-wordmark]");
   for (let index = 0; index < 3; index += 1) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(350);
   }
 
-  const canvas = footer.locator("canvas");
+  await expect(wordmark).toBeVisible();
+  const canvas = wordmark.locator("canvas");
   const initialState = await canvas.evaluate((node) => {
     const element = node as HTMLCanvasElement;
     const context = element.getContext("2d");
@@ -473,7 +481,7 @@ test("renders the halftone wordmark in cream and shifts it blue under the pointe
   expect(initialState.cream).toBeGreaterThan(1000);
   expect(initialState.blue).toBe(0);
 
-  await footer.evaluate((node) => {
+  await wordmark.evaluate((node) => {
     node.scrollIntoView({ block: "end", behavior: "instant" });
     const bounds = node.getBoundingClientRect();
     for (const y of [0.55, 0.66, 0.77]) {

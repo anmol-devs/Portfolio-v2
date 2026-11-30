@@ -65,7 +65,7 @@ export function HalftoneWordmarkFooter({
   className?: string;
   height?: CSSProperties["height"];
 }) {
-  const footerRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -323,14 +323,15 @@ export function HalftoneWordmarkFooter({
   }, [fontFamily, wordmark]);
 
   return (
-    <footer
+    <div
       ref={footerRef}
+      role="img"
       aria-label={`${wordmark} wordmark`}
+      data-halftone-wordmark
       className={cn("halftone-wordmark-footer", className)}
       style={{ height, background: "var(--canvas)" }}
     >
       <canvas ref={canvasRef} aria-hidden="true" />
-      <span className="sr-only">{wordmark}</span>
-    </footer>
+    </div>
   );
 }
