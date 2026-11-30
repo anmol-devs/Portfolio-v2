@@ -10,7 +10,8 @@ export const previewProfile = {
   tagline: DEFAULT_HERO_TAGLINE,
   focus: "Currently building AI-powered MERN applications.",
   email: "anmolbhambra24@gmail.com",
-  availabilityNote: "Open to internships, entry-level roles and freelance engineering.",
+  availabilityNote: "Open to internships, entry-level roles\nand freelance product work with care.",
+  responseTimeNote: "I typically reply within 24 hours.",
   resumeUrl: "/resume",
   socials: [
     { platform: "LinkedIn", href: "https://www.linkedin.com/in/anmol-singh-6b17b0298/" },

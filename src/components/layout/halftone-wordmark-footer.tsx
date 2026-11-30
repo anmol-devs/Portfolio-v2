@@ -324,7 +324,6 @@ export function HalftoneWordmarkFooter({
 
   return (
     <footer
-      id="contact"
       ref={footerRef}
       aria-label={`${wordmark} wordmark`}
       className={cn("halftone-wordmark-footer", className)}

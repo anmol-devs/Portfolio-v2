@@ -478,6 +478,14 @@
     max-width: none;
   }
 
+  .lets-work-reveal {
+    animation: lets-work-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .lets-work-reveal-item {
+    animation: lets-work-reveal-item 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   .border-beam-ring {
     position: absolute;
     inset: 0;
@@ -532,6 +540,30 @@
   from {
     opacity: 0;
     transform: translate3d(0, 18px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lets-work-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lets-work-reveal-item {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
   }
 
   to {

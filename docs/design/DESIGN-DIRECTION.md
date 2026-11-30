@@ -71,11 +71,18 @@ About remains available from the footer but is not a dock item. Resume opens a d
 3. Selected Projects
 4. Experience
 5. GitHub Activity
-6. Halftone Wordmark Footer
+6. Let's Work CTA
+7. Halftone Wordmark Footer
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
 
 - Every public section heading follows the primary reference's display scale: Instrument Serif at 30px/36px on mobile and 36px/40px on desktop. Section icons scale from 20px to 24px so the heading remains the unmistakable visual anchor.
+
+## Let's Work CTA
+
+- A full-viewport closing CTA sits directly above the wordmark art, using the homepage availability, two-line availability note, response-time note and editable contact CTA from MongoDB. The resting state does not repeat the email address; it appears only inside the activated email action.
+- The heading lifts on hover while the circular arrow fills and the side rules extend. Activating the block fades the resting state into a staggered email action rather than opening a modal.
+- The section owns the `#contact` hash and the Contact dock target. Extra bottom spacing creates a deliberate gap before the halftone wordmark.
 
 ## Excluded Public Sections
 
@@ -128,7 +135,7 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Halftone Wordmark Footer
 
-- A full-bleed canvas wordmark follows GitHub Activity and replaces both the old contact section and the previous footer. The artwork occupies 80% of the available width, leaving generous side margins and additional breathing room above.
+- A full-bleed canvas wordmark follows the Let's Work CTA and replaces the previous footer. The artwork occupies 80% of the available width, leaving generous side margins and additional breathing room above.
 - The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
 - Dots rest in the reference cream `#e9e4da`; pointer displacement warms only the moving dots from cream to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
 - Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.

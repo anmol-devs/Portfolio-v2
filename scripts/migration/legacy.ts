@@ -138,7 +138,7 @@ export function mapLegacySiteSettings(source: LegacySettings, context: LegacyMig
       email: text(source.contactEmail).toLowerCase(),
       phone: text(source.contactPhone) || undefined,
       availabilityNote:
-        text(source.contactAvailability) || "Open to internships, entry-level roles and freelance engineering.",
+        text(source.contactAvailability) || "Open to internships, entry-level roles\nand freelance product work with care.",
       responseTimeNote: "I typically reply within 24 hours.",
     },
     seo: {

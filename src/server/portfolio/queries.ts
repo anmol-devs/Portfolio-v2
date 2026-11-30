@@ -87,6 +87,7 @@ export async function getSiteView(): Promise<SiteView> {
       focus: settings.hero.focus,
       email: settings.contact.email,
       availabilityNote: settings.contact.availabilityNote,
+      responseTimeNote: settings.contact.responseTimeNote,
       resumeUrl: "/resume",
       socials: socials.map((social) => ({ platform: social.platform, href: social.url })),
     },

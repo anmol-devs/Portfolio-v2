@@ -47,7 +47,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 
 ### Public
 
-- `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Halftone Wordmark Footer
+- `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Let's Work CTA, Halftone Wordmark Footer
 - `/about` - Extended biography, education, current focus and working principles
 - `/privacy` - Analytics, cookies and contact-message processing notice
 - `/resume` - Inline resume viewer with open and download actions
@@ -77,7 +77,7 @@ Admin routes and API responses use `noindex`. No admin route is linked from the 
 
 ### Bottom Dock
 
-Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link targets the halftone footer anchor. About remains available directly at `/about` but is not in the dock or footer. Experience and GitHub Activity are not dock items.
+Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link targets the Let's Work CTA anchor above the halftone wordmark. About remains available directly at `/about` but is not in the dock or footer. Experience and GitHub Activity are not dock items.
 
 The dock is a dark liquid-glass capsule built from a smoked translucent tint, inset rim highlights, deep shadow and a WebGL liquid layer. Backdrop filtering and SVG displacement are intentionally excluded because their combination with the animated canvas produced persistent Chromium color artifacts. Two spring-driven blobs form the active capsule; longer jumps launch three transient droplets along the path. Selected label and icon state update in the same frame as the liquid. Mouse movement is constrained to thin cursor-following meniscus lines along the dock's top and bottom edges, with ripple waves, specular/fresnel highlights and an iridescent blue-mint rim around the active liquid. Its uniform buffers are preallocated and expired particles are compacted in place, while the loop pauses when idle or off-screen. Home, Projects, Resume and Contact use hop, spin, drop and in-place pop icon feedback respectively. A stretched glass fallback is used when WebGL is unavailable. Desktop shows labels and icons; narrow screens use accessible icon-only items.
 

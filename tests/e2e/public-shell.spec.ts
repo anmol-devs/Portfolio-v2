@@ -360,6 +360,17 @@ test("has no serious or critical automated accessibility violations", async ({ p
   );
 
   expect(blockingViolations).toEqual([]);
+
+  const contact = page.locator("section#contact");
+  await contact.getByRole("button", { name: "Show contact options" }).click();
+  await expect(contact.getByRole("link", { name: "Send an email" })).toBeVisible();
+  await page.waitForTimeout(1100);
+  const openResults = await new AxeBuilder({ page }).analyze();
+  const openBlockingViolations = openResults.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical",
+  );
+
+  expect(openBlockingViolations).toEqual([]);
 });
 
 test("keeps the shell inside the viewport across core breakpoints", async ({ page }) => {
@@ -394,18 +405,43 @@ test("reports service health", async ({ request }) => {
   });
 });
 
-test("removes the contact section and renders only the halftone wordmark footer", async ({ page }) => {
+test("renders the Let's Work CTA above the halftone wordmark footer", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator("section#contact")).toHaveCount(0);
+  const contact = page.locator("section#contact");
+  await expect(contact).toBeVisible();
+  await expect(contact.getByRole("heading", { name: "Let's work together" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Send a message" })).toHaveCount(0);
 
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toHaveAttribute("id", "contact");
+  await expect(footer).not.toHaveAttribute("id", "contact");
   await expect(footer.locator("canvas")).toBeVisible();
   await expect(footer.locator("canvas")).toHaveAttribute("aria-hidden", "true");
   await expect(footer.getByText("anmol", { exact: true })).toHaveCount(1);
   await expect(footer.getByRole("link")).toHaveCount(0);
+});
+
+test("reveals the email action from the Let's Work CTA", async ({ page }) => {
+  await page.goto("/");
+
+  const contact = page.locator("section#contact");
+  await expect(contact).toBeVisible();
+  await expect(contact.getByText("Open to work", { exact: true })).toBeVisible();
+  await expect(contact.getByText(/and freelance product work with care\./)).toBeVisible();
+  await expect(contact.getByRole("link")).toHaveCount(0);
+
+  await contact.getByRole("button", { name: "Show contact options" }).click();
+  await expect(contact.getByRole("heading", { name: "Let's talk" })).toBeVisible();
+
+  const emailAction = contact.getByRole("link", { name: "Send an email" });
+  await expect(emailAction).toBeVisible();
+  await expect(emailAction).toHaveAttribute("href", /^mailto:anmolbhambra24@gmail\.com\?subject=/);
+  await expect(emailAction).toBeFocused();
+  await expect(contact.getByText("I typically reply within 24 hours.")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(contact.getByRole("button", { name: "Show contact options" })).toBeFocused();
+  await expect(contact.getByRole("heading", { name: "Let's talk" })).toHaveCount(0);
 });
 
 test("renders the halftone wordmark in cream and shifts it blue under the pointer", async ({ page }, testInfo) => {

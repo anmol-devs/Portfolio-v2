@@ -43,6 +43,7 @@ export type ProfileView = {
   focus: string;
   email: string;
   availabilityNote: string;
+  responseTimeNote: string;
   resumeUrl: string;
   socials: readonly SocialLinkView[];
 };

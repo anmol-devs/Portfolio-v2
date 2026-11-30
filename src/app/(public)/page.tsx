@@ -1,5 +1,6 @@
 import { ExperienceSection } from "@/features/public-home/components/experience-section";
 import { GitHubSection } from "@/features/public-home/components/github-section";
+import { LetsWorkSection } from "@/features/public-home/components/lets-work-section";
 import { ProfileHero } from "@/features/public-home/components/profile-hero";
 import { ProjectsSection } from "@/features/public-home/components/projects-section";
 import { TechStackSection } from "@/features/public-home/components/tech-stack-section";
@@ -15,6 +16,7 @@ export default async function HomePage() {
       <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} />
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
       <GitHubSection title={site.sectionCopy.githubTitle} activity={githubActivity} />
+      <LetsWorkSection profile={site.profile} contactCta={site.sectionCopy.contactCta} />
     </>
   );
 }
