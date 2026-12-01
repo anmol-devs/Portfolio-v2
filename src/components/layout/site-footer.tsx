@@ -15,7 +15,7 @@ export function SiteFooter({
 }) {
   return (
     <footer aria-label="Site footer">
-      <div className="mx-auto w-[calc(100%_-_2rem)] max-w-[71rem] border-t border-line/70 py-5 sm:py-6">
+      <div className="mx-auto w-[calc(100%_-_2rem)] max-w-[71rem] border-t border-line/70 py-4 sm:py-5">
         <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto]">
           <p className="font-geist text-[0.67rem] uppercase leading-5 tracking-[0.14em] text-ink-muted">
             <span className="text-ink/85">© <time dateTime={String(COPYRIGHT_YEAR)}>{COPYRIGHT_YEAR}</time> ANMOL S</span>

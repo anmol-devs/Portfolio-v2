@@ -55,7 +55,7 @@ export function LetsWorkSection({ profile, contactCta }: { profile: ProfileView;
       id="contact"
       aria-labelledby="lets-work-heading"
       data-lets-work
-      className="relative flex min-h-[100dvh] scroll-mt-6 items-center overflow-x-clip pb-36 pt-28 sm:pb-48 sm:pt-36"
+      className="relative flex min-h-[clamp(34rem,72dvh,42rem)] scroll-mt-6 items-center overflow-x-clip py-24 sm:py-28"
     >
       <PublicContainer>
         <div className="relative mx-auto flex w-full max-w-3xl flex-col items-center">
