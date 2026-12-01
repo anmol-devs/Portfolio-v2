@@ -135,7 +135,7 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Halftone Wordmark Footer
 
-- A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. It uses a single top rule, compact vertical padding and aligns closely to the wordmark's outer width.
+- A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. On mobile the copyright sits left, rights copy sits right without a separator, and social icons center on the next row. It uses a single top rule, compact vertical padding and aligns closely to the wordmark's outer width.
 - A full-bleed canvas wordmark follows the meta bar. The artwork occupies 80% of the available width, leaving generous side margins, with a shorter container that removes excess space above the art while preserving dock clearance.
 - The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
 - Dots rest in the reference cream `#e9e4da`; pointer displacement warms only the moving dots from cream to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
