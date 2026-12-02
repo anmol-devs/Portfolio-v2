@@ -27,8 +27,10 @@ test("renders the public route shell and four-item liquid dock", async ({ page }
     const style = getComputedStyle(node);
     return { background: style.backgroundColor, backdrop: style.backdropFilter };
   });
-  expect(glassStyle.background).toBe("rgba(8, 13, 24, 0.52)");
-  expect(glassStyle.backdrop).toBe("none");
+  expect(glassStyle.background).toBe("rgba(10, 12, 16, 0.28)");
+  expect(glassStyle.backdrop).toContain("blur(18px)");
+  expect(glassStyle.backdrop).toContain("saturate(1.4)");
+  expect(glassStyle.backdrop).toContain("brightness(0.8)");
 });
 
 test("uses the reference scale for every home section heading", async ({ page }) => {
@@ -41,6 +43,22 @@ test("uses the reference scale for every home section heading", async ({ page })
     const fontSize = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => getComputedStyle(heading).fontSize);
     expect(fontSize, `${name} heading size`).toBe(expectedSize);
   }
+});
+
+test("uses an opaque fallback when reduced transparency is requested", async ({ page }) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await page.goto("/");
+
+  const glassStyle = await page.getByRole("navigation", { name: "Primary" }).locator(".liquid-glass").evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, backdrop: style.backdropFilter };
+  });
+
+  expect(glassStyle.background).toBe("rgba(8, 12, 18, 0.76)");
+  expect(glassStyle.backdrop).toBe("none");
 });
 
 test("aligns the desktop hero with the Tech Stack and Projects column", async ({ page }) => {
@@ -271,7 +289,7 @@ test("moves the liquid glass and animates the selected dock icon", async ({ page
   expect(iconAnimation).toContain("liquid-spin");
 
   const backdrop = await navigation.locator(".liquid-glass").evaluate((node) => getComputedStyle(node).backdropFilter);
-  expect(backdrop).toBe("none");
+  expect(backdrop).toContain("blur(18px)");
 });
 
 test("keeps the Contact dock state stable after hash navigation", async ({ page }) => {

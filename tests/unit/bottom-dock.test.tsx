@@ -70,7 +70,7 @@ describe("BottomDock", () => {
     expect(toggle).toHaveAttribute("data-theme-toggle", "dark");
   });
 
-  it("renders the dark liquid-glass layers around the navigation controls", () => {
+  it("renders the clear liquid-glass layers around the navigation controls", () => {
     pathname.mockReturnValue("/");
     const { container } = render(<BottomDock />);
 
