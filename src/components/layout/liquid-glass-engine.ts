@@ -72,13 +72,15 @@ void main(){
  float th=lens(dd,11.);
  float cs=caus((p+n.xy*th*18.)*.085,uTime*.9);
  vec3 tint=mix(vec3(.94,.96,1.),vec3(.78,.84,.92),uDark);
- float rim=dm*(1.-smoothstep(0.,8.,-dd));
+ float edgeOuter=dm*(1.-smoothstep(0.,1.4,-dd));
+ float edgeInner=dm*smoothstep(.8,2.2,-dd)*(1.-smoothstep(2.2,4.8,-dd));
  float cres=dm*smoothstep(.12,.55,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,3.,-dd);
  float body=.5+.5*clamp(-n.y*3.,-1.,1.);
  float da=dm*(.10+.06*body)*(1.-.35*uDark);vec3 dc=mix(tint,vec3(1.),body*.22);
- float la=rim*.012;vec3 lc=mix(vec3(.96,.97,1.),vec3(.82,.90,1.),uDark);dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
+ float darkEdge=edgeInner*.30;dc=mix(dc,vec3(.01,.015,.02),darkEdge);da=max(da,darkEdge);
+ float la=edgeOuter*.32;vec3 lc=mix(vec3(.68,.70,.73),vec3(.74,.76,.80),uDark);dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
  la=clamp(cres*.07+smoothstep(.6,1.,cs)*.028*th*dm,0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
- la=clamp(dm*(spec*.12+spec2*.05),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
+ la=clamp(dm*(spec*.30+spec2*.09),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
  la=dm*smoothstep(-2.,0.,dd)*.04;dc=mix(vec3(1.),irid,.35)*la+dc*(1.-la);da=la+da*(1.-la);
  c=dc+c*(1.-da);a=da+a*(1.-da);
  gl_FragColor=vec4(c,a);
