@@ -292,6 +292,66 @@ test("moves the liquid glass and animates the selected dock icon", async ({ page
   expect(backdrop).toContain("blur(18px)");
 });
 
+test("forms the lens during a tab tap and settles to a flat selection", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const projects = navigation.getByRole("link", { name: "Projects" });
+  await expect(navigation).toHaveAttribute("data-lens", "rest");
+
+  const box = await projects.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+
+  await expect(navigation).toHaveAttribute("data-lens", /moving|held/);
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(navigation).toHaveAttribute("data-lens", "rest", { timeout: 2500 });
+});
+
+test("drags the liquid selection across tabs and commits it", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const home = navigation.getByRole("link", { name: "Home" });
+  const projects = navigation.getByRole("link", { name: "Projects" });
+  const homeBox = await home.boundingBox();
+  const projectBox = await projects.boundingBox();
+  expect(homeBox).not.toBeNull();
+  expect(projectBox).not.toBeNull();
+
+  const startX = homeBox!.x + homeBox!.width / 2;
+  const startY = homeBox!.y + homeBox!.height / 2;
+  const endX = projectBox!.x + projectBox!.width / 2;
+
+  if (testInfo.project.name === "mobile") {
+    const client = await page.context().newCDPSession(page);
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY, id: 1 }] });
+    await page.waitForTimeout(220);
+    for (let index = 1; index <= 8; index += 1) {
+      await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + ((endX - startX) * index) / 8, y: startY, id: 1 }] });
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(150);
+    await expect(navigation).toHaveAttribute("data-dragging", "true");
+    await expect(projects).toHaveAttribute("data-preview", "true");
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.waitForTimeout(220);
+    for (let index = 1; index <= 8; index += 1) {
+      await page.mouse.move(startX + ((endX - startX) * index) / 8, startY);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(150);
+    await expect(navigation).toHaveAttribute("data-dragging", "true");
+    await expect(projects).toHaveAttribute("data-preview", "true");
+    await page.mouse.up();
+  }
+
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(navigation).toHaveAttribute("data-pressed", "false");
+  await expect(navigation).toHaveAttribute("data-dragging", "false");
+});
+
 test("keeps the Contact dock state stable after hash navigation", async ({ page }) => {
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
@@ -346,27 +406,16 @@ test("renders the resume page with an inline PDF and download actions", async ({
   await expect(navigation.getByRole("link", { name: "Resume" })).toHaveAttribute("aria-current", "page");
 });
 
-test("moves only the constrained hover lines across the dock", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile", "Pointer hover is desktop-only");
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("does not render decorative hover lines above or below the dock", async ({ page }) => {
   await page.goto("/");
 
   const navigation = page.getByRole("navigation", { name: "Primary" });
-  const lines = navigation.locator(".liquid-cursor-lines");
   const box = await navigation.boundingBox();
   expect(box).not.toBeNull();
 
-  await expect(lines).toHaveAttribute("data-visible", "false");
+  await expect(navigation.locator(".liquid-cursor-lines")).toHaveCount(0);
   await page.mouse.move(box!.x + box!.width * 0.35, box!.y + box!.height / 2);
-  await expect(lines).toHaveAttribute("data-visible", "true");
-  const firstTransform = await lines.evaluate((node) => getComputedStyle(node).transform);
-
-  await page.mouse.move(box!.x + box!.width * 0.68, box!.y + box!.height / 2);
-  const secondTransform = await lines.evaluate((node) => getComputedStyle(node).transform);
-  expect(secondTransform).not.toBe(firstTransform);
-
-  await page.mouse.move(20, 200);
-  await expect(lines).toHaveAttribute("data-visible", "false");
+  await expect(navigation.locator(".liquid-cursor-lines")).toHaveCount(0);
 });
 
 test("has no serious or critical automated accessibility violations", async ({ page }) => {

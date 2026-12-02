@@ -1,6 +1,8 @@
+import { LENS_BASE_HEIGHT, LENS_BASE_WIDTH } from "@/components/layout/lens-constants";
+
 const CANVAS_OVERHANG = 14;
 const DROPLET_POSITIONS = [0.3, 0.5, 0.72] as const;
-const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uDark", "uAmb"] as const;
+const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uDark", "uAmb", "uHold"] as const;
 
 type UniformName = (typeof UNIFORM_NAMES)[number];
 
@@ -26,6 +28,16 @@ type LiquidState = {
   moving: boolean;
   split: boolean;
   ready: boolean;
+  held: boolean;
+  dragging: boolean;
+  travel: boolean;
+  dragOriginX: number;
+  dragOriginClientX: number;
+  form: Spring;
+  motion: number;
+  baseQ: number;
+  baseR: number;
+  baseCy: number;
   w: number;
   h: number;
   visible: boolean;
@@ -42,11 +54,11 @@ void main(){gl_Position=vec4(a,0.,1.);}
 
 const FRAGMENT_SHADER = `precision highp float;
 uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;
-uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform float uDark;uniform float uAmb;
+uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform float uDark;uniform float uAmb;uniform float uHold;
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-float sdCap(vec2 p,vec4 B,float sy){p-=B.xy;p.y/=sy;p.x=max(abs(p.x)-B.z,0.);return(length(p)-B.w)*min(1.,sy);}
+float sdCap(vec2 p,vec4 B,float sy,float square){p-=B.xy;p.y/=sy;float r=B.w*mix(1.,.72,square);vec2 h=vec2(B.z+B.w,B.w);return sdRB(p,h,r)*min(1.,sy);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-float dropD(vec2 p){float d=1e4;for(int i=0;i<6;i++){if(uBlob[i].w>.5){d=smin(d,sdCap(p,uBlob[i],uSy[i]),13.);}}return d;}
+float dropD(vec2 p){float d=1e4;for(int i=0;i<6;i++){if(uBlob[i].w>.5){float square=i==0?uHold*.7:0.;d=smin(d,sdCap(p,uBlob[i],uSy[i],square),13.);}}return d;}
 float pillD(vec2 p){vec2 h=uPill.zw*.5;return sdRB(p-uPill.xy-h,h,h.y);}
 float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
 float waves(vec2 p){float w=0.;
@@ -64,24 +76,33 @@ void main(){
  float fres=clamp((1.-n.z)*4.,0.,1.);
  float cool=.5+.5*sin(6.2831*(fres*.85+p.x*.0028+uTime*.035));
  vec3 irid=mix(vec3(.84,.91,1.),vec3(.99,1.,1.),cool);
- float pm=smoothstep(1.,-1.,dp);float dm=smoothstep(1.,-1.,dd)*smoothstep(1.,-2.,dp);
- float sh=smoothstep(9.,-9.,dropD(p-vec2(0.,5.)))*(1.-dm)*pm*(.08+.04*uDark);
- vec3 c=vec3(.01,.015,.02)*sh;float a=sh;
- float pa=clamp(pm*(fres*.05+spec*.09+spec2*.1),0.,1.);
- c=mix(vec3(1.),irid,.5*fres)*pa+c*(1.-pa);a=pa+a*(1.-pa);
+ float pm=smoothstep(1.,-1.,dp);
+ float barClip=smoothstep(1.,-2.,dp);
+ float hold=clamp(uHold,0.,1.);
+ float lensClip=mix(barClip,1.,hold);
+ float dm=smoothstep(1.,-1.,dd)*lensClip;
+ float inside=max(-dd,0.);
+ float sh=smoothstep(9.,-9.,dropD(p-vec2(0.,4.)))*(1.-dm)*hold*(.05+.02*uDark);
+ vec3 c=vec3(.008,.012,.018)*sh;float a=sh;
+ float pa=clamp(pm*.018*hold,0.,1.);
+ c=vec3(.95,.97,1.)*pa+c*(1.-pa);a=pa+a*(1.-pa);
  float th=lens(dd,11.);
  float cs=caus((p+n.xy*th*18.)*.085,uTime*.9);
- vec3 tint=mix(vec3(.94,.96,1.),vec3(.78,.84,.92),uDark);
- float edgeOuter=dm*(1.-smoothstep(0.,1.4,-dd));
- float edgeInner=dm*smoothstep(.8,2.2,-dd)*(1.-smoothstep(2.2,4.8,-dd));
- float cres=dm*smoothstep(.12,.55,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,3.,-dd);
- float body=.5+.5*clamp(-n.y*3.,-1.,1.);
- float da=dm*(.10+.06*body)*(1.-.35*uDark);vec3 dc=mix(tint,vec3(1.),body*.22);
- float darkEdge=edgeInner*.30;dc=mix(dc,vec3(.01,.015,.02),darkEdge);da=max(da,darkEdge);
- float la=edgeOuter*.32;vec3 lc=mix(vec3(.68,.70,.73),vec3(.74,.76,.80),uDark);dc=lc*la+dc*da*(1.-la);da=la+da*(1.-la);
- la=clamp(cres*.07+smoothstep(.6,1.,cs)*.028*th*dm,0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
- la=clamp(dm*(spec*.30+spec2*.09),0.,1.);dc=vec3(1.)*la+dc*(1.-la);da=la+da*(1.-la);
- la=dm*smoothstep(-2.,0.,dd)*.04;dc=mix(vec3(1.),irid,.35)*la+dc*(1.-la);da=la+da*(1.-la);
+ float edgeMask=smoothstep(0.,.9,-dd)*lensClip;
+ float edgeBand=edgeMask*(1.-smoothstep(.55,1.75,inside));
+ float edgeGlow=edgeMask*smoothstep(1.2,0.,inside)*(1.-smoothstep(2.8,4.2,inside));
+ float cres=edgeMask*smoothstep(.18,.62,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,2.4,inside);
+ float da=dm*mix(.145,.28,hold);
+ vec3 dc=mix(vec3(.008,.012,.018),vec3(.05,.06,.08),hold)*da;
+ vec3 contour=mix(vec3(.9,.93,.97),vec3(.52,.56,.62),uDark);
+ float ca=edgeBand*hold*.22;dc=contour*ca+dc*(1.-ca);da=ca+da*(1.-ca);
+ float sa=edgeGlow*hold*mix(.03,.1,uDark);dc=vec3(.005,.008,.012)*sa+dc*(1.-sa);da=sa+da*(1.-sa);
+ float specA=clamp(edgeMask*(spec*.06+spec2*.02)*hold,0.,1.);dc=vec3(1.)*specA+dc*(1.-specA);da=specA+da*(1.-specA);
+ float centerD=length(p-uBlob[0].xy);
+ float glowA=dm*(1.-smoothstep(0.,max(10.,uBlob[0].z+uBlob[0].w),centerD))*.012*hold;
+ dc=vec3(.95,.97,1.)*glowA+dc*(1.-glowA);da=glowA+da*(1.-glowA);
+ float cresA=clamp((cres*.045+smoothstep(.65,1.,cs)*.012*th)*hold,0.,1.);
+ dc=vec3(1.)*cresA+dc*(1.-cresA);da=cresA+da*(1.-cresA);
  c=dc+c*(1.-da);a=da+a*(1.-da);
  gl_FragColor=vec4(c,a);
 }
@@ -101,6 +122,16 @@ function makeState(): LiquidState {
     moving: false,
     split: false,
     ready: false,
+    held: false,
+    dragging: false,
+    travel: false,
+    dragOriginX: 0,
+    dragOriginClientX: 0,
+    form: { x: 0, v: 0 },
+    motion: 0,
+    baseQ: 0,
+    baseR: 0,
+    baseCy: 0,
     w: 0,
     h: 0,
     visible: true,
@@ -176,6 +207,7 @@ export class LiquidGlassEngine {
     private readonly nav: HTMLElement,
     private readonly canvas: HTMLCanvasElement,
     private readonly fallback: HTMLElement,
+    private readonly refraction: HTMLElement | null = null,
   ) {
     this.state.glc = createGL(canvas);
     this.nav.dataset.gl = this.state.glc ? "on" : "off";
@@ -211,17 +243,19 @@ export class LiquidGlassEngine {
     const state = this.state;
     state.w = nav.offsetWidth;
     state.h = nav.offsetHeight;
-    state.t.r = item.offsetHeight / 2;
-    state.t.q = Math.max(0, item.offsetWidth / 2 - state.t.r);
-    state.t.cy = CANVAS_OVERHANG + item.offsetTop + item.offsetHeight / 2;
+    state.baseR = item.offsetHeight / 2;
+    state.baseQ = Math.max(0, item.offsetWidth / 2 - state.baseR);
+    state.baseCy = CANVAS_OVERHANG + item.offsetTop + item.offsetHeight / 2;
+    this.updateTargetPose();
 
     const center = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
     if (state.ready) {
       if (Math.abs(center - state.t.x) > 0.5) {
         state.lead = Math.abs(center - state.a.x) <= Math.abs(center - state.b.x) ? 0 : 1;
-        state.lagFrom = performance.now() + 70;
+        state.lagFrom = performance.now() + 50;
         state.moving = true;
         state.split = false;
+        state.travel = true;
       }
     } else {
       state.a.x = center;
@@ -232,6 +266,63 @@ export class LiquidGlassEngine {
 
     state.t.x = center;
     this.resizeCanvas();
+    this.start();
+  }
+
+  setHeld(held: boolean) {
+    this.state.held = held;
+    this.state.moving = true;
+    this.start();
+  }
+
+  targetItem(item: HTMLElement) {
+    const center = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
+    if (Math.abs(center - this.state.t.x) > 0.5) this.state.travel = true;
+    this.state.t.x = center;
+    this.state.moving = true;
+    this.start();
+  }
+
+  beginDrag(clientX: number) {
+    const state = this.state;
+    state.dragOriginX = state.a.x;
+    state.dragOriginClientX = clientX;
+    state.dragging = true;
+    state.held = true;
+    state.moving = true;
+    state.split = false;
+    state.sats.length = 0;
+    this.start();
+  }
+
+  dragTo(clientX: number, rect: DOMRect, velocityX: number) {
+    const state = this.state;
+    const scale = rect.width / this.nav.offsetWidth || 1;
+    const x = this.clampTargetX(state.dragOriginX + (clientX - state.dragOriginClientX) / scale);
+    state.a.x = x;
+    state.b.x = x;
+    state.a.v = velocityX / scale;
+    state.b.v = velocityX / scale;
+    state.t.x = x;
+    state.dragging = true;
+    state.held = true;
+    state.moving = true;
+    state.split = false;
+    state.sats.length = 0;
+    this.start();
+  }
+
+  releaseToItem(item: HTMLElement, velocityX: number) {
+    const state = this.state;
+    const rect = this.nav.getBoundingClientRect();
+    const scale = rect.width / this.nav.offsetWidth || 1;
+    state.dragging = false;
+    state.held = false;
+    state.travel = true;
+    state.t.x = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
+    state.a.v = velocityX / scale;
+    state.b.v = velocityX / scale;
+    state.moving = true;
     this.start();
   }
 
@@ -257,6 +348,24 @@ export class LiquidGlassEngine {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     this.state.rips.push({ x, y, age: 0, amp: amplitude });
     this.start();
+  }
+
+  private updateTargetPose() {
+    const state = this.state;
+    const form = state.form.x;
+    const halfWidth = state.baseQ + state.baseR + 10.5 * form;
+    const halfHeight = state.baseR + 11 * form;
+    state.t.r = halfHeight;
+    state.t.q = Math.max(0, halfWidth - halfHeight);
+    state.t.cy = state.baseCy;
+  }
+
+  private clampTargetX(x: number) {
+    const state = this.state;
+    const overflow = 12 * state.form.x;
+    const minX = CANVAS_OVERHANG + 6 + state.q + state.t.r - 3 - overflow;
+    const maxX = CANVAS_OVERHANG + state.w - 6 - state.q - state.t.r + 3 + overflow;
+    return Math.max(minX, Math.min(maxX, x));
   }
 
   private resizeCanvas() {
@@ -286,7 +395,7 @@ export class LiquidGlassEngine {
       this.simulate(dt, now);
       this.render();
 
-      const active = state.moving || state.rips.length > 0 || state.sats.length > 0;
+      const active = state.moving || state.rips.length > 0 || state.sats.length > 0 || state.motion > 0.002;
       if (state.visible && active) {
         state.raf = requestAnimationFrame(tick);
       } else {
@@ -301,33 +410,53 @@ export class LiquidGlassEngine {
     const state = this.state;
     const target = state.t;
     state.time += dt;
+    const form = state.form;
+    const lensActive = state.held || state.travel;
+    const formTarget = lensActive ? 1 : 0;
+    const formStiffness = lensActive ? 420 : 110;
+    const formDamping = lensActive ? 34 : 18;
+    form.v += (formStiffness * (formTarget - form.x) - formDamping * form.v) * dt;
+    form.x += form.v * dt;
+    const formMoving = Math.abs(form.x - formTarget) > 0.002 || Math.abs(form.v) > 0.02;
+    this.updateTargetPose();
     state.q += (target.q - state.q) * Math.min(1, dt * 12);
 
     const springs = this.springs;
     let resting = true;
+    let travelSettled = true;
+    if (formMoving) resting = false;
 
-    for (let index = 0; index < springs.length; index += 1) {
-      const spring = springs[index];
-      const isLead = index === state.lead;
-      const stiffness = isLead ? 210 : 72;
-      const damping = isLead ? 25 : 13;
-      const delay = !isLead && now < state.lagFrom ? 0.08 : 1;
+    if (state.dragging) {
+      resting = false;
+    } else {
+      for (let index = 0; index < springs.length; index += 1) {
+        const spring = springs[index];
+        const isLead = index === state.lead;
+        const stiffness = isLead ? 240 : 150;
+        const damping = isLead ? 28 : 19;
+        const delay = !isLead && now < state.lagFrom ? 0.08 : 1;
 
-      spring.v += (stiffness * (target.x - spring.x) - damping * spring.v) * dt * delay;
-      spring.x += spring.v * dt;
+        spring.v += (stiffness * (target.x - spring.x) - damping * spring.v) * dt * delay;
+        spring.x += spring.v * dt;
 
-      const minX = CANVAS_OVERHANG + 6 + state.q + target.r - 3;
-      const maxX = CANVAS_OVERHANG + state.w - 6 - state.q - target.r + 3;
-      if (spring.x < minX || spring.x > maxX) {
-        state.sy.v -= Math.min(Math.abs(spring.v), 900) * 0.0016;
-        spring.x = Math.max(minX, Math.min(maxX, spring.x));
-        spring.v *= -0.25;
+        const overflow = 12 * form.x;
+        const minX = CANVAS_OVERHANG + 6 + state.q + target.r - 3 - overflow;
+        const maxX = CANVAS_OVERHANG + state.w - 6 - state.q - target.r + 3 + overflow;
+        if (spring.x < minX || spring.x > maxX) {
+          state.sy.v -= Math.min(Math.abs(spring.v), 900) * 0.0016;
+          spring.x = Math.max(minX, Math.min(maxX, spring.x));
+          spring.v *= -0.25;
+        }
+
+        if (Math.abs(target.x - spring.x) > 0.3 || Math.abs(spring.v) > 3) resting = false;
+        if (Math.abs(target.x - spring.x) > 1.5 || Math.abs(spring.v) > 30) travelSettled = false;
       }
-
-      if (Math.abs(target.x - spring.x) > 0.3 || Math.abs(spring.v) > 3) resting = false;
     }
 
     const lead = springs[state.lead];
+    const targetMotion = Math.min(1, Math.abs(lead.v) / 900 + Math.abs(form.v) * 0.22);
+    state.motion += (targetMotion - state.motion) * Math.min(1, dt * 14);
+    if (state.motion > 0.002) resting = false;
     const squash = 1 - 0.2 * Math.min(Math.abs(lead.v) / 1500, 1);
     state.sy.v += (280 * (squash - state.sy.s) - 9 * state.sy.v) * dt;
     state.sy.s += state.sy.v * dt;
@@ -368,9 +497,19 @@ export class LiquidGlassEngine {
     state.sats.length = satelliteCount;
     if (state.sats.length) resting = false;
 
+    if (state.travel && !state.held && travelSettled && !formMoving && state.sats.length === 0) {
+      state.travel = false;
+      resting = false;
+    }
+
     if (state.moving && resting) {
-      state.moving = false;
-      state.rips.push({ x: target.x, y: target.cy, age: 0, amp: state.split ? 1.2 : 0.7 });
+      if (state.travel && !state.held) {
+        state.travel = false;
+        resting = false;
+      } else {
+        state.moving = false;
+        state.rips.push({ x: target.x, y: target.cy, age: 0, amp: state.split ? 1.2 : 0.7 });
+      }
     }
 
     let rippleCount = 0;
@@ -385,8 +524,18 @@ export class LiquidGlassEngine {
   private render() {
     const state = this.state;
     if (!state.w || !state.h) return;
+    const lensState = state.form.x < 0.04 ? "rest" : state.motion > 0.1 ? "moving" : "held";
+    if (this.nav.dataset.lens !== lensState) this.nav.dataset.lens = lensState;
     const scene = state.glc;
     const target = state.t;
+
+    if (this.refraction) {
+      const width = 2 * (state.q + target.r);
+      const height = 2 * target.r;
+      const opacity = scene ? Math.min(1, state.form.x * 1.15) : 0;
+      this.refraction.style.transform = `translate3d(${(state.a.x - LENS_BASE_WIDTH / 2).toFixed(2)}px, ${(target.cy - LENS_BASE_HEIGHT / 2).toFixed(2)}px, 0) scale(${(width / LENS_BASE_WIDTH).toFixed(4)}, ${(height / LENS_BASE_HEIGHT).toFixed(4)})`;
+      this.refraction.style.opacity = opacity.toFixed(3);
+    }
 
     if (scene) {
       const { gl, uniforms } = scene;
@@ -442,6 +591,7 @@ export class LiquidGlassEngine {
       gl.uniform4fv(uniforms.uRip, ripples);
       gl.uniform1f(uniforms.uDark, 1);
       gl.uniform1f(uniforms.uAmb, 1);
+      gl.uniform1f(uniforms.uHold, state.form.x);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

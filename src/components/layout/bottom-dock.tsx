@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { dockItems, type DockItem } from "@/config/navigation";
 import { DockGlyph } from "@/components/layout/dock-glyph";
 import { LiquidGlassEngine } from "@/components/layout/liquid-glass-engine";
+import { LensRefraction } from "@/components/layout/lens-refraction";
 
 function isCurrent(item: DockItem, pathname: string, hash: string) {
   if (item.sectionHash) return pathname === "/" && hash === item.sectionHash;
@@ -16,7 +17,11 @@ function isCurrent(item: DockItem, pathname: string, hash: string) {
 
 export function BottomDock() {
   const pathname = usePathname();
+  const router = useRouter();
   const [hash, setHash] = useState("");
+  const [pressed, setPressed] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const routeIndex = dockItems.findIndex((item) => isCurrent(item, pathname, hash));
   const [intent, setIntent] = useState<{ index: number; sourcePathname: string; targetPathname: string } | null>(null);
   const activeIndex = intent && (pathname === intent.sourcePathname || pathname === intent.targetPathname)
@@ -27,7 +32,7 @@ export function BottomDock() {
   const navRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallbackRef = useRef<HTMLSpanElement>(null);
-  const cursorLinesRef = useRef<HTMLSpanElement>(null);
+  const refractionRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const iconRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const engineRef = useRef<LiquidGlassEngine | null>(null);
@@ -35,6 +40,19 @@ export function BottomDock() {
   const activeIndexRef = useRef(activeIndex);
   const rippleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressClick = useRef(false);
+  const pressRef = useRef<{
+    pointerId: number;
+    index: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+    held: boolean;
+    dragging: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const syncHash = () => setHash(window.location.hash);
@@ -49,6 +67,7 @@ export function BottomDock() {
 
   useEffect(() => () => {
     if (intentTimer.current) clearTimeout(intentTimer.current);
+    if (holdTimer.current) clearTimeout(holdTimer.current);
   }, []);
 
   useLayoutEffect(() => {
@@ -57,7 +76,7 @@ export function BottomDock() {
     const fallback = fallbackRef.current;
     if (!nav || !canvas || !fallback) return;
 
-    const engine = new LiquidGlassEngine(nav, canvas, fallback);
+    const engine = new LiquidGlassEngine(nav, canvas, fallback, refractionRef.current);
     engineRef.current = engine;
     measureRef.current = () => {
       engine.measureActive(nav, itemRefs.current[activeIndexRef.current] ?? null);
@@ -83,24 +102,113 @@ export function BottomDock() {
     measureRef.current();
   }, [activeIndex]);
 
-  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType !== "mouse" || !navRef.current || !cursorLinesRef.current) return;
-    const nav = navRef.current;
-    const lines = cursorLinesRef.current;
-    const lineWidth = 132;
-    const x = Math.max(0, Math.min(nav.clientWidth - lineWidth, event.clientX - nav.getBoundingClientRect().left - lineWidth / 2));
-    lines.style.transform = `translate3d(${x}px,0,0)`;
-    if (lines.dataset.visible !== "true") lines.dataset.visible = "true";
+  const findNearestIndex = useCallback((clientX: number) => {
+    let nearest = -1;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < itemRefs.current.length; index += 1) {
+      const item = itemRefs.current[index];
+      if (!item) continue;
+      const bounds = item.getBoundingClientRect();
+      const distance = Math.abs(clientX - (bounds.left + bounds.width / 2));
+      if (distance < nearestDistance) {
+        nearest = index;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
   }, []);
 
+  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const press = pressRef.current;
+    if (!press || press.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - press.startX;
+    const deltaY = event.clientY - press.startY;
+    const moved = Math.hypot(deltaX, deltaY);
+    if (!press.held && moved > 8) {
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+      press.held = true;
+      press.dragging = true;
+      suppressClick.current = true;
+      setDragging(true);
+      nav.setPointerCapture(event.pointerId);
+      engineRef.current?.beginDrag(event.clientX);
+    }
+
+    if (!press.held) return;
+
+    if (!press.dragging) {
+      if (moved < 6) return;
+      press.dragging = true;
+      suppressClick.current = true;
+      setDragging(true);
+      engineRef.current?.beginDrag(event.clientX);
+    }
+
+    const now = performance.now();
+    const elapsed = Math.max(1, now - press.lastTime);
+    const velocity = ((event.clientX - press.lastX) / elapsed) * 1000;
+    press.lastX = event.clientX;
+    press.lastTime = now;
+    press.velocityX = velocity;
+    engineRef.current?.dragTo(event.clientX, nav.getBoundingClientRect(), velocity);
+    const nextIndex = findNearestIndex(event.clientX);
+    if (nextIndex >= 0) setPreviewIndex(nextIndex);
+    if (press.dragging) event.preventDefault();
+  }, [findNearestIndex]);
+
   const handlePointerLeave = useCallback(() => {
-    if (cursorLinesRef.current) cursorLinesRef.current.dataset.visible = "false";
+    const press = pressRef.current;
+    if (press && !press.held) {
+      if (holdTimer.current) {
+        clearTimeout(holdTimer.current);
+        holdTimer.current = null;
+      }
+      setPressed(false);
+      setPreviewIndex(null);
+      pressRef.current = null;
+    }
   }, []);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (!navRef.current || !engineRef.current) return;
-    engineRef.current.rippleAt(event.clientX, event.clientY, navRef.current.getBoundingClientRect(), 0.8);
-  }, []);
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if ((event.target as Element | null)?.closest(".liquid-theme")) return;
+    const nav = navRef.current;
+    const engine = engineRef.current;
+    if (!nav || !engine) return;
+
+    const index = findNearestIndex(event.clientX);
+    if (index < 0) return;
+    const item = itemRefs.current[index];
+    if (item) engine.targetItem(item);
+
+    setPressed(true);
+    setPreviewIndex(index);
+    pressRef.current = {
+      pointerId: event.pointerId,
+      index,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
+      held: false,
+      dragging: false,
+    };
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => {
+      const press = pressRef.current;
+      if (!press || press.pointerId !== event.pointerId) return;
+      press.held = true;
+      nav.setPointerCapture(event.pointerId);
+      engine.setHeld(true);
+    }, 150);
+
+    engine.rippleAt(event.clientX, event.clientY, nav.getBoundingClientRect(), 0.8);
+  }, [findNearestIndex]);
 
   const handleSelect = useCallback((item: DockItem, index: number) => {
     if (intentTimer.current) clearTimeout(intentTimer.current);
@@ -120,6 +228,75 @@ export function BottomDock() {
     }
   }, [pathname]);
 
+  const handlePointerUp = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    const nav = navRef.current;
+    const engine = engineRef.current;
+    const press = pressRef.current;
+    if (holdTimer.current) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    if (!press || press.pointerId !== event.pointerId) return;
+
+    const releaseX = press.dragging ? press.lastX : event.clientX;
+    const targetIndex = findNearestIndex(releaseX);
+    const nearestIndex = targetIndex >= 0 ? targetIndex : press.index;
+    const releaseVelocity = performance.now() - press.lastTime > 100 ? 0 : press.velocityX;
+    const flingDirection = releaseVelocity > 500 ? 1 : releaseVelocity < -500 ? -1 : 0;
+    const crossed = nearestIndex !== press.index;
+    const finalIndex = crossed
+      ? nearestIndex
+      : Math.max(0, Math.min(dockItems.length - 1, nearestIndex + flingDirection));
+    const item = itemRefs.current[finalIndex];
+    const wasHeld = press.held;
+
+    if (wasHeld) {
+      suppressClick.current = true;
+      if (item && engine) engine.releaseToItem(item, releaseVelocity);
+      if (finalIndex !== activeIndex) {
+        const targetItem = dockItems[finalIndex];
+        if (targetItem) {
+          handleSelect(targetItem, finalIndex);
+          router.push(targetItem.href);
+        }
+      }
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 120);
+    }
+
+    setPressed(false);
+    setDragging(false);
+    setPreviewIndex(null);
+    pressRef.current = null;
+    if (nav?.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
+  }, [activeIndex, findNearestIndex, handleSelect, router]);
+
+  const handlePointerCancel = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    const nav = navRef.current;
+    const engine = engineRef.current;
+    const press = pressRef.current;
+    if (holdTimer.current) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    if (!press || press.pointerId !== event.pointerId) return;
+
+    const item = itemRefs.current[press.index];
+    if (item && engine) engine.releaseToItem(item, 0);
+    setPressed(false);
+    setDragging(false);
+    setPreviewIndex(null);
+    pressRef.current = null;
+    if (nav?.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
+  }, []);
+
+  const handleClickCapture = useCallback((event: ReactMouseEvent<HTMLElement>) => {
+    if (!suppressClick.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
   return (
     <div
       className="fixed inset-x-0 z-50 flex justify-center px-2"
@@ -132,14 +309,22 @@ export function BottomDock() {
         data-tone="dark"
         data-active={activeIndex >= 0 ? "true" : "false"}
         data-gl="off"
+        data-pressed={pressed ? "true" : "false"}
+        data-dragging={dragging ? "true" : "false"}
+        data-previewing={previewIndex !== null ? "true" : "false"}
+        onClickCapture={handleClickCapture}
+        onContextMenu={(event) => event.preventDefault()}
+        onDragStart={(event) => event.preventDefault()}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
       >
         <span className="liquid-glass" aria-hidden="true" />
+        <LensRefraction elementRef={refractionRef} />
         <canvas ref={canvasRef} className="liquid-water" aria-hidden="true" />
         <span ref={fallbackRef} className="liquid-drop" aria-hidden="true" />
-        <span ref={cursorLinesRef} className="liquid-cursor-lines" data-visible="false" aria-hidden="true" />
 
         {dockItems.map((item, index) => {
           const current = index === activeIndex;
@@ -151,12 +336,14 @@ export function BottomDock() {
                 itemRefs.current[index] = node;
               }}
               href={item.href}
+              draggable={false}
               aria-label={item.label}
               aria-current={current ? (item.sectionHash ? "location" : "page") : undefined}
               title={item.label}
               onClick={() => handleSelect(item, index)}
               className="liquid-item"
               data-liquid-item={index}
+              data-preview={previewIndex === index ? "true" : undefined}
             >
               <span
                 key={clickedEffect ? effect.token : "idle"}

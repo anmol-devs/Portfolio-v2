@@ -4,9 +4,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BottomDock } from "@/components/layout/bottom-dock";
 
 const pathname = vi.fn();
+const push = vi.fn();
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname(),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("next/link", () => ({
@@ -22,6 +24,7 @@ describe("BottomDock", () => {
 
   beforeEach(() => {
     pathname.mockReset();
+    push.mockReset();
     window.history.replaceState({}, "", "/");
   });
 
