@@ -1,7 +1,8 @@
 import { LENS_BASE_HEIGHT, LENS_BASE_WIDTH } from "@/components/layout/lens-constants";
 
 const DEFAULT_OVERHANG = 14;
-const COMPACT_OVERHANG = 32;
+const COMPACT_OVERHANG = 16;
+const COMPACT_LENS_HEIGHT_SCALE = 1.1;
 const DROPLET_POSITIONS = [0.3, 0.5, 0.72] as const;
 const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uDark", "uAmb", "uHold"] as const;
 
@@ -93,7 +94,7 @@ void main(){
  float edgeGlow=edgeMask*smoothstep(.6,0.,inside);
  float cres=edgeMask*smoothstep(.18,.62,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,1.2,inside);
  float da=dm*mix(.145,.06,hold);
- vec3 dc=mix(vec3(.008,.012,.018),vec3(.9,.92,.95),hold)*da;
+ vec3 dc=mix(vec3(.008,.012,.018),vec3(.04,.05,.06),hold)*da;
  vec3 contour=mix(vec3(.9,.93,.97),vec3(.52,.56,.62),uDark);
  float ca=edgeBand*hold*.2;dc=contour*ca+dc*(1.-ca);da=ca+da*(1.-ca);
  float sa=edgeGlow*hold*mix(.015,.03,uDark);dc=vec3(.005,.008,.012)*sa+dc*(1.-sa);da=sa+da*(1.-sa);
@@ -239,7 +240,8 @@ export class LiquidGlassEngine {
   }
 
   private get compact() {
-    return this.nav.offsetWidth > 0 && this.nav.offsetWidth < 400;
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(max-width: 520px)").matches;
   }
 
   private get overhang() {
@@ -252,8 +254,10 @@ export class LiquidGlassEngine {
     const state = this.state;
     state.w = nav.offsetWidth;
     state.h = nav.offsetHeight;
-    state.baseR = item.offsetHeight / 2;
-    state.baseQ = Math.max(0, item.offsetWidth / 2 - state.baseR);
+    const lensItemWidth = this.compact ? Math.min(item.offsetWidth, 48) : item.offsetWidth;
+    const lensItemHeight = this.compact ? Math.min(item.offsetHeight, 46) : item.offsetHeight;
+    state.baseR = lensItemHeight / 2;
+    state.baseQ = Math.max(0, lensItemWidth / 2 - state.baseR);
     state.baseCy = this.overhang + item.offsetTop + item.offsetHeight / 2;
     this.updateTargetPose();
 
@@ -555,7 +559,6 @@ export class LiquidGlassEngine {
     if (!state.w || !state.h) return;
     const lensState = state.form.x < 0.04 ? "rest" : state.motion > 0.1 ? "moving" : "held";
     if (this.nav.dataset.lens !== lensState) this.nav.dataset.lens = lensState;
-    this.nav.dataset.debug = `a:${state.a.x.toFixed(1)} b:${state.b.x.toFixed(1)} t:${state.t.x.toFixed(1)} lead:${state.lead} drag:${state.dragging ? 1 : 0} stretch:${state.stretch.toFixed(2)}`;
     const scene = state.glc;
     const target = state.t;
     const separation = Math.abs(state.a.x - state.b.x);
@@ -566,11 +569,12 @@ export class LiquidGlassEngine {
     const stretchedQ = stretchedHalfWidth - stretchedR;
     const leadQ = stretchedQ * (1 - 0.25 * compression);
     const leadR = stretchedR * (1 - 0.12 * compression);
+    const lensHeightScale = this.compact ? COMPACT_LENS_HEIGHT_SCALE : 1;
     const lead = state.lead === 0 ? state.a : state.b;
 
     if (this.refraction) {
       const width = Math.max(1, 2 * (leadQ + leadR) - 2);
-      const height = Math.max(1, 2 * leadR * state.sy.s - 2);
+      const height = Math.max(1, 2 * leadR * state.sy.s * lensHeightScale - 2);
       const opacity = scene ? Math.min(1, state.form.x * 1.15) : 0;
       this.refraction.style.transform = `translate3d(${(lead.x - LENS_BASE_WIDTH / 2).toFixed(2)}px, ${(target.cy - LENS_BASE_HEIGHT / 2).toFixed(2)}px, 0) scale(${(width / LENS_BASE_WIDTH).toFixed(4)}, ${(height / LENS_BASE_HEIGHT).toFixed(4)})`;
       this.refraction.style.opacity = opacity.toFixed(3);
@@ -599,8 +603,8 @@ export class LiquidGlassEngine {
       blobs[5] = target.cy;
       blobs[6] = state.q * (1 - 0.8 * compression);
       blobs[7] = target.r * (1 - 0.5 * compression);
-      sy[0] = state.sy.s;
-      sy[1] = state.sy.s;
+      sy[0] = state.sy.s * lensHeightScale;
+      sy[1] = state.sy.s * lensHeightScale;
       const satelliteLimit = Math.min(state.sats.length, 4);
       for (let index = 0; index < satelliteLimit; index += 1) {
         const satellite = state.sats[index];

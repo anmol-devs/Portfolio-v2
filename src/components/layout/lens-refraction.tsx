@@ -113,7 +113,7 @@ function computeDisplacementData(options: DisplacementOptions) {
       }
 
       data[offset] = 128 + dx * 127;
-      data[offset + 1] = 128 + dy * 127;
+      data[offset + 1] = 128 + dy * 127 * 0.55;
       data[offset + 2] = Math.round(specular * 255);
       data[offset + 3] = 255;
     }

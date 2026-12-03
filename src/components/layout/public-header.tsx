@@ -5,7 +5,7 @@ import { SiteMark } from "@/components/layout/site-mark";
 
 export function PublicHeader() {
   const pathname = usePathname();
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname === "/contact") return null;
 
   return (
     <header>

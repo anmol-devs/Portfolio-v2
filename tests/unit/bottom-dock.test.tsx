@@ -55,6 +55,14 @@ describe("BottomDock", () => {
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
 
+  it("marks the Contact route as current", () => {
+    pathname.mockReturnValue("/contact");
+    render(<BottomDock />);
+
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  });
+
   it("does not mark a dock item current on a non-dock route", () => {
     pathname.mockReturnValue("/about");
     render(<BottomDock />);
@@ -96,7 +104,7 @@ describe("BottomDock", () => {
 
     fireEvent.click(screen.getByRole("link", { name: "Contact" }));
 
-    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "location");
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
 });

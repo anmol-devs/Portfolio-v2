@@ -27,7 +27,7 @@ test("renders the public route shell and four-item liquid dock", async ({ page }
     const style = getComputedStyle(node);
     return { background: style.backgroundColor, backdrop: style.backdropFilter };
   });
-  expect(glassStyle.background).toBe("rgba(10, 12, 16, 0.28)");
+  expect(glassStyle.background).toBe("rgba(42, 44, 48, 0.36)");
   expect(glassStyle.backdrop).toContain("blur(18px)");
   expect(glassStyle.backdrop).toContain("saturate(1.4)");
   expect(glassStyle.backdrop).toContain("brightness(0.8)");
@@ -363,26 +363,26 @@ test("drags the liquid selection across tabs and commits it", async ({ page }, t
   await expect(navigation).toHaveAttribute("data-dragging", "false");
 });
 
-test("keeps the Contact dock state stable after hash navigation", async ({ page }) => {
+test("keeps the Contact dock state stable on the contact route", async ({ page }) => {
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const contact = navigation.getByRole("link", { name: "Contact" });
 
   await contact.click();
-  await expect(page).toHaveURL(/\/#contact$/);
-  await expect(contact).toHaveAttribute("aria-current", "location");
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(contact).toHaveAttribute("aria-current", "page");
 
   await page.waitForTimeout(900);
-  await expect(contact).toHaveAttribute("aria-current", "location");
+  await expect(contact).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
   const contactAnimation = await contact.locator(".liquid-icon svg").evaluate((node) => getComputedStyle(node).animationName);
   expect(contactAnimation).toContain("liquid-pop");
 
   await page.goto("/projects");
   await navigation.getByRole("link", { name: "Contact" }).click();
-  await expect(page).toHaveURL(/\/#contact$/);
+  await expect(page).toHaveURL(/\/contact$/);
   await page.waitForTimeout(900);
-  await expect(navigation.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "location");
+  await expect(navigation.getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "page");
   await expect(navigation.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
 });
 
