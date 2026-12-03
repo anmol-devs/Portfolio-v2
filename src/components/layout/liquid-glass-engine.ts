@@ -1,6 +1,7 @@
 import { LENS_BASE_HEIGHT, LENS_BASE_WIDTH } from "@/components/layout/lens-constants";
 
-const CANVAS_OVERHANG = 14;
+const DEFAULT_OVERHANG = 14;
+const COMPACT_OVERHANG = 32;
 const DROPLET_POSITIONS = [0.3, 0.5, 0.72] as const;
 const UNIFORM_NAMES = ["uRes", "uDpr", "uTime", "uPill", "uBlob", "uSy", "uRip", "uDark", "uAmb", "uHold"] as const;
 
@@ -35,6 +36,7 @@ type LiquidState = {
   dragOriginClientX: number;
   form: Spring;
   motion: number;
+  stretch: number;
   baseQ: number;
   baseR: number;
   baseCy: number;
@@ -56,9 +58,10 @@ const FRAGMENT_SHADER = `precision highp float;
 uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;
 uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];uniform float uDark;uniform float uAmb;uniform float uHold;
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-float sdCap(vec2 p,vec4 B,float sy,float square){p-=B.xy;p.y/=sy;float r=B.w*mix(1.,.72,square);vec2 h=vec2(B.z+B.w,B.w);return sdRB(p,h,r)*min(1.,sy);}
+float sdEllipticBox(vec2 p,vec2 h,vec2 r){vec2 q=p/r;return sdRB(q,h/r,1.)*min(r.x,r.y);}
+float sdCap(vec2 p,vec4 B,float sy,float rounded){p-=B.xy;p.y/=sy;vec2 h=vec2(B.z+B.w,B.w);if(rounded>.5){vec2 r=vec2(.4*(B.z+B.w),.727*B.w);return sdEllipticBox(p,h,r)*min(1.,sy);}return sdRB(p,h,B.w)*min(1.,sy);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-float dropD(vec2 p){float d=1e4;for(int i=0;i<6;i++){if(uBlob[i].w>.5){float square=i==0?uHold*.7:0.;d=smin(d,sdCap(p,uBlob[i],uSy[i],square),13.);}}return d;}
+float dropD(vec2 p){float d=1e4;for(int i=0;i<6;i++){if(uBlob[i].w>.5){float rounded=i==0?1.:0.;d=smin(d,sdCap(p,uBlob[i],uSy[i],rounded),13.);}}return d;}
 float pillD(vec2 p){vec2 h=uPill.zw*.5;return sdRB(p-uPill.xy-h,h,h.y);}
 float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
 float waves(vec2 p){float w=0.;
@@ -76,32 +79,29 @@ void main(){
  float fres=clamp((1.-n.z)*4.,0.,1.);
  float cool=.5+.5*sin(6.2831*(fres*.85+p.x*.0028+uTime*.035));
  vec3 irid=mix(vec3(.84,.91,1.),vec3(.99,1.,1.),cool);
- float pm=smoothstep(1.,-1.,dp);
  float barClip=smoothstep(1.,-2.,dp);
  float hold=clamp(uHold,0.,1.);
  float lensClip=mix(barClip,1.,hold);
  float dm=smoothstep(1.,-1.,dd)*lensClip;
  float inside=max(-dd,0.);
- float sh=smoothstep(9.,-9.,dropD(p-vec2(0.,4.)))*(1.-dm)*hold*(.05+.02*uDark);
+ float sh=smoothstep(8.,-4.,dropD(p-vec2(0.,6.)))*smoothstep(0.,6.,p.y-uBlob[0].y)*(1.-dm)*hold*.06;
  vec3 c=vec3(.008,.012,.018)*sh;float a=sh;
- float pa=clamp(pm*.018*hold,0.,1.);
- c=vec3(.95,.97,1.)*pa+c*(1.-pa);a=pa+a*(1.-pa);
  float th=lens(dd,11.);
  float cs=caus((p+n.xy*th*18.)*.085,uTime*.9);
  float edgeMask=smoothstep(0.,.9,-dd)*lensClip;
- float edgeBand=edgeMask*(1.-smoothstep(.55,1.75,inside));
- float edgeGlow=edgeMask*smoothstep(1.2,0.,inside)*(1.-smoothstep(2.8,4.2,inside));
- float cres=edgeMask*smoothstep(.18,.62,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,2.4,inside);
- float da=dm*mix(.145,.28,hold);
- vec3 dc=mix(vec3(.008,.012,.018),vec3(.05,.06,.08),hold)*da;
+ float edgeBand=edgeMask*(1.-smoothstep(.2,.75,inside));
+ float edgeGlow=edgeMask*smoothstep(.6,0.,inside);
+ float cres=edgeMask*smoothstep(.18,.62,dot(n.xy,normalize(vec2(.55,.85))))*smoothstep(0.,1.2,inside);
+ float da=dm*mix(.145,.06,hold);
+ vec3 dc=mix(vec3(.008,.012,.018),vec3(.9,.92,.95),hold)*da;
  vec3 contour=mix(vec3(.9,.93,.97),vec3(.52,.56,.62),uDark);
- float ca=edgeBand*hold*.22;dc=contour*ca+dc*(1.-ca);da=ca+da*(1.-ca);
- float sa=edgeGlow*hold*mix(.03,.1,uDark);dc=vec3(.005,.008,.012)*sa+dc*(1.-sa);da=sa+da*(1.-sa);
- float specA=clamp(edgeMask*(spec*.06+spec2*.02)*hold,0.,1.);dc=vec3(1.)*specA+dc*(1.-specA);da=specA+da*(1.-specA);
+ float ca=edgeBand*hold*.2;dc=contour*ca+dc*(1.-ca);da=ca+da*(1.-ca);
+ float sa=edgeGlow*hold*mix(.015,.03,uDark);dc=vec3(.005,.008,.012)*sa+dc*(1.-sa);da=sa+da*(1.-sa);
+ float specA=clamp(edgeMask*(spec*.08+spec2*.03)*hold,0.,1.);dc=vec3(1.)*specA+dc*(1.-specA);da=specA+da*(1.-specA);
  float centerD=length(p-uBlob[0].xy);
- float glowA=dm*(1.-smoothstep(0.,max(10.,uBlob[0].z+uBlob[0].w),centerD))*.012*hold;
+ float glowA=dm*(1.-smoothstep(0.,max(10.,uBlob[0].z+uBlob[0].w),centerD))*.008*hold;
  dc=vec3(.95,.97,1.)*glowA+dc*(1.-glowA);da=glowA+da*(1.-glowA);
- float cresA=clamp((cres*.045+smoothstep(.65,1.,cs)*.012*th)*hold,0.,1.);
+ float cresA=clamp((cres*.02+smoothstep(.65,1.,cs)*.008*th)*hold,0.,1.);
  dc=vec3(1.)*cresA+dc*(1.-cresA);da=cresA+da*(1.-cresA);
  c=dc+c*(1.-da);a=da+a*(1.-da);
  gl_FragColor=vec4(c,a);
@@ -129,6 +129,7 @@ function makeState(): LiquidState {
     dragOriginClientX: 0,
     form: { x: 0, v: 0 },
     motion: 0,
+    stretch: 0,
     baseQ: 0,
     baseR: 0,
     baseCy: 0,
@@ -237,6 +238,14 @@ export class LiquidGlassEngine {
     this.start();
   }
 
+  private get compact() {
+    return this.nav.offsetWidth > 0 && this.nav.offsetWidth < 400;
+  }
+
+  private get overhang() {
+    return this.compact ? COMPACT_OVERHANG : DEFAULT_OVERHANG;
+  }
+
   measureActive(nav: HTMLElement, item: HTMLElement | null) {
     if (!item?.offsetWidth || !nav.offsetWidth || !nav.offsetHeight) return;
 
@@ -245,10 +254,10 @@ export class LiquidGlassEngine {
     state.h = nav.offsetHeight;
     state.baseR = item.offsetHeight / 2;
     state.baseQ = Math.max(0, item.offsetWidth / 2 - state.baseR);
-    state.baseCy = CANVAS_OVERHANG + item.offsetTop + item.offsetHeight / 2;
+    state.baseCy = this.overhang + item.offsetTop + item.offsetHeight / 2;
     this.updateTargetPose();
 
-    const center = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
+    const center = this.overhang + item.offsetLeft + item.offsetWidth / 2;
     if (state.ready) {
       if (Math.abs(center - state.t.x) > 0.5) {
         state.lead = Math.abs(center - state.a.x) <= Math.abs(center - state.b.x) ? 0 : 1;
@@ -276,7 +285,7 @@ export class LiquidGlassEngine {
   }
 
   targetItem(item: HTMLElement) {
-    const center = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
+    const center = this.overhang + item.offsetLeft + item.offsetWidth / 2;
     if (Math.abs(center - this.state.t.x) > 0.5) this.state.travel = true;
     this.state.t.x = center;
     this.state.moving = true;
@@ -319,7 +328,7 @@ export class LiquidGlassEngine {
     state.dragging = false;
     state.held = false;
     state.travel = true;
-    state.t.x = CANVAS_OVERHANG + item.offsetLeft + item.offsetWidth / 2;
+    state.t.x = this.overhang + item.offsetLeft + item.offsetWidth / 2;
     state.a.v = velocityX / scale;
     state.b.v = velocityX / scale;
     state.moving = true;
@@ -327,13 +336,13 @@ export class LiquidGlassEngine {
   }
 
   rippleAt(clientX: number, clientY: number, rect: DOMRect, amplitude: number) {
-    this.addRipple(clientX - rect.left + CANVAS_OVERHANG, clientY - rect.top + CANVAS_OVERHANG, amplitude);
+    this.addRipple(clientX - rect.left + this.overhang, clientY - rect.top + this.overhang, amplitude);
   }
 
   rippleAtElement(element: HTMLElement, amplitude: number) {
     const rect = this.nav.getBoundingClientRect();
     const icon = element.getBoundingClientRect();
-    this.addRipple(icon.left + icon.width / 2 - rect.left + CANVAS_OVERHANG, icon.top + icon.height / 2 - rect.top + CANVAS_OVERHANG, amplitude);
+    this.addRipple(icon.left + icon.width / 2 - rect.left + this.overhang, icon.top + icon.height / 2 - rect.top + this.overhang, amplitude);
   }
 
   destroy() {
@@ -354,18 +363,29 @@ export class LiquidGlassEngine {
     const state = this.state;
     const form = state.form.x;
     const halfWidth = state.baseQ + state.baseR + 10.5 * form;
-    const halfHeight = state.baseR + 11 * form;
+    const halfHeight = state.baseR + 3 * form;
     state.t.r = halfHeight;
     state.t.q = Math.max(0, halfWidth - halfHeight);
     state.t.cy = state.baseCy;
   }
 
-  private clampTargetX(x: number) {
+  private clampLensX(x: number, form = this.state.form.x) {
     const state = this.state;
-    const overflow = 12 * state.form.x;
-    const minX = CANVAS_OVERHANG + 6 + state.q + state.t.r - 3 - overflow;
-    const maxX = CANVAS_OVERHANG + state.w - 6 - state.q - state.t.r + 3 + overflow;
+    const stretch = this.compact ? state.stretch : 0;
+    const halfWidth = (state.q + state.t.r) * (1 + stretch);
+    if (this.compact) {
+      const minX = halfWidth;
+      const maxX = this.overhang + state.w - halfWidth;
+      return Math.max(minX, Math.min(maxX, x));
+    }
+    const overflow = 12 * form;
+    const minX = this.overhang + 6 + halfWidth - 3 - overflow;
+    const maxX = this.overhang + state.w - 6 - halfWidth + 3 + overflow;
     return Math.max(minX, Math.min(maxX, x));
+  }
+
+  private clampTargetX(x: number) {
+    return this.clampLensX(x);
   }
 
   private resizeCanvas() {
@@ -373,8 +393,10 @@ export class LiquidGlassEngine {
     if (!state.w || !state.h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     state.dpr = dpr;
-    const width = state.w + CANVAS_OVERHANG * 2;
-    const height = state.h + CANVAS_OVERHANG * 2;
+    const width = state.w + this.overhang * 2;
+    const height = state.h + this.overhang * 2;
+    this.nav.style.setProperty("--liquid-overhang", `${this.overhang}px`);
+    this.nav.dataset.compact = this.compact ? "true" : "false";
 
     if (this.canvas.width !== Math.round(width * dpr) || this.canvas.height !== Math.round(height * dpr)) {
       this.canvas.width = Math.round(width * dpr);
@@ -432,19 +454,17 @@ export class LiquidGlassEngine {
       for (let index = 0; index < springs.length; index += 1) {
         const spring = springs[index];
         const isLead = index === state.lead;
-        const stiffness = isLead ? 240 : 150;
-        const damping = isLead ? 28 : 19;
-        const delay = !isLead && now < state.lagFrom ? 0.08 : 1;
+        const stiffness = isLead ? 240 : this.compact ? 200 : 150;
+        const damping = isLead ? 28 : this.compact ? 24 : 19;
+        const delay = !isLead && !this.compact && now < state.lagFrom ? 0.08 : 1;
 
         spring.v += (stiffness * (target.x - spring.x) - damping * spring.v) * dt * delay;
         spring.x += spring.v * dt;
 
-        const overflow = 12 * form.x;
-        const minX = CANVAS_OVERHANG + 6 + state.q + target.r - 3 - overflow;
-        const maxX = CANVAS_OVERHANG + state.w - 6 - state.q - target.r + 3 + overflow;
-        if (spring.x < minX || spring.x > maxX) {
+        const clamped = this.clampLensX(spring.x, form.x);
+        if (clamped !== spring.x) {
           state.sy.v -= Math.min(Math.abs(spring.v), 900) * 0.0016;
-          spring.x = Math.max(minX, Math.min(maxX, spring.x));
+          spring.x = clamped;
           spring.v *= -0.25;
         }
 
@@ -456,8 +476,17 @@ export class LiquidGlassEngine {
     const lead = springs[state.lead];
     const targetMotion = Math.min(1, Math.abs(lead.v) / 900 + Math.abs(form.v) * 0.22);
     state.motion += (targetMotion - state.motion) * Math.min(1, dt * 14);
+    const movingLens = state.dragging || state.travel;
+    const targetStretch = this.compact && movingLens
+      ? 0.28 + 0.06 * Math.min(1, Math.abs(lead.v) / 1200)
+      : 0;
+    if (this.compact && movingLens) {
+      state.stretch = Math.max(state.stretch, targetStretch);
+    } else {
+      state.stretch += (targetStretch - state.stretch) * Math.min(1, dt * 14);
+    }
     if (state.motion > 0.002) resting = false;
-    const squash = 1 - 0.2 * Math.min(Math.abs(lead.v) / 1500, 1);
+    const squash = 1 - 0.08 * Math.min(Math.abs(lead.v) / 1500, 1);
     state.sy.v += (280 * (squash - state.sy.s) - 9 * state.sy.v) * dt;
     state.sy.s += state.sy.v * dt;
     if (Math.abs(state.sy.s - 1) > 0.002 || Math.abs(state.sy.v) > 0.02) resting = false;
@@ -489,7 +518,7 @@ export class LiquidGlassEngine {
       satellite.vy += (90 * (target.cy - satellite.y) - 7 * satellite.vy) * dt;
       satellite.x += satellite.vx * dt;
       satellite.y += satellite.vy * dt;
-      satellite.x = Math.max(CANVAS_OVERHANG + 8 + satellite.r, Math.min(CANVAS_OVERHANG + state.w - 8 - satellite.r, satellite.x));
+      satellite.x = Math.max(this.overhang + 8 + satellite.r, Math.min(this.overhang + state.w - 8 - satellite.r, satellite.x));
       satellite.y = Math.max(target.cy - target.r + satellite.r, Math.min(target.cy + target.r - satellite.r, satellite.y));
       if (Math.abs(target.x - satellite.x) < target.q + target.r * 0.5) satellite.r -= dt * 26;
       if (satellite.r > 0.6) state.sats[satelliteCount++] = satellite;
@@ -526,30 +555,37 @@ export class LiquidGlassEngine {
     if (!state.w || !state.h) return;
     const lensState = state.form.x < 0.04 ? "rest" : state.motion > 0.1 ? "moving" : "held";
     if (this.nav.dataset.lens !== lensState) this.nav.dataset.lens = lensState;
+    this.nav.dataset.debug = `a:${state.a.x.toFixed(1)} b:${state.b.x.toFixed(1)} t:${state.t.x.toFixed(1)} lead:${state.lead} drag:${state.dragging ? 1 : 0} stretch:${state.stretch.toFixed(2)}`;
     const scene = state.glc;
     const target = state.t;
+    const separation = Math.abs(state.a.x - state.b.x);
+    const compression = Math.min(separation / (2 * (state.q + target.r) || 1), 1);
+    const stretch = this.compact ? state.stretch : 0;
+    const stretchedHalfWidth = (state.q + target.r) * (1 + stretch);
+    const stretchedR = target.r * (1 - 0.22 * stretch);
+    const stretchedQ = stretchedHalfWidth - stretchedR;
+    const leadQ = stretchedQ * (1 - 0.25 * compression);
+    const leadR = stretchedR * (1 - 0.12 * compression);
+    const lead = state.lead === 0 ? state.a : state.b;
 
     if (this.refraction) {
-      const width = 2 * (state.q + target.r);
-      const height = 2 * target.r;
+      const width = Math.max(1, 2 * (leadQ + leadR) - 2);
+      const height = Math.max(1, 2 * leadR * state.sy.s - 2);
       const opacity = scene ? Math.min(1, state.form.x * 1.15) : 0;
-      this.refraction.style.transform = `translate3d(${(state.a.x - LENS_BASE_WIDTH / 2).toFixed(2)}px, ${(target.cy - LENS_BASE_HEIGHT / 2).toFixed(2)}px, 0) scale(${(width / LENS_BASE_WIDTH).toFixed(4)}, ${(height / LENS_BASE_HEIGHT).toFixed(4)})`;
+      this.refraction.style.transform = `translate3d(${(lead.x - LENS_BASE_WIDTH / 2).toFixed(2)}px, ${(target.cy - LENS_BASE_HEIGHT / 2).toFixed(2)}px, 0) scale(${(width / LENS_BASE_WIDTH).toFixed(4)}, ${(height / LENS_BASE_HEIGHT).toFixed(4)})`;
       this.refraction.style.opacity = opacity.toFixed(3);
     }
 
     if (scene) {
       const { gl, uniforms } = scene;
-      const separation = Math.abs(state.a.x - state.b.x);
-      const compression = Math.min(separation / (2 * (state.q + target.r) || 1), 1);
       const dpr = state.dpr;
-      const lead = state.lead === 0 ? state.a : state.b;
       const trail = state.lead === 0 ? state.b : state.a;
 
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.uniform2f(uniforms.uRes, state.w + CANVAS_OVERHANG * 2, state.h + CANVAS_OVERHANG * 2);
+      gl.uniform2f(uniforms.uRes, state.w + this.overhang * 2, state.h + this.overhang * 2);
       gl.uniform1f(uniforms.uDpr, dpr);
       gl.uniform1f(uniforms.uTime, state.time);
-      gl.uniform4f(uniforms.uPill, CANVAS_OVERHANG, CANVAS_OVERHANG, state.w, state.h);
+      gl.uniform4f(uniforms.uPill, this.overhang, this.overhang, state.w, state.h);
 
       const blobs = this.blobData;
       const sy = this.squashData;
@@ -557,8 +593,8 @@ export class LiquidGlassEngine {
       sy.fill(1);
       blobs[0] = lead.x;
       blobs[1] = target.cy;
-      blobs[2] = state.q * (1 - 0.25 * compression);
-      blobs[3] = target.r * (1 - 0.12 * compression);
+      blobs[2] = leadQ;
+      blobs[3] = leadR;
       blobs[4] = trail.x;
       blobs[5] = target.cy;
       blobs[6] = state.q * (1 - 0.8 * compression);
@@ -600,7 +636,7 @@ export class LiquidGlassEngine {
 
     const min = Math.min(state.a.x, state.b.x);
     const max = Math.max(state.a.x, state.b.x);
-    const left = min - state.q - target.r - CANVAS_OVERHANG;
+    const left = min - state.q - target.r - this.overhang;
     const width = max - min + 2 * (state.q + target.r);
     this.fallback.style.width = `${width}px`;
     this.fallback.style.transform = `translateX(${left}px) scaleY(${state.sy.s})`;

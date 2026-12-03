@@ -123,12 +123,12 @@ function computeDisplacementData(options: DisplacementOptions) {
 }
 
 async function generateDisplacementBlobUrl(options: DisplacementOptions): Promise<string | null> {
-  const { data, width, height } = computeDisplacementData(options);
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) return null;
+  const { data, width, height } = computeDisplacementData(options);
+  canvas.width = width;
+  canvas.height = height;
   context.putImageData(new ImageData(data, width, height), 0, 0);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return null;
@@ -196,8 +196,8 @@ export function LensRefraction({ elementRef }: { elementRef: RefObject<HTMLSpanE
           width: LENS_BASE_WIDTH,
           height: LENS_BASE_HEIGHT,
           radius: LENS_BASE_RADIUS,
-          bevelDepth: 10,
-          gain: 1.35,
+          bevelDepth: 12,
+          gain: 1.5,
           dpr: Math.min(window.devicePixelRatio || 1, 3),
         });
         if (!mapUrl) return;
@@ -219,8 +219,8 @@ export function LensRefraction({ elementRef }: { elementRef: RefObject<HTMLSpanE
             mapUrl,
             width: LENS_BASE_WIDTH,
             height: LENS_BASE_HEIGHT,
-            scale: 30,
-            aberration: 9,
+            scale: 34,
+            aberration: 10,
             frost: 0,
           }),
         });
@@ -236,7 +236,7 @@ export function LensRefraction({ elementRef }: { elementRef: RefObject<HTMLSpanE
   }, [reactId]);
 
   const backdrop = filter
-    ? `url(#${filter.id}) saturate(1.15) brightness(1)`
+    ? `url(#${filter.id}) saturate(1.3) brightness(1.02)`
     : undefined;
 
   return (

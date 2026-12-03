@@ -347,6 +347,17 @@ test("drags the liquid selection across tabs and commits it", async ({ page }, t
     await page.mouse.up();
   }
 
+  const lensBox = await navigation.locator(".liquid-refraction").boundingBox();
+  const previewBox = await projects.boundingBox();
+  expect(lensBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  const lensRatio = lensBox!.width / previewBox!.width;
+  if (testInfo.project.name === "mobile") {
+    expect(lensRatio).toBeGreaterThan(1.15);
+  } else {
+    expect(lensRatio).toBeLessThan(1.4);
+  }
+
   await expect(page).toHaveURL(/\/projects$/);
   await expect(navigation).toHaveAttribute("data-pressed", "false");
   await expect(navigation).toHaveAttribute("data-dragging", "false");
