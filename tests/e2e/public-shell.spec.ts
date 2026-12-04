@@ -586,3 +586,28 @@ test("renders the halftone wordmark in warm white and shifts it blue under the p
   });
   expect(bluePixels).toBeGreaterThan(0);
 });
+
+test("keeps the halftone footer proportional to the homepage column", async ({ page }, testInfo) => {
+  await page.goto("/");
+
+  const wordmark = page.locator("[data-halftone-wordmark]");
+  await expect(wordmark).toBeVisible();
+  const metrics = await wordmark.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return {
+      width: bounds.width,
+      height: bounds.height,
+      maxWidth: getComputedStyle(element).maxWidth,
+    };
+  });
+
+  if (testInfo.project.name === "desktop") {
+    expect(metrics.width).toBeCloseTo(992, 0);
+    expect(metrics.height).toBeCloseTo(288, 0);
+    expect(metrics.maxWidth).toBe("992px");
+  } else {
+    expect(metrics.width).toBeGreaterThan(350);
+    expect(metrics.height).toBeCloseTo(208, 0);
+    expect(metrics.maxWidth).toBe("none");
+  }
+});

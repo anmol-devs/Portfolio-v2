@@ -58,7 +58,7 @@ export function HalftoneWordmarkFooter({
   wordmark,
   fontFamily,
   className,
-  height = "clamp(13rem, 26vw, 24rem)",
+  height = "clamp(13rem, 20vw, 18rem)",
 }: {
   wordmark: string;
   fontFamily: string;
