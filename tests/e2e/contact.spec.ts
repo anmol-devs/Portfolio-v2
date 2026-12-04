@@ -5,8 +5,17 @@ test("renders the contact page and switches between the two contact tabs", async
   await page.goto("/contact");
 
   await expect(page.getByRole("banner")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toHaveCount(1);
   await expect(page.getByText("Let's talk.")).toHaveCount(0);
+
+  const masthead = page.locator("[data-contact-masthead]");
+  await expect(masthead.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
+  await expect(masthead.getByText("Full Stack Developer", { exact: true })).toBeVisible();
+  await expect(masthead.getByText("Status", { exact: true })).toBeVisible();
+  await expect(masthead.getByText(/open to work/i)).toBeVisible();
+  await expect(masthead.getByText("Jaipur, India", { exact: true })).toBeVisible();
+  await expect(masthead.getByText(/within 24 hours/i)).toBeVisible();
+  await expect(masthead.getByText("Local time", { exact: true })).toBeVisible();
+  await expect(masthead.locator("[data-contact-time]")).toHaveText(/^\d{1,2}:\d{2}\s(?:AM|PM)$/);
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
   const panel = page.getByRole("tabpanel");
@@ -189,6 +198,7 @@ test("keeps the contact page responsive and accessible", async ({ page }) => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
   }
 
+  await page.waitForTimeout(900);
   const results = await new AxeBuilder({ page }).analyze();
   const blockingViolations = results.violations.filter(
     (violation) => violation.impact === "serious" || violation.impact === "critical",

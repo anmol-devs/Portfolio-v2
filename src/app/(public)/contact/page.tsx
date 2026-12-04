@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PublicContainer } from "@/components/ui/public-container";
+import { ContactMasthead } from "@/features/contact/components/contact-masthead";
 import { ContactTabs } from "@/features/contact/components/contact-tabs";
 import { getSiteView } from "@/server/portfolio/queries";
 
@@ -13,9 +14,11 @@ export default async function ContactPage() {
 
   return (
     <section aria-labelledby="contact-heading" className="pb-28 pt-10 sm:pb-32">
-      <h1 id="contact-heading" className="sr-only">Contact</h1>
       <PublicContainer className="max-w-[72rem]">
-        <ContactTabs profile={site.profile} portrait={site.hero.portrait} />
+        <ContactMasthead profile={site.profile} />
+        <div className="mt-8 sm:mt-10">
+          <ContactTabs profile={site.profile} portrait={site.hero.portrait} />
+        </div>
       </PublicContainer>
     </section>
   );
