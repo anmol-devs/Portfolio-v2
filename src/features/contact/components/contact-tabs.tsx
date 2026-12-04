@@ -29,7 +29,7 @@ export function ContactTabs({ profile, portrait }: { profile: ProfileView; portr
       defaultValue="book"
       ariaLabel="Contact options"
       className="w-full"
-      classNames={{ content: "min-h-[clamp(28rem,60dvh,46rem)]" }}
+      classNames={{ root: "bg-canvas", content: "min-h-[clamp(28rem,60dvh,46rem)]" }}
     />
   );
 }

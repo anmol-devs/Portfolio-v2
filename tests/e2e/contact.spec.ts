@@ -32,6 +32,24 @@ test("renders the contact page and switches between the two contact tabs", async
   await expect(panel.getByLabel("Message")).toBeVisible();
 });
 
+test("matches the contact tab shell to the page canvas", async ({ page }) => {
+  await page.goto("/contact");
+
+  const colors = await page.evaluate(() => {
+    const tablist = document.querySelector('[role="tablist"]');
+    const shell = tablist?.closest(".relative.isolate");
+    const panel = document.querySelector('[role="tabpanel"]');
+    return {
+      body: getComputedStyle(document.body).backgroundColor,
+      shell: shell ? getComputedStyle(shell).backgroundColor : null,
+      panel: panel ? getComputedStyle(panel).backgroundColor : null,
+    };
+  });
+
+  expect(colors.shell).toBe(colors.body);
+  expect(colors.panel).not.toBe(colors.body);
+});
+
 test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
   await page.goto("/contact");
 
