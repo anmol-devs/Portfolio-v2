@@ -15,7 +15,7 @@ test("renders the contact page and switches between the two contact tabs", async
   await expect(masthead.getByText("Jaipur, India", { exact: true })).toBeVisible();
   await expect(masthead.getByText(/within 24 hours/i)).toBeVisible();
   await expect(masthead.getByText("Local time", { exact: true })).toBeVisible();
-  await expect(masthead.locator("[data-contact-time]")).toHaveText(/^\d{1,2}:\d{2}\s(?:AM|PM)$/);
+  await expect(masthead.locator("[data-contact-time]")).toHaveText(/^\d{1,2}:\d{2}:\d{2}\s(?:AM|PM)$/);
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
   const panel = page.getByRole("tabpanel");
@@ -30,6 +30,25 @@ test("renders the contact page and switches between the two contact tabs", async
   await expect(panel.getByLabel("Your name")).toBeVisible();
   await expect(panel.getByLabel("Email address")).toBeVisible();
   await expect(panel.getByLabel("Message")).toBeVisible();
+});
+
+test("updates local time with seconds without API requests", async ({ page }) => {
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.startsWith("/api/")) apiRequests.push(pathname);
+  });
+
+  await page.goto("/contact");
+  const clock = page.locator("[data-contact-time]");
+  await expect(clock).toHaveText(/^\d{1,2}:\d{2}:\d{2}\s(?:AM|PM)$/);
+
+  const firstTime = await clock.textContent();
+  await page.waitForTimeout(1_200);
+  const secondTime = await clock.textContent();
+
+  expect(secondTime).not.toBe(firstTime);
+  expect(apiRequests).toEqual([]);
 });
 
 test("matches the contact tab shell to the page canvas", async ({ page }) => {

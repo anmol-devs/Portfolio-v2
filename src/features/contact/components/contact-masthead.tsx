@@ -1,12 +1,13 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useSyncExternalStore } from "react";
 import type { ProfileView } from "@/features/public-home/types";
 
 const JAIPUR_TIME = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
+  second: "2-digit",
   timeZone: "Asia/Kolkata",
 });
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -41,7 +42,7 @@ function subscribeToClock(callback: () => void) {
   const timer = window.setInterval(() => {
     clientNow = new Date();
     callback();
-  }, 30_000);
+  }, 1_000);
   return () => window.clearInterval(timer);
 }
 
@@ -49,20 +50,17 @@ const getServerNow = () => null;
 
 export function ContactMasthead({ profile }: { profile: ProfileView }) {
   const now = useSyncExternalStore(subscribeToClock, getClientNow, getServerNow);
-  const localTime = now ? JAIPUR_TIME.format(now) : "--:--";
+  const localTime = now ? JAIPUR_TIME.format(now) : "--:--:--";
 
   return (
     <div data-contact-masthead className="relative">
       <motion.div initial="hidden" animate="visible">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:gap-12">
           <motion.div variants={container}>
-            <motion.p variants={item} className="font-mono text-[0.68rem] font-medium text-ink-muted">
-              Contact
-            </motion.p>
             <motion.h1
               id="contact-heading"
               variants={item}
-              className="mt-4 font-display text-[clamp(3.1rem,6vw,5.4rem)] italic leading-[0.9] tracking-[-0.05em] text-balance text-ink"
+              className="font-display text-[clamp(3.1rem,6vw,5.4rem)] italic leading-[0.9] tracking-[-0.05em] text-balance text-ink"
             >
               {profile.name}
             </motion.h1>
@@ -105,17 +103,7 @@ export function ContactMasthead({ profile }: { profile: ProfileView }) {
                     aria-label={`Local time in Jaipur: ${localTime}`}
                     className="tabular-nums"
                   >
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.span
-                        key={localTime}
-                        initial={{ y: 1 }}
-                        animate={{ y: 0 }}
-                        exit={{ y: -1 }}
-                        transition={{ duration: 0.12, ease: EASE }}
-                      >
-                        {localTime}
-                      </motion.span>
-                    </AnimatePresence>
+                    {localTime}
                   </time>
                 </dd>
               </motion.div>

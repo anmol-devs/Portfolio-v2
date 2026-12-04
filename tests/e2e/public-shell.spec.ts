@@ -528,7 +528,7 @@ test("reveals the email action from the Let's Work CTA", async ({ page }) => {
   await expect(contact.getByRole("heading", { name: "Let's talk" })).toHaveCount(0);
 });
 
-test("renders the halftone wordmark in cream and shifts it blue under the pointer", async ({ page }, testInfo) => {
+test("renders the halftone wordmark in warm white and shifts it blue under the pointer", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "Canvas pointer color is verified on desktop.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

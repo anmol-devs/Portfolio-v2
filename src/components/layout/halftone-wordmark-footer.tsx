@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 type RGB = readonly [number, number, number];
 
-const INK = "#e9e4da";
+const INK = "#f2f0ea";
 const HOVER = "#4f8cff";
 const DOT_GAP = 6;
 const WORDMARK_WIDTH_RATIO = 0.8;
@@ -76,7 +76,7 @@ export function HalftoneWordmarkFooter({
     const context = canvas.getContext("2d");
     if (!context) return;
 
-    const ink = parseHex(INK) ?? [233, 228, 218];
+    const ink = parseHex(INK) ?? [242, 240, 234];
     const hover = parseHex(HOVER) ?? [79, 140, 255];
     let width = 1;
     let heightPx = 1;

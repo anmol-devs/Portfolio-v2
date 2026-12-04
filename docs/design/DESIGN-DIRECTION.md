@@ -92,11 +92,11 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Contact Page
 
-- A dark split masthead sits above the contact tabs with no enclosing card. The left side carries a small `Contact` label, the name in Instrument Serif italic and the role in Geist. The right side is a 2×2 factual grid for status, location, response time and live Jaipur time.
+- A dark split masthead sits above the contact tabs with no enclosing card. The left side carries the name in Instrument Serif italic and the role in Geist. The right side is a 2×2 factual grid for status, location, response time and live Jaipur time.
 - The name is the page `h1`. Labels remain sentence case; only MongoDB facts and the Asia/Kolkata clock are shown. No portrait, social links, email address or marketing sentence is duplicated from the tab panels.
 - A thin vertical rule appears only on desktop; mobile stacks the identity over a top-ruled facts grid. The masthead closes with a drawn hairline before the tab component.
 - The tab shell is canvas-colored and visually seamless with the page. Only the tab panel uses the homepage card `surface`; inner forms use one subtle additional surface. The lighter `surface-raised` hull is not used on the contact page.
-- Entrance motion is restrained: staggered label/name/role and fact reveals, a vertical rule draw and a bottom rule draw. The status dot keeps the site pulse; the clock changes with a quiet opacity transition. No scroll-driven motion or continuous decoration is added.
+- Entrance motion is restrained: staggered name/role and fact reveals, a vertical rule draw and a bottom rule draw. The status dot keeps the site pulse. The local clock updates once per second with tabular numerals and no network or database request; it adds no per-second movement. No scroll-driven motion or continuous decoration is added.
 
 ## Excluded Public Sections
 
@@ -152,7 +152,7 @@ The home page has no separate About or Skills section. Technology names appear o
 - A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. On mobile the copyright sits left, rights copy sits right without a separator, and social icons center on the next row. It uses a single top rule, compact vertical padding and aligns closely to the wordmark's outer width.
 - A full-bleed canvas wordmark follows the meta bar. The artwork occupies 80% of the available width, leaving generous side margins, with a shorter container that removes excess space above the art while preserving dock clearance.
 - The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
-- Dots rest in the reference cream `#e9e4da`; pointer displacement warms only the moving dots from cream to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
+- Dots rest in a warm off-white `#f2f0ea`; pointer displacement warms only the moving dots from warm white to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
 - Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.
 - No studio label, link columns, back-to-top button or other footer UI is included. A 96px internal bottom inset keeps the artwork clear of the fixed dock.
 
