@@ -115,7 +115,7 @@ test("uses one crisp outline on every contact field", async ({ page }) => {
     const style = await field.evaluate((element) => {
       const computed = getComputedStyle(element);
       const focusProbe = document.createElement("span");
-      focusProbe.style.color = "var(--focus-highlight)";
+      focusProbe.style.color = "color-mix(in oklab, var(--focus-highlight) 60%, transparent)";
       document.body.appendChild(focusProbe);
       const expectedOutlineColor = getComputedStyle(focusProbe).color;
       focusProbe.remove();

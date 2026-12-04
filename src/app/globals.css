@@ -774,6 +774,7 @@
 
 :where(a, button, input, textarea, select, summary):focus-visible {
   outline: 2px solid var(--focus-highlight) !important;
+  outline-color: color-mix(in oklab, var(--focus-highlight) 60%, transparent) !important;
   outline-offset: 3px;
 }
 
