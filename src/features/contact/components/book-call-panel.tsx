@@ -427,7 +427,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="Your full name"
-                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 focus:border-white/25 focus:ring-[3px] focus:ring-white/[0.06]"
+                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 focus:border-focus focus:ring-[3px] focus:ring-focus/20"
                   />
                 </label>
                 <label className="block font-geist text-[0.62rem] font-medium uppercase tracking-[0.14em] text-ink-muted">
@@ -439,7 +439,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
-                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 focus:border-white/25 focus:ring-[3px] focus:ring-white/[0.06]"
+                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 focus:border-focus focus:ring-[3px] focus:ring-focus/20"
                   />
                 </label>
                 <button

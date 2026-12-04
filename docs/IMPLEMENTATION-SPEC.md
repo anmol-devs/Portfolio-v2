@@ -84,7 +84,7 @@ The dock is a clear liquid-glass capsule built from a neutral translucent tint, 
 
 ### Contact Page
 
-`/contact` is a dark, 72rem-wide surface with two morphing tabs. Book a Call pairs host details with a month calendar, time-slot selection, attendee details and a booked confirmation. Month navigation is capped to a rolling 40-calendar-day window starting today; only months containing bookable days are reachable, and out-of-window dates remain disabled. Direct Contact pairs contact details and social links with a two-column message form that posts to `/api/contact` and animates Sending and Message sent states. Both tabs use the dark palette, with muted uppercase field labels separated from brighter values and smaller supporting text.
+`/contact` is a dark, 72rem-wide surface with two morphing tabs. Book a Call pairs host details with a month calendar, time-slot selection, attendee details and a booked confirmation. Month navigation is capped to a rolling 40-calendar-day window starting today; only months containing bookable days are reachable, and out-of-window dates remain disabled. Today is never bookable; the first available date is the next eligible weekday. Direct Contact pairs contact details and social links with a two-column message form that posts to `/api/contact` and animates Sending and Message sent states. Both tabs use the dark palette, with muted sentence-case field labels separated from brighter values and smaller supporting text. Text selection and focus highlights use the blue focus token across the site.
 
 ## 3. Technology
 

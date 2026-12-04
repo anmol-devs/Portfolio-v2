@@ -2,10 +2,10 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { inputClassName } from "@/features/admin/auth/components/form-parts";
 
 export const textareaClassName =
-  "mt-2 min-h-28 w-full resize-y rounded-xl border border-line bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-accent";
+  "mt-2 min-h-28 w-full resize-y rounded-xl border border-line bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus";
 
 export const selectClassName =
-  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-accent";
+  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-focus";
 
 export function AdminPageHeader({
   eyebrow,
@@ -102,7 +102,7 @@ export function AdminCheckbox({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; id: string }) {
   return (
     <label htmlFor={id} className="flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink">
-      <input id={id} type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" {...props} />
+      <input id={id} type="checkbox" className="mt-1 size-4 accent-[var(--focus-highlight)]" {...props} />
       <span>
         <span className="block font-medium">{label}</span>
         {hint ? <span className="mt-1 block text-xs leading-5 text-ink-muted">{hint}</span> : null}

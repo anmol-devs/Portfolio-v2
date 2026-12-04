@@ -20,7 +20,7 @@ export function MediaAltForm({ id, altText, required }: { id: string; altText: s
           rows={2}
           maxLength={300}
           required={required}
-          className="mt-1.5 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-accent"
+          className="mt-1.5 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-focus"
         />
       </label>
       <AdminActionMessage status={state.status} message={state.fieldError ?? state.message} />

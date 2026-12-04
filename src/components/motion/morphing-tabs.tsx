@@ -577,7 +577,7 @@ export function MorphingTabs({
     <div
       ref={setRootNode}
       className={cn(
-        "relative isolate min-w-0 overflow-hidden rounded-[2rem] bg-surface-raised text-ink",
+        "relative isolate min-w-0 overflow-hidden rounded-[2rem] bg-surface-raised pb-4 text-ink",
         classNames?.root,
         className,
       )}
@@ -657,7 +657,7 @@ export function MorphingTabs({
                     }}
                     onKeyDown={(event) => handleTabKeyDown(item.id, event)}
                     className={cn(
-                      "group relative z-10 flex h-full w-full min-w-0 items-center overflow-hidden rounded-t-[1.5rem] px-3 text-left outline-none transition-colors",
+                      "group relative z-10 flex h-full w-full min-w-0 items-center justify-center overflow-hidden rounded-t-[1.5rem] px-3 text-center outline-none transition-colors",
                       isActive ? "text-ink" : "pb-2 text-ink-muted hover:text-ink",
                       classNames?.tab,
                     )}
@@ -673,7 +673,7 @@ export function MorphingTabs({
                     />
                     <span
                       className={cn(
-                        "min-w-0 truncate whitespace-nowrap text-sm font-medium leading-none tracking-[-0.02em] sm:text-base",
+                        "min-w-0 truncate whitespace-nowrap text-center text-sm font-medium leading-none tracking-[-0.02em] sm:text-base",
                         classNames?.label,
                       )}
                     >

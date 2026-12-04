@@ -126,7 +126,7 @@ export function LetsWorkSection({ profile, contactCta }: { profile: ProfileView;
                   type="button"
                   onClick={openContact}
                   aria-label="Show contact options"
-                  className="absolute inset-0 z-10 cursor-pointer rounded-[3rem] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-accent"
+                  className="absolute inset-0 z-10 cursor-pointer rounded-[3rem] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-focus"
                 />
               ) : null}
             </div>
@@ -158,7 +158,7 @@ export function LetsWorkSection({ profile, contactCta }: { profile: ProfileView;
               <a
                 ref={emailRef}
                 href={mailHref}
-                className="lets-work-reveal-item group/cta flex items-center gap-4 rounded-full focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-accent"
+                className="lets-work-reveal-item group/cta flex items-center gap-4 rounded-full focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-focus"
                 style={{ animationDelay: "260ms" }}
               >
                 <span aria-hidden="true" className="h-px w-6 bg-line opacity-60 transition-[transform,opacity] duration-500 group-hover/cta:scale-x-0 group-hover/cta:opacity-0 sm:w-12" />

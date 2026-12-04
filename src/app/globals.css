@@ -17,6 +17,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-focus: var(--focus-highlight);
   --color-success: var(--success);
   --color-background: var(--canvas);
   --color-foreground: var(--ink);
@@ -40,6 +41,7 @@
   --line: oklch(0.3 0.004 80);
   --accent: oklch(0.74 0.18 51);
   --accent-strong: oklch(0.67 0.19 43);
+  --focus-highlight: oklch(0.72 0.16 248);
   --success: oklch(0.72 0.14 151);
   --color-background: var(--canvas);
   --color-foreground: var(--ink);
@@ -69,14 +71,10 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 55%, transparent);
+    background: color-mix(in oklab, var(--focus-highlight) 45%, transparent);
     color: var(--ink);
   }
 
-  :where(a, button, input, textarea, select, summary):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
 }
 
 @layer components {
@@ -361,7 +359,7 @@
 
   .liquid-item:focus-visible,
   .liquid-theme:focus-visible {
-    outline: 2px solid #00a2ff;
+    outline: 2px solid var(--focus-highlight);
     outline-offset: 2px;
   }
 
@@ -768,4 +766,13 @@
   0% { fill: transparent; }
   30% { fill: #fff3a8; }
   100% { fill: rgb(126 232 255 / 0.6); }
+}
+
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--focus-highlight) !important;
+  outline-offset: 3px;
+}
+
+:where(input, textarea, select):focus {
+  border-color: var(--focus-highlight) !important;
 }

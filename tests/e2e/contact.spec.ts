@@ -87,6 +87,31 @@ test("limits bookable dates to a rolling 40-day window", async ({ page }) => {
   await expect(previousMonth).toBeEnabled();
 });
 
+test("never makes the current date bookable", async ({ page }) => {
+  await page.goto("/contact");
+  await page.locator("button[data-calendar-day]").first().waitFor();
+
+  const dates = await page.evaluate(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[data-calendar-day]")];
+    const todayButton = buttons.find(
+      (button) => button.getAttribute("data-calendar-day") === today.toISOString(),
+    );
+    const selected = buttons.find((button) => button.getAttribute("aria-pressed") === "true");
+    const selectedDate = selected ? new Date(selected.getAttribute("data-calendar-day") ?? "") : null;
+    return {
+      todayExists: Boolean(todayButton),
+      todayDisabled: todayButton?.disabled ?? false,
+      selectedAfterToday: selectedDate ? selectedDate.getTime() > today.getTime() : false,
+    };
+  });
+
+  expect(dates.todayExists).toBe(true);
+  expect(dates.todayDisabled).toBe(true);
+  expect(dates.selectedAfterToday).toBe(true);
+});
+
 test("submits the direct contact form and shows the animated confirmation", async ({ page }) => {
   await page.route("**/api/contact", (route) =>
     route.fulfill({

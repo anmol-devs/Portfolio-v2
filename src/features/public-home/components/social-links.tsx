@@ -22,7 +22,7 @@ type SocialLinksProps = {
 const linkClassName = {
   default: "flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink",
   hero: "flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors duration-200 hover:text-ink",
-  circle: "grid size-10 place-items-center rounded-full bg-ink text-canvas transition-colors duration-150 hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+  circle: "grid size-10 place-items-center rounded-full bg-ink text-canvas transition-colors duration-150 hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
 } as const;
 
 export function SocialLinks({ links, className, variant = "default", email }: SocialLinksProps) {
