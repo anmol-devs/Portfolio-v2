@@ -15,18 +15,19 @@ const iconPaths: Record<SocialPlatform, string> = {
 type SocialLinksProps = {
   links: readonly SocialLinkView[];
   className?: string;
-  variant?: "default" | "hero";
+  variant?: "default" | "hero" | "circle";
   email?: string;
 };
 
 const linkClassName = {
   default: "flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink",
   hero: "flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors duration-200 hover:text-ink",
+  circle: "grid size-10 place-items-center rounded-full bg-ink text-canvas transition-colors duration-150 hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
 } as const;
 
 export function SocialLinks({ links, className, variant = "default", email }: SocialLinksProps) {
   return (
-    <div className={cn("flex items-center", variant === "hero" ? "gap-2 sm:gap-3" : "gap-1", className)}>
+    <div className={cn("flex items-center", variant === "hero" ? "gap-2 sm:gap-3" : variant === "circle" ? "gap-2.5" : "gap-1", className)}>
       {links.map((link) => (
         <a
           key={link.platform}
@@ -36,7 +37,12 @@ export function SocialLinks({ links, className, variant = "default", email }: So
           aria-label={link.platform}
           className={linkClassName[variant]}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1.05rem]" fill="currentColor">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className={variant === "hero" ? "size-6" : variant === "circle" ? "size-4" : "size-[1.05rem]"}
+            fill="currentColor"
+          >
             <path d={iconPaths[link.platform]} />
           </svg>
         </a>

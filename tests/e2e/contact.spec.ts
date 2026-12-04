@@ -1,61 +1,149 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("renders the contact page and switches morphing tabs", async ({ page }) => {
+test("renders the contact page and switches between the two contact tabs", async ({ page }) => {
   await page.goto("/contact");
 
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toHaveCount(1);
   await expect(page.getByText("Let's talk.")).toHaveCount(0);
+
   const tablist = page.getByRole("tablist", { name: "Contact options" });
-  const tabs = tablist.getByRole("tab");
+  const panel = page.getByRole("tabpanel");
 
-  await expect(tabs).toHaveCount(3);
-  await expect(tablist.getByRole("tab", { name: "Email" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("anmolbhambra24@gmail.com");
+  await expect(tablist.getByRole("tab")).toHaveCount(2);
+  await expect(tablist.getByRole("tab", { name: "Book a call" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toContainText("Intro call, 30 min");
 
-  await tablist.getByRole("tab", { name: "Social" }).click();
-  await expect(tablist.getByRole("tab", { name: "Social" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("LinkedIn");
+  await tablist.getByRole("tab", { name: "Direct contact" }).click();
+  await expect(tablist.getByRole("tab", { name: "Direct contact" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toContainText("Get in touch");
+  await expect(panel.getByLabel("Your name")).toBeVisible();
+  await expect(panel.getByLabel("Email address")).toBeVisible();
+  await expect(panel.getByLabel("Message")).toBeVisible();
+});
 
-  await tablist.getByRole("tab", { name: "Status" }).click();
-  await expect(tablist.getByRole("tab", { name: "Status" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("Availability");
+test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
+  await page.goto("/contact");
+
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("button", { name: "Next month" })).toBeVisible();
+
+  await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  const next = panel.getByRole("button", { name: "Next", exact: true });
+  await expect(next).toBeEnabled();
+  await next.click();
+
+  await expect(panel.getByRole("button", { name: "Change time" })).toBeVisible();
+  await expect(panel).toContainText("Intro call with");
+  await expect(panel).toContainText("9:30 AM");
+
+  await panel.getByLabel("Your name").fill("Anmol Singh");
+  await panel.getByLabel("Email", { exact: true }).fill("anmolbhambra24@gmail.com");
+  await panel.getByRole("button", { name: "Confirm booking" }).click();
+
+  await expect(panel.getByRole("heading", { name: /You're booked/ })).toBeVisible();
+  await panel.getByRole("button", { name: "Book another time" }).click();
+  await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+});
+
+test("limits bookable dates to a rolling 40-day window", async ({ page }) => {
+  await page.goto("/contact");
+
+  const panel = page.getByRole("tabpanel");
+  const previousMonth = panel.getByRole("button", { name: "Previous month" });
+  const nextMonth = panel.getByRole("button", { name: "Next month" });
+
+  const expectedBookableDays = await page.evaluate(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let count = 0;
+    for (let offset = 1; offset <= 39; offset += 1) {
+      const day = new Date(today);
+      day.setDate(today.getDate() + offset);
+      if (day.getDay() !== 0 && day.getDay() !== 6) count += 1;
+    }
+    return count;
+  });
+
+  await expect(previousMonth).toBeDisabled();
+  await expect(nextMonth).toBeEnabled();
+
+  let countedBookableDays = 0;
+  let monthCount = 0;
+  while (monthCount < 4) {
+    countedBookableDays += await panel.locator("button[data-calendar-day]:not([disabled])").count();
+    monthCount += 1;
+    if (!(await nextMonth.isEnabled())) break;
+    await nextMonth.click();
+    await page.waitForTimeout(250);
+  }
+
+  expect(countedBookableDays).toBe(expectedBookableDays);
+  expect(monthCount).toBeGreaterThanOrEqual(2);
+  expect(monthCount).toBeLessThanOrEqual(3);
+  await expect(nextMonth).toBeDisabled();
+  await expect(previousMonth).toBeEnabled();
+});
+
+test("submits the direct contact form and shows the animated confirmation", async ({ page }) => {
+  await page.route("**/api/contact", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true }),
+    }),
+  );
+
+  await page.goto("/contact");
+  const tablist = page.getByRole("tablist", { name: "Contact options" });
+  await tablist.getByRole("tab", { name: "Direct contact" }).click();
+
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Your name").fill("Anmol Singh");
+  await panel.getByLabel("Email address").fill("anmolbhambra24@gmail.com");
+  await panel.getByLabel("Message").fill("I would like to discuss a new project with you.");
+  await panel.getByRole("button", { name: "Send message" }).click();
+
+  await expect(panel.getByRole("button", { name: "Message sent" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Message sent" })).toBeDisabled();
+  await expect(panel.getByLabel("Your name")).toHaveValue("");
 });
 
 test("supports arrow-key tab navigation", async ({ page }) => {
   await page.goto("/contact");
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
-  await tablist.getByRole("tab", { name: "Email" }).focus();
+  await tablist.getByRole("tab", { name: "Book a call" }).focus();
   await page.keyboard.press("ArrowRight");
 
-  await expect(tablist.getByRole("tab", { name: "Social" })).toHaveAttribute("aria-selected", "true");
-  await expect(tablist.getByRole("tab", { name: "Social" })).toBeFocused();
+  await expect(tablist.getByRole("tab", { name: "Direct contact" })).toHaveAttribute("aria-selected", "true");
+  await expect(tablist.getByRole("tab", { name: "Direct contact" })).toBeFocused();
 });
 
-test("reorders contact tabs with a pointer drag", async ({ page }, testInfo) => {
+test("reorders the two contact tabs with a pointer drag", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "Pointer reorder is verified on desktop.");
   await page.goto("/contact");
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
-  const email = tablist.getByRole("tab", { name: "Email" });
-  const status = tablist.getByRole("tab", { name: "Status" });
-  const emailBox = await email.boundingBox();
-  const statusBox = await status.boundingBox();
-  expect(emailBox).not.toBeNull();
-  expect(statusBox).not.toBeNull();
+  const book = tablist.getByRole("tab", { name: "Book a call" });
+  const direct = tablist.getByRole("tab", { name: "Direct contact" });
+  const bookBox = await book.boundingBox();
+  const directBox = await direct.boundingBox();
+  expect(bookBox).not.toBeNull();
+  expect(directBox).not.toBeNull();
 
-  await page.mouse.move(emailBox!.x + emailBox!.width / 2, emailBox!.y + emailBox!.height / 2);
+  await page.mouse.move(bookBox!.x + bookBox!.width / 2, bookBox!.y + bookBox!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(statusBox!.x + statusBox!.width / 2, statusBox!.y + statusBox!.height / 2, {
+  await page.mouse.move(directBox!.x + directBox!.width / 2, directBox!.y + directBox!.height / 2, {
     steps: 12,
   });
   await page.mouse.up();
   await page.waitForTimeout(800);
 
   const labels = await tablist.getByRole("tab").allTextContents();
-  expect(labels).toEqual(["Social", "Status", "Email"]);
+  expect(labels).toEqual(["Direct contact", "Book a call"]);
 });
 
 test("keeps the contact page responsive and accessible", async ({ page }) => {

@@ -49,6 +49,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 
 - `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Let's Work CTA, Halftone Wordmark Footer
 - `/about` - Extended biography, education, current focus and working principles
+- `/contact` - Dark two-tab contact surface with a 40-day book-a-call calendar and direct message form
 - `/privacy` - Analytics, cookies and contact-message processing notice
 - `/resume` - Inline resume viewer with open and download actions
 - `/resume/file` - Same-origin inline PDF response for the viewer
@@ -77,9 +78,13 @@ Admin routes and API responses use `noindex`. No admin route is linked from the 
 
 ### Bottom Dock
 
-Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link targets the Let's Work CTA anchor above the halftone wordmark. About remains available directly at `/about` but is not in the dock or footer. Experience and GitHub Activity are not dock items.
+Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link opens the dedicated `/contact` page. About remains available directly at `/about` but is not in the dock or footer. Experience and GitHub Activity are not dock items.
 
 The dock is a clear liquid-glass capsule built from a neutral translucent tint, static backdrop blur with saturation and slight darkening, inset rim highlights, a soft neutral shadow and a WebGL liquid layer. The dock content sits beneath the formed lens. A real backdrop-refraction layer applies a generated Snell's-law displacement map through an SVG `backdrop-filter`, with separate red, green and blue displacement scales. Because the labels and icons are inside that backdrop, the prismatic fringe appears only where the lens boundary crosses them; the rim is neutral over empty space. The bar hairline is softly blurred and stays neutral while the lens is active. The lens body is unfrosted and sharp; the bend is confined to a narrow rim band so the centre stays crisp. On compact screens the moving lens stretches modestly (about 1.3× a tab) and flattens; desktop keeps its existing one-tab width. The default nav carries a subtle neutral gray tint; dragging raises it to a stronger gray so the glass reads clearly, while tap travel and holds keep the default gray. The filter is static per mount and the lens moves by transform; unsupported browsers and `prefers-reduced-transparency: reduce` hide the refraction layer and keep the WebGL optics. The static backdrop layer has been verified against sustained pointer movement without persistent Chromium color artifacts. Browsers without backdrop filtering receive a more opaque neutral fallback, and reduced transparency raises the tint opacity. Two spring-driven blobs form the active capsule; longer jumps launch three transient droplets along the path. Selected label and icon state update in the same frame as the liquid. The resting selection is a flat inset. A tab tap forms the lens for the duration of the travel and then subsides; a hold forms a lens just inside the bar, and a drag follows the pointer 1:1 with a stable drag origin. Ripple waves, specular/fresnel highlights and a faint refracted rim remain. Its uniform buffers are preallocated and expired particles are compacted in place, while the loop pauses when idle or off-screen. Home, Projects, Resume and Contact use hop, spin, drop and in-place pop icon feedback respectively. A stretched glass fallback is used when WebGL is unavailable. Desktop shows labels and icons in a row; narrow screens stack 10px labels under 20px icons, widen the bar to nearly the viewport, and keep the previous compact lens width with a slightly taller body.
+
+### Contact Page
+
+`/contact` is a dark, 72rem-wide surface with two morphing tabs. Book a Call pairs host details with a month calendar, time-slot selection, attendee details and a booked confirmation. Month navigation is capped to a rolling 40-calendar-day window starting today; only months containing bookable days are reachable, and out-of-window dates remain disabled. Direct Contact pairs contact details and social links with a two-column message form that posts to `/api/contact` and animates Sending and Message sent states. Both tabs use the dark palette, with muted uppercase field labels separated from brighter values and smaller supporting text.
 
 ## 3. Technology
 

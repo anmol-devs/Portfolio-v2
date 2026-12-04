@@ -211,7 +211,7 @@ function SpringTab({
               viewBox={`0 0 ${surfaceWidth} ${RAIL_HEIGHT + PANEL_RADIUS}`}
               preserveAspectRatio="none"
               className={cn(
-                "pointer-events-none absolute inset-x-0 top-0 h-[108px] w-full text-paper",
+                "pointer-events-none absolute inset-x-0 top-0 h-[108px] w-full text-surface",
                 dragging ? "z-20" : "z-0",
                 surfaceClassName,
               )}
@@ -658,7 +658,7 @@ export function MorphingTabs({
                     onKeyDown={(event) => handleTabKeyDown(item.id, event)}
                     className={cn(
                       "group relative z-10 flex h-full w-full min-w-0 items-center overflow-hidden rounded-t-[1.5rem] px-3 text-left outline-none transition-colors",
-                      isActive ? "text-paper-ink" : "pb-2 text-ink-muted hover:text-ink",
+                      isActive ? "text-ink" : "pb-2 text-ink-muted hover:text-ink",
                       classNames?.tab,
                     )}
                   >
@@ -667,7 +667,7 @@ export function MorphingTabs({
                       className={cn(
                         "pointer-events-none absolute inset-x-1 top-1 opacity-0 transition-opacity group-focus-visible:opacity-100",
                         isActive
-                          ? "bottom-0 rounded-t-[1.25rem] border-x-2 border-t-2 border-black/20"
+                          ? "bottom-0 rounded-t-[1.25rem] border-x-2 border-t-2 border-white/25"
                           : "bottom-2 rounded-[1rem] border-2 border-white/60",
                       )}
                     />
@@ -692,7 +692,7 @@ export function MorphingTabs({
         role="tabpanel"
         aria-labelledby={`${uid}-tab-${safeId(activeId ?? "empty")}`}
         className={cn(
-          "relative z-20 mx-4 flex min-h-64 flex-col overflow-hidden rounded-[1.75rem] bg-paper text-paper-ink",
+          "relative z-20 mx-4 flex min-h-64 flex-col overflow-hidden rounded-[1.75rem] bg-surface text-ink",
           classNames?.content,
         )}
       >

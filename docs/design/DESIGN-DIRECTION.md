@@ -87,7 +87,7 @@ The home page has no separate About or Skills section. Technology names appear o
 
 - A prominent closing CTA sits directly above the footer, using the homepage availability, two-line availability note, response-time note and editable contact CTA from MongoDB. Its height is capped at 72dvh / 42rem so the closing sequence keeps its presence without full-screen dead space. The resting state does not repeat the email address; it appears only inside the activated email action.
 - The heading lifts on hover while the circular arrow fills and the side rules extend. Activating the block fades the resting state into a staggered email action rather than opening a modal.
-- The section owns the `#contact` hash and the Contact dock target. Extra bottom spacing creates a deliberate gap before the halftone wordmark.
+- The section owns the homepage `#contact` hash, while the dock's Contact item opens the dedicated `/contact` page. Extra bottom spacing creates a deliberate gap before the halftone wordmark.
 
 ## Excluded Public Sections
 
