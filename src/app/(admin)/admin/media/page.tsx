@@ -58,7 +58,7 @@ export default async function AdminMediaPage({
         <form action="/admin/media" className="flex items-end gap-2">
           <input type="hidden" name="status" value={status} />
           <label htmlFor="media-search" className="sr-only">Search media</label>
-          <input id="media-search" name="q" defaultValue={query} placeholder="Search filename or alt text" className="min-h-11 w-52 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-focus" />
+          <input id="media-search" name="q" defaultValue={query} placeholder="Search filename or alt text" className="min-h-11 w-52 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none" />
           <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">Search</button>
         </form>
       </div>

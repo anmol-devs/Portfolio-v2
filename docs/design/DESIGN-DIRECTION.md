@@ -12,7 +12,7 @@
 
 - Dark editorial base.
 - Solid near-black surfaces, thin neutral borders and sparse orange accents.
-- Text selection and focus highlights use a blue focus token; orange remains reserved for small brand accents.
+- Text selection and focus highlights use a blue focus token; orange remains reserved for small brand accents. Inputs use one crisp 2px blue focus outline inset over the neutral border, with no separate colored border or glow.
 - Decorative gradients remain prohibited. Subtle specular gradients are allowed only inside the liquid-glass dock and the active skyline visualization.
 - The site remains dark-only for now. The dock includes a visible light/dark switch placeholder; theme switching will be implemented later.
 

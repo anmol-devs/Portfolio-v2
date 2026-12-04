@@ -29,7 +29,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
         <form action="/admin/messages" className="flex items-end gap-2">
           <input type="hidden" name="filter" value={filter} />
           <label htmlFor="message-search" className="sr-only">Search messages</label>
-          <input id="message-search" name="q" defaultValue={query} placeholder="Search messages" className="min-h-11 w-52 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none focus:border-focus" />
+          <input id="message-search" name="q" defaultValue={query} placeholder="Search messages" className="min-h-11 w-52 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none" />
           <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">Search</button>
         </form>
       </div>

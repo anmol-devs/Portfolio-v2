@@ -66,7 +66,7 @@ export function MediaUploadForm({ configured }: { configured: boolean }) {
             maxLength={300}
             disabled={!configured || uploading}
             placeholder="Describe the image for screen-reader users. Required for images."
-            className="mt-2 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink-muted/60 focus:border-focus disabled:opacity-50"
+            className="mt-2 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink-muted/60 disabled:opacity-50"
           />
         </label>
         <AdminActionMessage status={status} message={message} />

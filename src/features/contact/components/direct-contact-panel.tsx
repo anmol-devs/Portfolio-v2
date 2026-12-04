@@ -11,7 +11,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 type FormState = "idle" | "pending" | "success" | "error";
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 hover:border-white/20 focus:border-focus focus:ring-[3px] focus:ring-focus/20 sm:h-14";
+  "mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:h-14";
 
 export function DirectContactPanel({ profile }: { profile: ProfileView }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -149,7 +149,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
               maxLength={5000}
               rows={6}
               placeholder="Write something…"
-              className="mt-2 min-h-44 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm leading-6 text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 hover:border-white/20 focus:border-focus focus:ring-[3px] focus:ring-focus/20"
+              className="mt-2 min-h-44 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm leading-6 text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20"
             />
           </div>
           <div className="sm:col-span-2">

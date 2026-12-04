@@ -777,6 +777,6 @@
   outline-offset: 3px;
 }
 
-:where(input, textarea, select):focus {
-  border-color: var(--focus-highlight) !important;
+:where(input, textarea, select):focus-visible {
+  outline-offset: -1px;
 }

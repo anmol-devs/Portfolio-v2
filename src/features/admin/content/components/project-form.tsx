@@ -44,7 +44,7 @@ function RepeatableList({
               value={value}
               placeholder={placeholder}
               aria-label={`${label} ${index + 1}`}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none placeholder:text-ink-muted/60 focus:border-focus"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none placeholder:text-ink-muted/60"
               onChange={(event) => {
                 const next = [...values];
                 next[index] = event.target.value;

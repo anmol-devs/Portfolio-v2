@@ -2,10 +2,10 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { inputClassName } from "@/features/admin/auth/components/form-parts";
 
 export const textareaClassName =
-  "mt-2 min-h-28 w-full resize-y rounded-xl border border-line bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus";
+  "mt-2 min-h-28 w-full resize-y rounded-xl border border-line bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60";
 
 export const selectClassName =
-  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-focus";
+  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors";
 
 export function AdminPageHeader({
   eyebrow,

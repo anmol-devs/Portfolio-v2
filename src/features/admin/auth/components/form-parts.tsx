@@ -6,7 +6,7 @@ type AdminFieldProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const inputClassName =
-  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus";
+  "mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted/60";
 
 export const submitClassName =
   "mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-paper px-5 text-sm font-semibold text-paper-ink transition-colors hover:bg-paper/90 disabled:cursor-wait disabled:opacity-70";

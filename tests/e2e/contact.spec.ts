@@ -105,6 +105,52 @@ test("uses pointer cursors for every enabled contact action", async ({ page }) =
   await assertPointerCursors(panel);
 });
 
+test("uses one crisp outline on every contact field", async ({ page }) => {
+  await page.goto("/contact");
+
+  const tablist = page.getByRole("tablist", { name: "Contact options" });
+  const panel = page.getByRole("tabpanel");
+  const expectSingleOutline = async (field: ReturnType<typeof panel.getByLabel>) => {
+    await field.click();
+    const style = await field.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      const focusProbe = document.createElement("span");
+      focusProbe.style.color = "var(--focus-highlight)";
+      document.body.appendChild(focusProbe);
+      const expectedOutlineColor = getComputedStyle(focusProbe).color;
+      focusProbe.remove();
+      return {
+        focusVisible: element.matches(":focus-visible"),
+        outlineColor: computed.outlineColor,
+        expectedOutlineColor,
+        outlineOffset: computed.outlineOffset,
+        outlineStyle: computed.outlineStyle,
+        outlineWidth: computed.outlineWidth,
+        boxShadow: computed.boxShadow,
+      };
+    });
+
+    expect(style.focusVisible).toBe(true);
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.outlineWidth).toBe("2px");
+    expect(style.outlineOffset).toBe("-1px");
+    expect(style.outlineColor).toBe(style.expectedOutlineColor);
+    expect(style.boxShadow).toBe("none");
+  };
+
+  await tablist.getByRole("tab", { name: "Direct contact" }).click();
+  await expect(panel.getByRole("heading", { name: "Get in touch" })).toBeVisible();
+  await expectSingleOutline(panel.getByLabel("Your name"));
+  await expectSingleOutline(panel.getByLabel("Email address"));
+  await expectSingleOutline(panel.getByLabel("Message"));
+
+  await tablist.getByRole("tab", { name: "Book a call" }).click();
+  await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  await panel.getByRole("button", { name: "Next", exact: true }).click();
+  await expectSingleOutline(panel.getByLabel("Your name"));
+  await expectSingleOutline(panel.getByLabel("Email", { exact: true }));
+});
+
 test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
   await page.goto("/contact");
 
