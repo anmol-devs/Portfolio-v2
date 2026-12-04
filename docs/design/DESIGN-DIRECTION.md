@@ -92,7 +92,7 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Contact Page
 
-- A dark split masthead sits above the contact tabs with no enclosing card. The left side carries the name in Instrument Serif italic and the role in Geist. The right side is a 2×2 factual grid for status, location, response time and live Jaipur time.
+- A dark split masthead sits above the contact tabs with 104px of clear top breathing room and no enclosing card. The left side carries the name in Instrument Serif italic and the role in Geist. The right side is a 2×2 factual grid for status, location, response time and live Jaipur time.
 - The name is the page `h1`. Labels remain sentence case; only MongoDB facts and the Asia/Kolkata clock are shown. No portrait, social links, email address or marketing sentence is duplicated from the tab panels.
 - A thin vertical rule appears only on desktop; mobile stacks the identity over a top-ruled facts grid. The masthead closes with a drawn hairline before the tab component.
 - The tab shell is canvas-colored and visually seamless with the page. Only the tab panel uses the homepage card `surface`; inner forms use one subtle additional surface. The lighter `surface-raised` hull is not used on the contact page.

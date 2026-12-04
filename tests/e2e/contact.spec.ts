@@ -51,6 +51,16 @@ test("updates local time with seconds without API requests", async ({ page }) =>
   expect(apiRequests).toEqual([]);
 });
 
+test("reserves clear breathing room above the contact masthead", async ({ page }) => {
+  await page.goto("/contact");
+
+  const paddingTop = await page
+    .locator('section[aria-labelledby="contact-heading"]')
+    .evaluate((element) => getComputedStyle(element).paddingTop);
+
+  expect(paddingTop).toBe("104px");
+});
+
 test("matches the contact tab shell to the page canvas", async ({ page }) => {
   await page.goto("/contact");
 
@@ -67,6 +77,32 @@ test("matches the contact tab shell to the page canvas", async ({ page }) => {
 
   expect(colors.shell).toBe(colors.body);
   expect(colors.panel).not.toBe(colors.body);
+});
+
+test("uses pointer cursors for every enabled contact action", async ({ page }) => {
+  await page.goto("/contact");
+
+  const tablist = page.getByRole("tablist", { name: "Contact options" });
+  const panel = page.getByRole("tabpanel");
+  await expect(tablist.getByRole("tab")).toHaveCount(2);
+  await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+
+  const assertPointerCursors = async (scope: typeof tablist | typeof panel) => {
+    const cursors = await scope.locator("button, [role='button'], a[href]").evaluateAll((elements) =>
+      elements
+        .filter((element) => !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true")
+        .map((element) => getComputedStyle(element).cursor),
+    );
+    expect(cursors.length).toBeGreaterThan(0);
+    expect(cursors).toEqual(cursors.map(() => "pointer"));
+  };
+
+  await assertPointerCursors(tablist);
+  await assertPointerCursors(panel);
+
+  await tablist.getByRole("tab", { name: "Direct contact" }).click();
+  await expect(panel.getByRole("heading", { name: "Get in touch" })).toBeVisible();
+  await assertPointerCursors(panel);
 });
 
 test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {

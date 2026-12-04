@@ -70,6 +70,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: color-mix(in oklab, var(--focus-highlight) 45%, transparent);
     color: var(--ink);

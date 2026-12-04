@@ -13,7 +13,7 @@ export default async function ContactPage() {
   const site = await getSiteView();
 
   return (
-    <section aria-labelledby="contact-heading" className="pb-28 pt-10 sm:pb-32">
+    <section aria-labelledby="contact-heading" className="pb-28 pt-[6.5rem] sm:pb-32">
       <PublicContainer className="max-w-[72rem]">
         <ContactMasthead profile={site.profile} />
         <div className="mt-8 sm:mt-10">
