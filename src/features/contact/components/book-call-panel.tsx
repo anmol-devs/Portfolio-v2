@@ -350,7 +350,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                 </div>
 
                 <div className="md:border-l md:border-white/10 md:pl-5">
-                  <p className="font-geist text-xs font-medium uppercase tracking-[0.12em] text-ink-muted">
+                  <p className="font-geist text-[13px] font-medium text-ink-muted">
                     {formatSelectedDate(selectedDate)}
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
@@ -419,7 +419,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                   setStep("booked");
                 }}
               >
-                <label className="block font-geist text-[0.62rem] font-medium uppercase tracking-[0.14em] text-ink-muted">
+                <label className="block font-geist text-[13px] font-medium text-ink-muted">
                   Your name
                   <input
                     required
@@ -430,7 +430,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/50 focus:border-focus focus:ring-[3px] focus:ring-focus/20"
                   />
                 </label>
-                <label className="block font-geist text-[0.62rem] font-medium uppercase tracking-[0.14em] text-ink-muted">
+                <label className="block font-geist text-[13px] font-medium text-ink-muted">
                   Email
                   <input
                     required
