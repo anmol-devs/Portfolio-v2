@@ -35,6 +35,19 @@ End-to-end tests use the locally installed Google Chrome channel, so no Playwrig
 
 Copy `.env.example` to `.env.local` and provide the MongoDB target values. Seed and migration commands are dry-run by default; `:apply` writes to the configured database. The preview seed refuses to write to `portfolio_prod` unless `--allow-production` is explicitly supplied.
 
+### Local development
+
+Local development now uses the MongoDB instance already running on `127.0.0.1:27017`:
+
+```env
+MONGODB_URI=mongodb://127.0.0.1:27017/portfolio_dev
+MONGODB_DB_NAME=portfolio_dev
+```
+
+The existing Atlas URI is preserved as `MONGODB_URI_ATLAS` in `.env.local` for switching back later. Local content was migrated from Atlas, including admin/auth collections. Local and Atlas are separate copies after this point: edits made locally do not sync automatically.
+
+When `NEXT_PUBLIC_SITE_URL` points at localhost, `next.config.ts` disables Next image optimization locally. This avoids the local NAT64 resolution issue with Vercel Blob; production keeps normal image optimization.
+
 Legacy migration requires `SOURCE_MONGODB_URI` and optionally `SOURCE_DB_NAME`. It migrates only current settings/About copy, Projects, Experience and Social Links. Skills, achievements, admins, contact messages, media and Cloudinary references are excluded.
 
 Public database reads use Next.js `use cache`, `cacheLife('max')` and the cache tags defined in `src/server/portfolio/cache-tags.ts`. Future content mutations must call the invalidation helper in `src/server/portfolio/invalidate.ts`.
