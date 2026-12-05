@@ -47,7 +47,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 
 ### Public
 
-- `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Let's Work CTA, Halftone Wordmark Footer
+- `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Halftone Wordmark Footer
 - `/about` - Extended biography, education, current focus and working principles
 - `/contact` - Dark two-tab contact surface with a 40-day book-a-call calendar and direct message form
 - `/privacy` - Analytics, cookies and contact-message processing notice

@@ -11,7 +11,7 @@ import { LensRefraction } from "@/components/layout/lens-refraction";
 
 function isCurrent(item: DockItem, pathname: string, hash: string) {
   if (item.sectionHash) return pathname === "/" && hash === item.sectionHash;
-  if (item.currentPath === "/") return pathname === "/" && hash !== "#contact";
+  if (item.currentPath === "/") return pathname === "/";
   return item.currentPath === pathname;
 }
 

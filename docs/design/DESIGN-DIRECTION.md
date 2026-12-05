@@ -77,18 +77,18 @@ About remains available from the footer but is not a dock item. Resume opens a d
 3. Selected Projects
 4. Experience
 5. GitHub Activity
-6. Let's Work CTA
+6. Closing Section (Pending Replacement)
 7. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
 
 - Every public section heading follows the primary reference's display scale: Instrument Serif at 30px/36px on mobile and 36px/40px on desktop. Section icons scale from 20px to 24px so the heading remains the unmistakable visual anchor.
 
-## Let's Work CTA
+## Closing Section
 
-- A prominent closing CTA sits directly above the footer, using the homepage availability, two-line availability note, response-time note and editable contact CTA from MongoDB. Its height is capped at 72dvh / 42rem so the closing sequence keeps its presence without full-screen dead space. The resting state does not repeat the email address; it appears only inside the activated email action.
-- The heading lifts on hover while the circular arrow fills and the side rules extend. Activating the block fades the resting state into a staggered email action rather than opening a modal.
-- The section owns the homepage `#contact` hash, while the dock's Contact item opens the dedicated `/contact` page. Extra bottom spacing creates a deliberate gap before the halftone wordmark.
+- The former Let's Work CTA has been removed from the homepage. Its component file remains available, but it is no longer rendered.
+- GitHub Activity now closes with deliberate bottom breathing room before the footer until the replacement closing composition is approved.
+- The dock's Contact item continues to open the dedicated `/contact` page; the homepage no longer owns a `#contact` section.
 
 ## Contact Page
 

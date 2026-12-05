@@ -11,7 +11,7 @@ const BLUE_PALETTE = {
 
 export function GitHubSection({ title, activity }: { title: string; activity: GitHubActivityView }) {
   return (
-    <section aria-labelledby="github-heading" id="github" className="scroll-mt-6 pt-10 sm:pt-12">
+    <section aria-labelledby="github-heading" id="github" className="scroll-mt-6 pb-16 pt-10 sm:pb-24 sm:pt-12">
       <PublicContainer>
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <h2 id="github-heading" className="flex items-center gap-2 font-display text-3xl italic tracking-[-0.025em] text-balance sm:gap-2.5 sm:text-4xl">
