@@ -42,6 +42,8 @@ export function BottomDock() {
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClick = useRef(false);
+  const pointerRects = useRef<{ nav: DOMRect; items: number[] } | null>(null);
+  const previewIndexRef = useRef<number | null>(null);
   const pressRef = useRef<{
     pointerId: number;
     index: number;
@@ -53,6 +55,23 @@ export function BottomDock() {
     held: boolean;
     dragging: boolean;
   } | null>(null);
+
+  const measurePointerRects = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const centers = itemRefs.current.map((item) => {
+      if (!item) return Number.NaN;
+      const rect = item.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+    pointerRects.current = { nav: nav.getBoundingClientRect(), items: centers };
+  }, []);
+
+  const updatePreview = useCallback((next: number | null) => {
+    if (previewIndexRef.current === next) return;
+    previewIndexRef.current = next;
+    setPreviewIndex(next);
+  }, []);
 
   useEffect(() => {
     const syncHash = () => setHash(window.location.hash);
@@ -85,7 +104,10 @@ export function BottomDock() {
 
     const resizeObserver = typeof ResizeObserver === "undefined"
       ? null
-      : new ResizeObserver(() => measureRef.current());
+      : new ResizeObserver(() => {
+          measureRef.current();
+          measurePointerRects();
+        });
     resizeObserver?.observe(nav);
     for (const item of itemRefs.current) if (item) resizeObserver?.observe(item);
 
@@ -95,7 +117,7 @@ export function BottomDock() {
       engine.destroy();
       engineRef.current = null;
     };
-  }, []);
+  }, [measurePointerRects]);
 
   useLayoutEffect(() => {
     activeIndexRef.current = activeIndex;
@@ -103,6 +125,21 @@ export function BottomDock() {
   }, [activeIndex]);
 
   const findNearestIndex = useCallback((clientX: number) => {
+    const centers = pointerRects.current?.items;
+    if (centers && centers.length === itemRefs.current.length && centers.every(Number.isFinite)) {
+      let nearest = -1;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (let index = 0; index < centers.length; index += 1) {
+        const distance = Math.abs(clientX - centers[index]);
+        if (distance < nearestDistance) {
+          nearest = index;
+          nearestDistance = distance;
+        }
+      }
+      return nearest;
+    }
+
+    measurePointerRects();
     let nearest = -1;
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (let index = 0; index < itemRefs.current.length; index += 1) {
@@ -116,7 +153,7 @@ export function BottomDock() {
       }
     }
     return nearest;
-  }, []);
+  }, [measurePointerRects]);
 
   const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const nav = navRef.current;
@@ -135,7 +172,7 @@ export function BottomDock() {
       suppressClick.current = true;
       setDragging(true);
       nav.setPointerCapture(event.pointerId);
-      engineRef.current?.beginDrag(event.clientX);
+      engineRef.current?.beginDrag(event.clientX, pointerRects.current?.nav ?? nav.getBoundingClientRect());
     }
 
     if (!press.held) return;
@@ -145,7 +182,7 @@ export function BottomDock() {
       press.dragging = true;
       suppressClick.current = true;
       setDragging(true);
-      engineRef.current?.beginDrag(event.clientX);
+      engineRef.current?.beginDrag(event.clientX, pointerRects.current?.nav ?? nav.getBoundingClientRect());
     }
 
     const now = performance.now();
@@ -154,11 +191,11 @@ export function BottomDock() {
     press.lastX = event.clientX;
     press.lastTime = now;
     press.velocityX = velocity;
-    engineRef.current?.dragTo(event.clientX, nav.getBoundingClientRect(), velocity);
+    engineRef.current?.dragTo(event.clientX, velocity);
     const nextIndex = findNearestIndex(event.clientX);
-    if (nextIndex >= 0) setPreviewIndex(nextIndex);
+    if (nextIndex >= 0) updatePreview(nextIndex);
     if (press.dragging) event.preventDefault();
-  }, [findNearestIndex]);
+  }, [findNearestIndex, updatePreview]);
 
   const handlePointerLeave = useCallback(() => {
     const press = pressRef.current;
@@ -168,10 +205,10 @@ export function BottomDock() {
         holdTimer.current = null;
       }
       setPressed(false);
-      setPreviewIndex(null);
+      updatePreview(null);
       pressRef.current = null;
     }
-  }, []);
+  }, [updatePreview]);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -180,13 +217,14 @@ export function BottomDock() {
     const engine = engineRef.current;
     if (!nav || !engine) return;
 
+    measurePointerRects();
     const index = findNearestIndex(event.clientX);
     if (index < 0) return;
     const item = itemRefs.current[index];
     if (item) engine.targetItem(item);
 
     setPressed(true);
-    setPreviewIndex(index);
+    updatePreview(index);
     pressRef.current = {
       pointerId: event.pointerId,
       index,
@@ -208,7 +246,7 @@ export function BottomDock() {
     }, 150);
 
     engine.rippleAt(event.clientX, event.clientY, nav.getBoundingClientRect(), 0.8);
-  }, [findNearestIndex]);
+  }, [findNearestIndex, measurePointerRects, updatePreview]);
 
   const handleSelect = useCallback((item: DockItem, index: number) => {
     if (intentTimer.current) clearTimeout(intentTimer.current);
@@ -267,10 +305,10 @@ export function BottomDock() {
 
     setPressed(false);
     setDragging(false);
-    setPreviewIndex(null);
+    updatePreview(null);
     pressRef.current = null;
     if (nav?.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
-  }, [activeIndex, findNearestIndex, handleSelect, router]);
+  }, [activeIndex, findNearestIndex, handleSelect, router, updatePreview]);
 
   const handlePointerCancel = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const nav = navRef.current;
@@ -286,10 +324,10 @@ export function BottomDock() {
     if (item && engine) engine.releaseToItem(item, 0);
     setPressed(false);
     setDragging(false);
-    setPreviewIndex(null);
+    updatePreview(null);
     pressRef.current = null;
     if (nav?.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
-  }, []);
+  }, [updatePreview]);
 
   const handleClickCapture = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (!suppressClick.current) return;

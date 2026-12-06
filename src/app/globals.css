@@ -275,6 +275,7 @@
     opacity: 0;
     pointer-events: none;
     transform-origin: center;
+    contain: layout style paint;
     will-change: transform, opacity;
   }
 
@@ -580,12 +581,7 @@
     inset: 0;
     padding: var(--border-beam-thickness, 1px);
     border-radius: inherit;
-    background: conic-gradient(
-      from var(--border-beam-angle),
-      transparent,
-      var(--border-beam-color, #ededed) var(--border-beam-length, 10%),
-      transparent calc(var(--border-beam-length, 10%) * 1.2)
-    );
+    overflow: hidden;
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -594,9 +590,26 @@
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
     mask-composite: exclude;
-    animation: border-beam var(--border-beam-duration, 5s) linear infinite;
-    animation-delay: var(--border-beam-delay, 0s);
     pointer-events: none;
+  }
+
+  .border-beam-ring::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 300%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(
+      from 0deg,
+      transparent,
+      var(--border-beam-color, #ededed) var(--border-beam-length, 10%),
+      transparent calc(var(--border-beam-length, 10%) * 1.2)
+    );
+    animation: border-beam-rotate var(--border-beam-duration, 5s) linear infinite;
+    animation-delay: var(--border-beam-delay, 0s);
+    will-change: rotate;
   }
 
   @media (max-width: 520px) {
@@ -691,15 +704,9 @@
   }
 }
 
-@property --border-beam-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes border-beam {
+@keyframes border-beam-rotate {
   to {
-    --border-beam-angle: 360deg;
+    rotate: 360deg;
   }
 }
 

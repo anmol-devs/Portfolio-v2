@@ -216,7 +216,6 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
               width={56}
               height={56}
               sizes="56px"
-              unoptimized
               onError={() => setPortraitFailed(true)}
               className="size-14 rounded-full object-cover"
             />

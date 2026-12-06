@@ -395,10 +395,10 @@ function pump() {
   if (pumping) return
   pumping = true
   const tick = () => {
-    const until = performance.now() + 7
+    const until = performance.now() + 5
     while (queue.length && performance.now() < until) {
       const head = queue[0]
-      if (head.job.step(4)) {
+      if (head.job.step(2)) {
         queue.shift()
         const c = document.createElement("canvas")
         c.width = head.job.width
@@ -449,12 +449,33 @@ function ArtCanvas({
 }) {
   const ref = React.useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = React.useState(false)
+  const [nearViewport, setNearViewport] = React.useState(false)
   const recipe = recipeOf(art)
   const key = JSON.stringify(recipe)
   const pw = Math.round(w * density)
   const ph = Math.round(h * density)
 
   React.useEffect(() => {
+    const canvas = ref.current
+    if (!canvas || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        setNearViewport(true)
+        observer.disconnect()
+      },
+      { rootMargin: "320px 0px" },
+    )
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [])
+
+  React.useEffect(() => {
+    if (!nearViewport) return
     let live = true
     paint(JSON.parse(key) as ArtRecipe, seed, pw, ph, priority).then((src) => {
       const c = ref.current
@@ -467,7 +488,7 @@ function ArtCanvas({
     return () => {
       live = false
     }
-  }, [key, seed, pw, ph, priority])
+  }, [key, nearViewport, seed, pw, ph, priority])
 
   return (
     <canvas
@@ -534,6 +555,8 @@ export default function GlassFolder({
 }: GlassFolderProps) {
   const uid = React.useId().replace(/:/g, "")
   const rootRef = React.useRef<HTMLDivElement>(null)
+  const tiltRef = React.useRef<HTMLDivElement>(null)
+  const shadowRef = React.useRef<HTMLDivElement>(null)
   const filesRef = React.useRef<HTMLDivElement>(null)
   const hitRef = React.useRef<HTMLButtonElement>(null)
   const files = initialFiles
@@ -576,35 +599,99 @@ export default function GlassFolder({
     }
   }, [appear, appearDelay])
 
+  // Decode the project covers while the folder is approaching the viewport,
+  // so opening the stack does not compete with image decoding on the first tap.
+  React.useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        observer.disconnect()
+        for (const image of el.querySelectorAll<HTMLImageElement>("img")) {
+          image.decode?.().catch(() => undefined)
+        }
+      },
+      { rootMargin: "480px 0px" },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   // ---- pointer: light and parallax follow the cursor, no re-renders -------
   React.useEffect(() => {
     const el = rootRef.current
-    if (!el) return
+    const tilt = tiltRef.current
+    const shadow = shadowRef.current
+    if (!el || !tilt || !shadow) return
+    if (typeof matchMedia !== "undefined" && !matchMedia("(pointer: fine)").matches) return
+
+    const spec = el.querySelector<HTMLElement>(".gf-spec")
+    const art = el.querySelector<HTMLElement>(".gf-art")
     let raf = 0
     let px = 0
     let py = 0
+    let clientX = 0
+    let clientY = 0
+    let bounds = el.getBoundingClientRect()
+    let boundsDirty = false
+
     const write = () => {
       raf = 0
-      el.style.setProperty("--gf-px", px.toFixed(3))
-      el.style.setProperty("--gf-py", py.toFixed(3))
+      if (boundsDirty) {
+        bounds = el.getBoundingClientRect()
+        boundsDirty = false
+      }
+      if (bounds.width && bounds.height) {
+        px = ((clientX - bounds.left) / bounds.width) * 2 - 1
+        py = ((clientY - bounds.top) / bounds.height) * 2 - 1
+      }
+
+      tilt.style.transform = `perspective(1400px) rotateX(${(py * -3).toFixed(3)}deg) rotateY(${(px * 4).toFixed(3)}deg)`
+      shadow.style.transform = `translateX(${(px * -8).toFixed(2)}px)`
+      if (art) art.style.transform = `translate(${(px * -7).toFixed(2)}px, ${(py * -6).toFixed(2)}px) scale(1.02)`
+      spec?.style.setProperty("--gf-px", px.toFixed(4))
+      spec?.style.setProperty("--gf-py", py.toFixed(4))
     }
+
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return
-      const r = el.getBoundingClientRect()
-      px = ((e.clientX - r.left) / r.width) * 2 - 1
-      py = ((e.clientY - r.top) / r.height) * 2 - 1
+      clientX = e.clientX
+      clientY = e.clientY
       if (!raf) raf = requestAnimationFrame(write)
     }
+
+    const invalidateBounds = () => {
+      boundsDirty = true
+    }
+
+    const enter = () => {
+      bounds = el.getBoundingClientRect()
+      boundsDirty = false
+    }
+
     const leave = () => {
       px = 0
       py = 0
-      if (!raf) raf = requestAnimationFrame(write)
+      tilt.style.transform = "perspective(1400px) rotateX(0deg) rotateY(0deg)"
+      shadow.style.transform = "translateX(0px)"
+      if (art) art.style.transform = "translate(0px, 0px) scale(1.02)"
+      spec?.style.setProperty("--gf-px", "0")
+      spec?.style.setProperty("--gf-py", "0")
     }
-    el.addEventListener("pointermove", move)
+
+    el.addEventListener("pointerenter", enter)
+    el.addEventListener("pointermove", move, { passive: true })
     el.addEventListener("pointerleave", leave)
+    window.addEventListener("scroll", invalidateBounds, { passive: true })
+    window.addEventListener("resize", invalidateBounds)
     return () => {
+      el.removeEventListener("pointerenter", enter)
       el.removeEventListener("pointermove", move)
       el.removeEventListener("pointerleave", leave)
+      window.removeEventListener("scroll", invalidateBounds)
+      window.removeEventListener("resize", invalidateBounds)
       cancelAnimationFrame(raf)
     }
   }, [])
@@ -651,8 +738,8 @@ export default function GlassFolder({
     >
       <style>{GF_CSS}</style>
       <div className="gf-stage" style={{ transform: "translateY(" + HEADROOM * k + "px) scale(" + k + ")" }}>
-        <div className="gf-tilt">
-          <div className="gf-shadow" aria-hidden="true" />
+        <div ref={tiltRef} className="gf-tilt">
+          <div ref={shadowRef} className="gf-shadow" aria-hidden="true" />
 
           {/* back panel and its artwork */}
           <div className="gf-back" style={{ clipPath: "path('" + BACK_PATH + "')" }} aria-hidden="true">
@@ -774,8 +861,6 @@ export default function GlassFolder({
 
 const GF_CSS = `
 .gf-root {
-  --gf-px: 0;
-  --gf-py: 0;
   --gf-ease: cubic-bezier(.2, .8, .2, 1);
   --gf-spring: cubic-bezier(.34, 1.36, .5, 1);
   --gf-hinge: 0deg;
@@ -809,8 +894,9 @@ const GF_CSS = `
 .gf-tilt {
   position: absolute;
   inset: 0;
-  transform: perspective(1400px) rotateX(calc(var(--gf-py) * -3deg)) rotateY(calc(var(--gf-px) * 4deg));
+  transform: perspective(1400px) rotateX(0deg) rotateY(0deg);
   transition: transform .9s var(--gf-ease);
+  will-change: transform;
 }
 
 .gf-shadow {
@@ -822,8 +908,9 @@ const GF_CSS = `
   border-radius: 40px;
   background: rgba(16, 18, 24, .34);
   filter: blur(22px);
-  transform: translateX(calc(var(--gf-px) * -8px));
+  transform: translateX(0);
   transition: transform .9s var(--gf-ease), opacity .9s var(--gf-ease);
+  will-change: transform;
 }
 .gf-root[data-tone="dark"] .gf-shadow { background: rgba(0, 0, 0, .62); }
 
@@ -840,8 +927,9 @@ const GF_CSS = `
   top: -12px;
   max-width: none;
   object-fit: cover;
-  transform: translate(calc(var(--gf-px) * -7px), calc(var(--gf-py) * -6px)) scale(1.02);
+  transform: translate(0, 0) scale(1.02);
   transition: transform 1.1s var(--gf-ease), opacity 1.2s var(--gf-ease), filter 1.2s var(--gf-ease);
+  will-change: transform;
 }
 canvas.gf-art { opacity: 0; filter: blur(14px) saturate(.6); }
 canvas.gf-art[data-ready] { opacity: 1; filter: none; }
@@ -900,9 +988,9 @@ canvas.gf-art[data-ready] { opacity: 1; filter: none; }
     rotate(calc(var(--gf-jr) + var(--gf-slot) * var(--gf-fan)));
   transition:
     transform .75s var(--gf-spring) calc(var(--gf-depth) * 40ms),
-    box-shadow .4s var(--gf-ease),
     translate .9s var(--gf-ease),
     opacity .9s var(--gf-ease);
+  will-change: transform, opacity;
 }
 .gf-root[data-tone="dark"] .gf-sheet { background: linear-gradient(180deg, #2c2c30 0%, #1c1c1f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 .5px rgba(255, 255, 255, .08), 0 12px 28px -8px rgba(0, 0, 0, .7); }
 .gf-sheet--art { background: #1a1a1d; }
@@ -1006,6 +1094,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   transform-origin: 50% 100%;
   transform: perspective(760px) rotateX(var(--gf-hinge));
   transition: transform .8s var(--gf-spring), translate 1s var(--gf-ease), opacity 1s var(--gf-ease);
+  will-change: transform, opacity;
 }
 .gf-front--bump { animation: gf-bump .7s var(--gf-ease) .38s both; }
 @keyframes gf-bump {
@@ -1024,12 +1113,13 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   background: linear-gradient(180deg, rgba(18, 18, 20, .18) 0%, rgba(14, 14, 16, .62) 46%, rgba(8, 8, 10, .94) 100%);
 }
 .gf-spec {
+  --gf-px: 0;
+  --gf-py: 0;
   position: absolute;
   inset: 0;
   background: radial-gradient(260px 200px at calc(50% + var(--gf-px) * 46%) calc(30% + var(--gf-py) * 40%), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 70%);
   mix-blend-mode: soft-light;
   opacity: .9;
-  transition: background-position .6s var(--gf-ease);
   pointer-events: none;
 }
 .gf-root[data-tone="dark"] .gf-spec { mix-blend-mode: screen; opacity: .16; }
@@ -1185,7 +1275,7 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .gf-root:not([data-entered]) .gf-key { opacity: 0; scale: .6; }
 .gf-root:not([data-entered]) .gf-shadow { opacity: 0; }
 .gf-back, .gf-back-rim { transition: translate 1s var(--gf-ease), opacity .9s var(--gf-ease); }
-.gf-root[data-entered] .gf-sheet { transition-delay: calc(var(--gf-depth) * 40ms), 0s, calc(.18s + var(--gf-depth) * 90ms), calc(.18s + var(--gf-depth) * 90ms); }
+.gf-root[data-entered] .gf-sheet { transition-delay: calc(var(--gf-depth) * 40ms), calc(.18s + var(--gf-depth) * 90ms), calc(.18s + var(--gf-depth) * 90ms); }
 .gf-root[data-entered] .gf-front { transition-delay: 0s, .42s, .42s; }
 .gf-key { transition: transform .35s var(--gf-spring), box-shadow .35s var(--gf-ease), opacity .6s var(--gf-ease) .7s, scale .7s var(--gf-spring) .7s; }
 

@@ -9,13 +9,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
-    unoptimized: isLocalSite,
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development" || isLocalSite,
     qualities: [75, 85],
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.public.blob.vercel-storage.com",
+        hostname: "**.public.blob.vercel-storage.com",
       },
     ],
   },

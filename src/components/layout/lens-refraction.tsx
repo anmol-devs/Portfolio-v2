@@ -163,10 +163,12 @@ function buildFilterSvg({ id, mapUrl, width, height, scale, aberration, frost }:
   <feBlend in="red" in2="green" mode="screen" result="rg"/>
   <feBlend in="rg" in2="blue" mode="screen" result="rgb"/>`;
 
+  const frostFilter = frost > 0 ? `<feGaussianBlur in="rgb" stdDeviation="${frost}"/>` : "";
+
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><filter id="${id}" color-interpolation-filters="sRGB" ${region}>
   ${map}
   ${body}
-  <feGaussianBlur in="rgb" stdDeviation="${frost}"/>
+  ${frostFilter}
 </filter></svg>`;
 }
 

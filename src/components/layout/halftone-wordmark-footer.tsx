@@ -78,14 +78,19 @@ export function HalftoneWordmarkFooter({
 
     const ink = parseHex(INK) ?? [242, 240, 234];
     const hover = parseHex(HOVER) ?? [79, 140, 255];
+    const warmthStyles = Array.from({ length: 33 }, (_, index) => {
+      const warmth = index / 32;
+      return `rgb(${Math.round(ink[0] + (hover[0] - ink[0]) * warmth)},${Math.round(ink[1] + (hover[1] - ink[1]) * warmth)},${Math.round(ink[2] + (hover[2] - ink[2]) * warmth)})`;
+    });
     let width = 1;
     let heightPx = 1;
     let dpr = 1;
     let pointerX = -1e5;
     let pointerY = -1e5;
     let frame = 0;
-    let visible = true;
-    let moving = true;
+    let visible = typeof IntersectionObserver === "undefined";
+    let layoutDirty = true;
+    let moving = false;
     let shock = { x: 0, y: 0, t: -1 };
     let dots = new Float32Array(0);
     let dotCount = 0;
@@ -162,7 +167,15 @@ export function HalftoneWordmarkFooter({
         grainContext.putImageData(image, 0, 0);
       }
       grainPattern = context.createPattern(grain, "repeat");
+      layoutDirty = false;
       moving = true;
+    };
+
+    const layoutIfVisible = () => {
+      layoutDirty = true;
+      if (!visible) return;
+      layout();
+      wake();
     };
 
     const draw = (time: number) => {
@@ -217,9 +230,7 @@ export function HalftoneWordmarkFooter({
         dots[offset + 3] = velocityY;
 
         const warmth = Math.min(1, Math.hypot(x - homeX, y - homeY) / WARMTH_DISTANCE);
-        context.fillStyle = warmth > 0.02
-          ? `rgb(${Math.round(ink[0] + (hover[0] - ink[0]) * warmth)},${Math.round(ink[1] + (hover[1] - ink[1]) * warmth)},${Math.round(ink[2] + (hover[2] - ink[2]) * warmth)})`
-          : INK;
+        context.fillStyle = warmth > 0.02 ? warmthStyles[Math.min(32, Math.round(warmth * 32))] : INK;
         context.beginPath();
         context.arc(x, y, dots[offset + 6], 0, Math.PI * 2);
         context.fill();
@@ -234,7 +245,7 @@ export function HalftoneWordmarkFooter({
         context.globalCompositeOperation = "source-over";
       }
 
-      moving = nextFrame || sinceShock < 900 || pointerX > -1e4;
+      moving = nextFrame || sinceShock < 900;
     };
 
     const loop = (time: number) => {
@@ -274,14 +285,19 @@ export function HalftoneWordmarkFooter({
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      layout();
-      wake();
+      layoutDirty = true;
+      if (visible) {
+        layout();
+        wake();
+      }
     });
     resizeObserver.observe(footer);
 
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = Boolean(entry?.isIntersecting);
-      if (visible) wake();
+      if (!visible) return;
+      if (layoutDirty) layout();
+      wake();
     });
     intersectionObserver.observe(footer);
 
@@ -290,26 +306,21 @@ export function HalftoneWordmarkFooter({
     const wordmarkFontReady = document.fonts?.load(`${FONT_WEIGHT} 100px ${fontFamily}`);
     wordmarkFontReady?.then(() => {
       if (!active) return;
-      layout();
-      wake();
+      layoutIfVisible();
     }).catch(() => undefined);
     ready?.then(() => {
       if (!active) return;
-      layout();
-      wake();
+      layoutIfVisible();
     }).catch(() => undefined);
 
     footer.addEventListener("pointermove", onPointerMove);
     footer.addEventListener("pointerleave", onPointerLeave);
     footer.addEventListener("pointerdown", onPointerDown);
-    layout();
-    draw(performance.now());
-    wake();
-    requestAnimationFrame(() => {
-      if (!active) return;
+    if (!("IntersectionObserver" in window)) {
       layout();
+      draw(performance.now());
       wake();
-    });
+    }
 
     return () => {
       active = false;

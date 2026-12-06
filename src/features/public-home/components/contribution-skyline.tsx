@@ -515,7 +515,7 @@ export default function ContributionSkyline({
     const canvas = canvasRef.current
     const tip = tipRef.current
     if (!root || !stage || !canvas || !tip) return
-    const ctx = canvas.getContext("2d")
+    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true })
     if (!ctx) return
 
     const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -721,6 +721,9 @@ export default function ContributionSkyline({
       const ex = col[0]
       const ey = col[1]
       const ez = col[2]
+      const levelStyles = Array.from({ length: 5 }, (_, level) => rgbString(col[level * 3], col[level * 3 + 1], col[level * 3 + 2]))
+      const sideStyles = levelStyles.map((_, level) => rgbString(col[level * 3] * 0.84, col[level * 3 + 1] * 0.84, col[level * 3 + 2] * 0.84))
+      const shadowStyles = levelStyles.map((_, level) => rgbString(col[level * 3] * 0.68, col[level * 3 + 1] * 0.68, col[level * 3 + 2] * 0.68))
 
       for (let k = 0; k < n; k++) {
         const i = order[k]
@@ -752,7 +755,8 @@ export default function ContributionSkyline({
         if (tall > 0.35 && w * sn * s > 0.35) f |= 2
         faces[i] = f
 
-        const L = lv[i] * 3
+        const level = lv[i]
+        const L = level * 3
         let r = col[L]
         let g = col[L + 1]
         let bl = col[L + 2]
@@ -769,21 +773,22 @@ export default function ContributionSkyline({
           g += (fg[1] - g) * m
           bl += (fg[2] - bl) * m
         }
+        const dynamicColor = d > 0.002 || hv > 0.002
         if (f & 1) {
           ctx.beginPath()
           quadPath(ctx, polys, o + 8, 0)
-          ctx.fillStyle = rgbString(r * 0.84, g * 0.84, bl * 0.84)
+          ctx.fillStyle = dynamicColor ? rgbString(r * 0.84, g * 0.84, bl * 0.84) : sideStyles[level]
           ctx.fill()
         }
         if (f & 2) {
           ctx.beginPath()
           quadPath(ctx, polys, o + 16, 0)
-          ctx.fillStyle = rgbString(r * 0.68, g * 0.68, bl * 0.68)
+          ctx.fillStyle = dynamicColor ? rgbString(r * 0.68, g * 0.68, bl * 0.68) : shadowStyles[level]
           ctx.fill()
         }
         ctx.beginPath()
         quadPath(ctx, polys, o, radius)
-        ctx.fillStyle = rgbString(r, g, bl)
+        ctx.fillStyle = dynamicColor ? rgbString(r, g, bl) : levelStyles[level]
         ctx.fill()
         if (outline > 0.004) {
           ctx.strokeStyle = "rgba(" + fg[0] + "," + fg[1] + "," + fg[2] + "," + outline.toFixed(3) + ")"

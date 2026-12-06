@@ -35,6 +35,7 @@ type LiquidState = {
   travel: boolean;
   dragOriginX: number;
   dragOriginClientX: number;
+  dragScale: number;
   form: Spring;
   motion: number;
   stretch: number;
@@ -128,6 +129,7 @@ function makeState(): LiquidState {
     travel: false,
     dragOriginX: 0,
     dragOriginClientX: 0,
+    dragScale: 1,
     form: { x: 0, v: 0 },
     motion: 0,
     stretch: 0,
@@ -296,10 +298,11 @@ export class LiquidGlassEngine {
     this.start();
   }
 
-  beginDrag(clientX: number) {
+  beginDrag(clientX: number, rect: DOMRect) {
     const state = this.state;
     state.dragOriginX = state.a.x;
     state.dragOriginClientX = clientX;
+    state.dragScale = rect.width / this.nav.offsetWidth || 1;
     state.dragging = true;
     state.held = true;
     state.moving = true;
@@ -308,9 +311,9 @@ export class LiquidGlassEngine {
     this.start();
   }
 
-  dragTo(clientX: number, rect: DOMRect, velocityX: number) {
+  dragTo(clientX: number, velocityX: number) {
     const state = this.state;
-    const scale = rect.width / this.nav.offsetWidth || 1;
+    const scale = state.dragScale;
     const x = this.clampTargetX(state.dragOriginX + (clientX - state.dragOriginClientX) / scale);
     state.a.x = x;
     state.b.x = x;

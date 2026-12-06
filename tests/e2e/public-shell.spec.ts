@@ -116,15 +116,16 @@ test("runs the reference border beam around the primary role", async ({ page }) 
   const ring = beam.locator(".border-beam-ring");
   const styles = await ring.evaluate((node) => {
     const style = getComputedStyle(node);
+    const beamStyle = getComputedStyle(node, "::before");
     return {
-      animationName: style.animationName,
-      duration: style.animationDuration,
-      timing: style.animationTimingFunction,
-      background: style.backgroundImage,
+      animationName: beamStyle.animationName,
+      duration: beamStyle.animationDuration,
+      timing: beamStyle.animationTimingFunction,
+      background: beamStyle.backgroundImage,
       maskComposite: style.maskComposite,
     };
   });
-  expect(styles.animationName).toBe("border-beam");
+  expect(styles.animationName).toBe("border-beam-rotate");
   expect(styles.duration).toBe("5s");
   expect(styles.timing).toBe("linear");
   expect(styles.background).toContain("conic-gradient");

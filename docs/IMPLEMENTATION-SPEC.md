@@ -440,6 +440,11 @@ Deploy to Vercel preview first. Run production checks, then cut over `builtbyanm
 - No layout shift from fonts, images or animation
 - Keyboard navigation, focus visibility, semantic headings and contrast
 - Motion verified at 60fps on real mobile hardware
+- Pointer-driven motion writes cached transforms directly; it does not animate inherited CSS variables or read layout every frame.
+- Generated folder art, the GitHub canvas and the halftone footer initialise only when near the viewport, and their loops stop when idle, hidden or off-screen.
+- Continuous border motion uses a compositor-friendly rotation rather than repainting a registered custom property every frame.
+- Remote media passes through the Next.js image optimiser with an explicit Vercel Blob host allow-list; local previews receive local-IP permission only when the configured site URL is local.
+- Motion performance is measured on the production build under CPU throttling, including folder hover/open, project morphs, dock drag, page scroll and footer pointer interaction.
 
 ### Release Gates
 
