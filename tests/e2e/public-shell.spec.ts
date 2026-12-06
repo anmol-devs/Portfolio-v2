@@ -241,8 +241,10 @@ test("opens a project case study from the complete projects page", async ({ page
   await page.goto("/projects/crodonian");
 
   await expect(page).toHaveURL(/\/projects\/crodonian$/);
+  await expect(page.getByText("PORTFOLIO / 2026")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: /Crodonian\. Products built for scale/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "crodonian.com" })).toHaveAttribute("href", "https://crodonian.com");
+  await expect(page.locator('[vt-name="project-crodonian"]')).not.toContainText("Products built for scale");
   await expect(page.locator("[data-detail-paragraphs] p")).toHaveCount(3);
   await expect(page.locator("[data-detail-tools]")).toHaveText("React · Node.js · MongoDB");
   await expect(page.locator("figure figcaption")).toHaveCount(2);

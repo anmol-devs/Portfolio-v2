@@ -80,7 +80,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const domain = projectDomain(project.liveUrl);
 
   return (
-    <article data-project-detail className="font-geist pb-20 pt-8 sm:pb-28 sm:pt-12">
+    <article data-project-detail className="font-geist pb-20 pt-6 sm:pb-28 sm:pt-8">
       <PublicContainer className="max-w-[50rem]">
         <Link
           href="/projects"
@@ -110,15 +110,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
 
           <ViewTransition name={`project-${project.id}`} share="project-morph" default="none">
-            <div className="@container overflow-hidden rounded-[1.1rem] border border-white/15 bg-surface shadow-[0_20px_50px_-40px_rgba(0,0,0,0.95)]">
-              <div className="relative aspect-[8/5] overflow-hidden bg-canvas">
-                <ProjectCover project={project} sizes="(max-width: 1024px) 100vw, 352px" priority />
-                <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
-              </div>
-              <div className="flex min-h-[4.9rem] flex-col justify-center gap-1.5 border-t border-white/10 px-5 py-3.5">
-                <p className="truncate text-[1.08rem] font-medium leading-none tracking-[-0.025em] text-ink">{project.title}</p>
-                <p className="truncate text-[0.72rem] leading-none text-ink-muted">{project.caseStudy.tagline}</p>
-              </div>
+            <div className="relative aspect-[8/5] overflow-hidden rounded-[1.1rem] border border-white/15 bg-canvas shadow-[0_20px_50px_-40px_rgba(0,0,0,0.95)]">
+              <ProjectCover project={project} sizes="(max-width: 1024px) 100vw, 352px" priority />
+              <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
             </div>
           </ViewTransition>
         </header>
@@ -145,7 +139,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           ))}
         </section>
 
-        <div data-detail-paragraphs className="mt-14 max-w-[34rem] space-y-6">
+        <div data-detail-paragraphs className="mt-14 max-w-[48rem] space-y-6">
           {project.caseStudy.paragraphs.map((paragraph) => {
             const { lead, rest } = splitLead(paragraph);
             return (

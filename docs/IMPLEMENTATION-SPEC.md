@@ -228,7 +228,7 @@ No Skill, Achievement, Sponsor, Testimonial or Blog collections exist.
 - Rewrite migrated copy to be concise and active.
 - Hero subtitle: one or two sentences.
 - Project summary: one or two sentences plus three or four feature labels.
-- Project case study: a 3-4 word tagline, three or four short factual paragraphs and two 5-6 word image captions derived from the shipped project. Do not invent metrics or outcomes.
+- Project case study: a 3-4 word tagline, three or four short factual paragraphs and two 5-6 word image captions derived from the shipped project. The detail route suppresses the global header, uses an image-only shared-element hero card, and lets paragraphs span the full 50rem content column. Do not invent metrics or outcomes.
 - Experience: two or three responsibility bullets.
 - About route: three to five paragraphs plus short education/focus/principles entries.
 - Avoid generic AI phrasing, inflated claims and duplicated information.
