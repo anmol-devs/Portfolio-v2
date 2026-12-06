@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import * as React from "react"
 import { ViewTransition } from "react"
 
@@ -752,9 +753,9 @@ export default function GlassFolder({
               return (
                 <div key={id} role="listitem" className="gf-sheet-slot">
                   {file.href ? (
-                    <a {...common} href={file.href} onClick={() => onFileSelect?.(file, start + v)}>
+                    <Link {...common} href={file.href} prefetch onClick={() => onFileSelect?.(file, start + v)}>
                       {sheetContent}
-                    </a>
+                    </Link>
                   ) : (
                     <button {...common} type="button" onClick={() => onFileSelect?.(file, start + v)}>
                       {sheetContent}

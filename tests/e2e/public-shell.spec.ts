@@ -223,6 +223,14 @@ test("navigates to the complete projects page", async ({ page }) => {
 });
 
 test("opens a project case study from the homepage folder", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = document.startViewTransition?.bind(document);
+    if (!original) return;
+    document.startViewTransition = (callback) => {
+      localStorage.setItem("project-view-transition", "started");
+      return original(callback);
+    };
+  });
   await page.goto("/");
   const projects = page.locator("#projects");
   await projects.scrollIntoViewIfNeeded();
@@ -231,6 +239,7 @@ test("opens a project case study from the homepage folder", async ({ page }) => 
   await projects.locator('.gf-sheet[href="/projects/intervor"]').click();
 
   await expect(page).toHaveURL(/\/projects\/intervor$/);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("project-view-transition"))).toBe("started");
   await expect(page.locator("[data-project-detail] h1")).toContainText("Intervor AI. Voice, code, feedback");
   await expect(page.locator("figure")).toHaveCount(2);
 });
