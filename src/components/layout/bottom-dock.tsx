@@ -338,7 +338,11 @@ export function BottomDock() {
   return (
     <div
       className="fixed inset-x-0 z-50 flex justify-center px-2"
-      style={{ bottom: "max(0.9rem, env(safe-area-inset-bottom))" }}
+      style={{
+        bottom: "max(0.9rem, env(safe-area-inset-bottom))",
+        left: "env(safe-area-inset-left, 0px)",
+        right: "env(safe-area-inset-right, 0px)",
+      }}
     >
       <nav
         ref={navRef}

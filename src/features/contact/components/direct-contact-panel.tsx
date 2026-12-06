@@ -11,9 +11,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 type FormState = "idle" | "pending" | "success" | "error";
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:h-14";
+  "mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:h-14 lg:text-sm";
 
 export function DirectContactPanel({ profile }: { profile: ProfileView }) {
+  const [emailLocal, emailDomain] = profile.email.split("@");
   const formRef = useRef<HTMLFormElement>(null);
   const submissionIdRef = useRef("");
   const [state, setState] = useState<FormState>("idle");
@@ -60,7 +61,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
   };
 
   return (
-    <div className="grid gap-8 px-5 py-7 sm:px-7 sm:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10 lg:px-9 lg:py-9">
+    <div className="grid gap-8 px-4 py-6 min-[360px]:px-5 min-[360px]:py-7 sm:px-7 sm:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10 lg:px-9 lg:py-9">
       <div className="flex flex-col">
           <h2 className="font-geist text-[clamp(2.1rem,3.4vw,3.3rem)] font-medium leading-none tracking-[-0.045em] text-ink">
             Get in touch
@@ -74,7 +75,8 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
                   href={`mailto:${profile.email}`}
                   className="block break-words text-[15px] font-medium leading-6 text-ink decoration-white/20 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus/30"
                 >
-                  {profile.email}
+                  {emailLocal}
+                  <wbr />@{emailDomain}
                 </a>
                 <span className="mt-1 block text-[12px] leading-5 text-ink-muted">{profile.responseTimeNote}</span>
               </dd>
@@ -149,7 +151,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
               maxLength={5000}
               rows={6}
               placeholder="Write something…"
-              className="mt-2 min-h-44 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm leading-6 text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20"
+              className="mt-2 min-h-44 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base leading-6 text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 lg:text-sm"
             />
           </div>
           <div className="sm:col-span-2">

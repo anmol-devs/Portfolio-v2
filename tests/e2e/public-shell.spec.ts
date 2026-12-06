@@ -540,7 +540,7 @@ test("has no serious or critical automated accessibility violations", async ({ p
 });
 
 test("keeps the shell inside the viewport across core breakpoints", async ({ page }) => {
-  const widths = [1440, 1024, 820, 768, 390, 320];
+  const widths = [1440, 1024, 820, 769, 768, 767, 640, 639, 521, 520, 390, 320];
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -674,5 +674,26 @@ test("keeps the halftone footer proportional to the homepage column", async ({ p
     expect(metrics.width).toBeGreaterThan(350);
     expect(metrics.height).toBeCloseTo(208, 0);
     expect(metrics.maxWidth).toBe("none");
+  }
+});
+
+test("keeps the painted wordmark clear of the fixed dock", async ({ page }, testInfo) => {
+  const widths = testInfo.project.name === "desktop" ? [1440, 768] : [390, 320];
+
+  for (const width of widths) {
+    const height = width <= 430 ? 844 : 900;
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await page.waitForTimeout(300);
+    }
+
+    const wordmarkBox = await page.locator("[data-halftone-wordmark]").boundingBox();
+    const dockBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
+    expect(wordmarkBox, `wordmark at ${width}px`).not.toBeNull();
+    expect(dockBox, `dock at ${width}px`).not.toBeNull();
+    expect(wordmarkBox!.y + wordmarkBox!.height, `wordmark overlaps dock at ${width}px`).toBeLessThanOrEqual(dockBox!.y - 10);
   }
 });

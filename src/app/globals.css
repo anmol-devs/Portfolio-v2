@@ -57,11 +57,16 @@
     min-height: 100%;
     background: var(--canvas);
     scrollbar-gutter: stable;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     min-height: 100dvh;
     margin: 0;
+    padding-top: env(safe-area-inset-top, 0px);
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
@@ -72,6 +77,10 @@
 
   :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])) {
     cursor: pointer;
+  }
+
+  :where(a, button, [role="button"], input, textarea, select, summary) {
+    touch-action: manipulation;
   }
 
   ::selection {
@@ -568,6 +577,10 @@
     max-width: none;
   }
 
+  .site-footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .lets-work-reveal {
     animation: lets-work-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -806,4 +819,10 @@
 
 :where(input, textarea, select):focus-visible {
   outline-offset: -1px;
+}
+
+@media (pointer: coarse) {
+  :where(input:not([type="hidden"]), textarea, select) {
+    font-size: 16px;
+  }
 }

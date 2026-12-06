@@ -139,6 +139,7 @@ function ScheduleSkeleton() {
 }
 
 export function BookCallPanel({ profile, portrait }: { profile: ProfileView; portrait?: MediaImageView }) {
+  const [emailLocal, emailDomain] = profile.email.split("@");
   const today = useSyncExternalStore(subscribeToDay, getClientToday, getServerToday);
   const [viewMonthOverride, setViewMonthOverride] = useState<Date | null>(null);
   const [selectedDateOverride, setSelectedDateOverride] = useState<Date | null>(null);
@@ -199,7 +200,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
   };
 
   return (
-    <div className="grid gap-8 px-5 py-7 sm:px-7 sm:py-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-9 lg:py-9">
+    <div className="grid gap-8 px-4 py-6 min-[360px]:px-5 min-[360px]:py-7 sm:px-7 sm:py-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-9 lg:py-9">
       <div className="flex flex-col">
         <h2 className="font-geist text-[clamp(2.1rem,3vw,2.9rem)] font-semibold leading-none tracking-[-0.045em] text-ink">
           Book a call
@@ -251,10 +252,13 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
             <li>
               <a
                 href={`mailto:${profile.email}`}
-                className="inline-flex items-center gap-3 font-medium text-ink decoration-white/20 underline-offset-4 hover:underline"
+                className="inline-flex max-w-full items-start gap-3 font-medium text-ink decoration-white/20 underline-offset-4 hover:underline"
               >
-                <Mail aria-hidden="true" className="size-4 text-ink-muted" strokeWidth={1.7} />
-                {profile.email}
+                <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-muted" strokeWidth={1.7} />
+                <span className="min-w-0 break-words text-[13px] leading-5 min-[360px]:text-sm">
+                  {emailLocal}
+                  <wbr />@{emailDomain}
+                </span>
               </a>
             </li>
             <li>
@@ -307,7 +311,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     </div>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-7 gap-1 text-center">
+                  <div className="mt-4 grid grid-cols-7 gap-0.5 text-center min-[360px]:gap-1">
                     {WEEKDAYS.map((day) => (
                       <span key={day} className="font-geist text-[0.6rem] uppercase tracking-[0.08em] text-ink-muted">
                         {day}
@@ -315,7 +319,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     ))}
                   </div>
 
-                  <div className="mt-2 grid grid-cols-7 gap-1">
+                  <div className="mt-2 grid grid-cols-7 gap-0.5 min-[360px]:gap-1">
                     {cells.map((day, index) => {
                       if (!day) return <span key={`blank-${index}`} aria-hidden="true" />;
                       const available = isAvailable(day, today, windowEnd);
@@ -330,7 +334,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                           disabled={!available}
                           onClick={() => selectDay(day)}
                           className={cn(
-                            "relative grid size-8 place-items-center rounded-full text-xs font-medium transition-colors sm:size-9",
+                            "relative grid size-7 place-items-center rounded-full text-xs font-medium transition-colors min-[360px]:size-8 sm:size-9",
                             selected
                               ? "bg-ink text-canvas"
                               : available
@@ -426,7 +430,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="Your full name"
-                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20"
+                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-base text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 lg:text-sm"
                   />
                 </label>
                 <label className="block font-geist text-[13px] font-medium text-ink-muted">
@@ -438,7 +442,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
-                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20"
+                    className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-base text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 lg:text-sm"
                   />
                 </label>
                 <button

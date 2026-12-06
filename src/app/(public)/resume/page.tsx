@@ -73,7 +73,7 @@ export default async function ResumePage() {
             <iframe
               src="/resume/file#view=FitH"
               title={`${site.profile.name} resume PDF`}
-              className="block h-[68vh] min-h-[480px] w-full border-0 bg-white sm:h-[76vh] sm:min-h-[640px]"
+              className="block h-[68svh] min-h-[min(480px,70svh)] w-full border-0 bg-white sm:h-[76svh] sm:min-h-[min(640px,72svh)]"
             />
           </div>
         ) : (

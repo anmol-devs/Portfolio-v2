@@ -153,11 +153,11 @@ The home page has no separate About or Skills section. Technology names appear o
 ## Halftone Wordmark Footer
 
 - A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. On mobile the copyright sits left, rights copy sits right without a separator, and social icons center on the next row. It uses a single top rule, compact vertical padding and aligns closely to the wordmark's outer width.
-- A canvas wordmark follows the meta bar. Mobile keeps the full-bleed treatment; from the desktop breakpoint it is centered within a 62rem cap so the visible artwork aligns with the 50rem homepage column. The artwork occupies 80% of that canvas, and the container height eases from 13rem on mobile to 20vw with an 18rem desktop cap, preserving dock clearance without excess scale.
+- A canvas wordmark follows the meta bar. Mobile keeps the full-bleed treatment; from the desktop breakpoint it is centered within a 62rem cap so the visible artwork aligns with the 50rem homepage column. The artwork occupies 80% of that canvas, and the container height eases from 13rem on mobile to 20vw with an 18rem desktop cap.
 - The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
 - Dots rest in a warm off-white `#f2f0ea`; pointer displacement warms only the moving dots from warm white to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
 - Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.
-- No studio label, link columns, back-to-top button or other footer UI is included. A 96px internal bottom inset keeps the artwork clear of the fixed dock.
+- No studio label, link columns, back-to-top button or other footer UI is included. The footer reserves a safe-area-aware 5.5rem bottom clearance so the fixed dock never covers the artwork or meta row.
 
 ## GitHub Activity
 

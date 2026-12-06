@@ -300,7 +300,7 @@ test("reorders the two contact tabs with a pointer drag", async ({ page }, testI
 });
 
 test("keeps the contact page responsive and accessible", async ({ page }) => {
-  for (const width of [1440, 390, 320]) {
+  for (const width of [1440, 768, 521, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/contact");
 
@@ -315,6 +315,21 @@ test("keeps the contact page responsive and accessible", async ({ page }) => {
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+
+    const tabMetrics = await tablist.getByRole("tab").evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const label = tab.querySelector("span:last-child");
+        return label ? { clientWidth: label.clientWidth, scrollWidth: label.scrollWidth } : { clientWidth: 0, scrollWidth: 0 };
+      }),
+    );
+    expect(tabMetrics.every((tab) => tab.scrollWidth <= tab.clientWidth + 1), `clipped tab label at ${width}px`).toBe(true);
+
+    const calendarMetrics = await page.locator("[data-calendar-day]").first().evaluate((day) => {
+      const calendar = day.parentElement;
+      return calendar ? { clientWidth: calendar.clientWidth, scrollWidth: calendar.scrollWidth } : null;
+    });
+    expect(calendarMetrics).not.toBeNull();
+    expect(calendarMetrics!.scrollWidth, `clipped calendar at ${width}px`).toBeLessThanOrEqual(calendarMetrics!.clientWidth + 3);
   }
 
   await page.waitForTimeout(900);
@@ -323,4 +338,16 @@ test("keeps the contact page responsive and accessible", async ({ page }) => {
     (violation) => violation.impact === "serious" || violation.impact === "critical",
   );
   expect(blockingViolations).toEqual([]);
+});
+
+test("prevents mobile browsers from zooming into contact fields", async ({ page }) => {
+  await page.goto("/contact");
+  const coarsePointer = await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches);
+  test.skip(!coarsePointer, "Touch input is only present in the mobile project.");
+
+  await page.getByRole("tab", { name: "Direct contact" }).click();
+  const sizes = await page.locator("#direct-name, #direct-email, #direct-message").evaluateAll((fields) =>
+    fields.map((field) => Number.parseFloat(getComputedStyle(field).fontSize)),
+  );
+  expect(sizes.every((size) => size >= 16)).toBe(true);
 });

@@ -401,7 +401,7 @@ function Stat({
           </span>
           <span className="text-[14px]">{unit}</span>
         </div>
-        <div className="mt-0.5 truncate text-[12px]" style={{ color: MUTED }}>
+        <div className="mt-1 text-[12px] leading-4" style={{ color: MUTED }}>
           {sub}
         </div>
       </div>

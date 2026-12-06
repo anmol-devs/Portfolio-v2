@@ -657,7 +657,7 @@ export function MorphingTabs({
                     }}
                     onKeyDown={(event) => handleTabKeyDown(item.id, event)}
                     className={cn(
-                      "group relative z-10 flex h-full w-full min-w-0 items-center justify-center overflow-hidden rounded-t-[1.5rem] px-3 text-center outline-none transition-colors",
+                      "group relative z-10 flex h-full w-full min-w-0 items-center justify-center overflow-hidden rounded-t-[1.5rem] px-2 text-center outline-none transition-colors min-[360px]:px-3",
                       isDragging ? "cursor-grabbing" : "cursor-pointer",
                       isActive ? "text-ink" : "pb-2 text-ink-muted hover:text-ink",
                       classNames?.tab,
@@ -674,7 +674,7 @@ export function MorphingTabs({
                     />
                     <span
                       className={cn(
-                        "min-w-0 truncate whitespace-nowrap text-center text-sm font-medium leading-none tracking-[-0.02em] sm:text-base",
+                        "min-w-0 truncate whitespace-nowrap text-center text-[13px] font-medium leading-none tracking-[-0.02em] min-[360px]:text-sm sm:text-base",
                         classNames?.label,
                       )}
                     >
@@ -693,7 +693,7 @@ export function MorphingTabs({
         role="tabpanel"
         aria-labelledby={`${uid}-tab-${safeId(activeId ?? "empty")}`}
         className={cn(
-          "relative z-20 mx-4 flex min-h-64 flex-col overflow-hidden rounded-[1.75rem] bg-surface text-ink",
+          "relative z-20 mx-2 flex min-h-64 flex-col overflow-hidden rounded-[1.75rem] bg-surface text-ink min-[360px]:mx-4",
           classNames?.content,
         )}
       >

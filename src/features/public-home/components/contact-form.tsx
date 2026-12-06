@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 
-const fieldClass = "mt-2 min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-ink outline-none placeholder:text-ink-muted/60";
+const fieldClass = "mt-2 min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink outline-none placeholder:text-ink-muted/60 lg:text-sm";
 
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
@@ -67,7 +67,7 @@ export function ContactForm() {
         <label htmlFor="contact-email" className="block text-sm font-medium text-ink">Email<input id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} className={fieldClass} /></label>
       </div>
       <label htmlFor="contact-subject" className="mt-4 block text-sm font-medium text-ink">Subject <span className="font-normal text-ink-muted">(optional)</span><input id="contact-subject" name="subject" maxLength={160} className={fieldClass} /></label>
-      <label htmlFor="contact-message" className="mt-4 block text-sm font-medium text-ink">Message<textarea id="contact-message" name="message" required minLength={20} maxLength={5000} rows={5} className="mt-2 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink-muted/60" /></label>
+      <label htmlFor="contact-message" className="mt-4 block text-sm font-medium text-ink">Message<textarea id="contact-message" name="message" required minLength={20} maxLength={5000} rows={5} className="mt-2 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-base leading-6 text-ink outline-none placeholder:text-ink-muted/60 lg:text-sm" /></label>
       <div className="absolute -left-[10000px] top-auto size-px overflow-hidden" aria-hidden="true">
         <label htmlFor="contact-website">Website<input id="contact-website" name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>

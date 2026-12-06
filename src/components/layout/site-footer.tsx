@@ -14,7 +14,7 @@ export function SiteFooter({
   fontFamily: string;
 }) {
   return (
-    <footer aria-label="Site footer">
+    <footer aria-label="Site footer" className="site-footer">
       <div className="mx-auto w-[calc(100%_-_2rem)] max-w-[71rem] border-t border-line/70 py-4 sm:py-5 lg:max-w-[62rem]">
         <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto]">
           <p className="flex items-center justify-between gap-3 font-geist text-[0.67rem] uppercase leading-5 tracking-[0.14em] text-ink-muted sm:justify-start sm:gap-0">

@@ -445,6 +445,9 @@ Deploy to Vercel preview first. Run production checks, then cut over `builtbyanm
 - Continuous border motion uses a compositor-friendly rotation rather than repainting a registered custom property every frame.
 - Remote media passes through the Next.js image optimiser with an explicit Vercel Blob host allow-list; local previews receive local-IP permission only when the configured site URL is local.
 - Motion performance is measured on the production build under CPU throttling, including folder hover/open, project morphs, dock drag, page scroll and footer pointer interaction.
+- Public-route responsive checks cover 320px through 1920px plus the 520/521, 639/640 and 767/768 breakpoint edges.
+- Contact tabs and the seven-column calendar reflow below 360px; tab labels, long emails and calendar cells must never clip.
+- Form controls render at 16px on coarse-pointer devices to prevent mobile browser zoom, and the footer reserves fixed-dock clearance inside the safe-area insets.
 
 ### Release Gates
 
