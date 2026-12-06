@@ -5,11 +5,19 @@ import { isOptionalHttpUrl } from "@/server/db/validation";
 export type ProjectStatus = "draft" | "published" | "archived";
 export type ProjectLaunchStatus = "live" | "building";
 
+export type ProjectCaseStudy = {
+  tagline?: string;
+  paragraphs: string[];
+  imageCaptions?: string[];
+  galleryMediaIds?: Types.ObjectId[];
+};
+
 export interface IProject extends Document {
   slug: string;
   title: string;
   summary: string;
   category: string;
+  caseStudy?: ProjectCaseStudy;
   features: string[];
   technologies: string[];
   coverMediaId?: Types.ObjectId;
@@ -36,6 +44,12 @@ const projectSchema = new Schema<IProject>(
     title: { type: String, required: true, trim: true, maxlength: 120 },
     summary: { type: String, required: true, trim: true, maxlength: 600 },
     category: { type: String, required: true, trim: true, maxlength: 80, default: "Project" },
+    caseStudy: {
+      tagline: { type: String, trim: true, maxlength: 90 },
+      paragraphs: { type: [String], default: [] },
+      imageCaptions: { type: [String], default: [] },
+      galleryMediaIds: { type: [Schema.Types.ObjectId], ref: "MediaAsset", default: [] },
+    },
     features: { type: [String], default: [] },
     technologies: { type: [String], default: [] },
     coverMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },

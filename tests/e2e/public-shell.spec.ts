@@ -175,22 +175,42 @@ test("runs the tech stack as a non-wrapping marquee with hover pause", async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
-test("renders project media, tech icons, statuses and switches views", async ({ page }) => {
+test("renders the three-project glass folder and opens its files", async ({ page }, testInfo) => {
   await page.goto("/");
 
   const projects = page.locator("#projects");
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
-  await expect(projects.getByRole("img", { name: "Crodonian website homepage with a dark editorial hero." })).toBeVisible();
-  const crodonian = projects.locator("article").filter({ hasText: "Crodonian" });
-  await expect(crodonian.getByText("Company website")).toBeVisible();
-  await expect(crodonian.locator('[aria-label="React"]')).toBeVisible();
-  await expect(crodonian.getByText("Live", { exact: true })).toBeVisible();
+  const folder = projects.getByRole("button", { name: /Selected work, 3 projects/ });
+  await expect(folder).toBeVisible();
+  await expect(projects.locator(".gf-sheet")).toHaveCount(3);
+  await expect(projects.getByRole("button", { name: "List view" })).toHaveCount(0);
+  await expect(projects.getByRole("button", { name: "Grid view" })).toHaveCount(0);
 
-  expect(await projects.locator("[data-project-view='grid']").count()).toBe(3);
-  await projects.getByRole("button", { name: "List view" }).click();
-  expect(await projects.locator("[data-project-view='list']").count()).toBe(3);
-  await projects.getByRole("button", { name: "Grid view" }).click();
-  expect(await projects.locator("[data-project-view='grid']").count()).toBe(3);
+  const frontSheet = projects.locator(".gf-sheet").last();
+  const beforeHover = await frontSheet.evaluate((element) => getComputedStyle(element).transform);
+  if (testInfo.project.name === "desktop") {
+    await folder.hover();
+    await expect.poll(
+      () => frontSheet.evaluate((element) => getComputedStyle(element).transform),
+      { timeout: 2000 },
+    ).not.toBe(beforeHover);
+  }
+
+  await folder.click();
+  await page.waitForTimeout(850);
+  await expect(projects.getByRole("button", { name: /Close Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(projects.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
+  if (testInfo.project.name === "desktop") {
+    const topSheet = projects.locator(".gf-sheet").last();
+    const openTransform = await topSheet.evaluate((element) => getComputedStyle(element).transform);
+    await topSheet.hover();
+    await page.waitForTimeout(300);
+    const hoverTransform = await topSheet.evaluate((element) => getComputedStyle(element).transform);
+    expect(hoverTransform).not.toBe(openTransform);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(projects.getByRole("button", { name: /Open Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "false");
 });
 
 test("navigates to the complete projects page", async ({ page }) => {
@@ -200,6 +220,66 @@ test("navigates to the complete projects page", async ({ page }) => {
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
   expect(await page.locator("[data-project-view='grid']:visible").count()).toBe(3);
+});
+
+test("opens a project case study from the homepage folder", async ({ page }) => {
+  await page.goto("/");
+  const projects = page.locator("#projects");
+  await projects.scrollIntoViewIfNeeded();
+  await projects.getByRole("button", { name: /Selected work/ }).click();
+  await page.waitForTimeout(850);
+  await projects.locator('.gf-sheet[href="/projects/intervor"]').click();
+
+  await expect(page).toHaveURL(/\/projects\/intervor$/);
+  await expect(page.locator("[data-project-detail] h1")).toContainText("Intervor AI. Voice, code, feedback");
+  await expect(page.locator("figure")).toHaveCount(2);
+});
+
+test("opens a project case study from the complete projects page", async ({ page }) => {
+  await page.goto("/projects");
+  await expect(page.locator('a[href="/projects/crodonian"]')).toHaveAttribute("href", "/projects/crodonian");
+  await page.goto("/projects/crodonian");
+
+  await expect(page).toHaveURL(/\/projects\/crodonian$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Crodonian\. Products built for scale/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "crodonian.com" })).toHaveAttribute("href", "https://crodonian.com");
+  await expect(page.locator("[data-detail-paragraphs] p")).toHaveCount(3);
+  await expect(page.locator("[data-detail-tools]")).toHaveText("React · Node.js · MongoDB");
+  await expect(page.locator("figure figcaption")).toHaveCount(2);
+  await expect(page.locator("figure figcaption").first()).toContainText("Studio positioning");
+  const gallerySources = await page.locator("figure img").evaluateAll((images) => images.map((image) => image.getAttribute("src")));
+  expect(new Set(gallerySources).size).toBe(2);
+  await expect(page.locator("[data-project-detail]").getByRole("link", { name: /GitHub/i })).toHaveCount(0);
+  await expect(page.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Next project" }).getByRole("link")).toHaveAttribute("href", "/projects/staywise");
+});
+
+test("navigates between adjacent project case studies", async ({ page }) => {
+  await page.goto("/projects/crodonian");
+  const moreProjects = page.getByRole("navigation", { name: "Next project" });
+  const next = moreProjects.getByRole("link");
+  await expect(next).toHaveAttribute("href", "/projects/staywise");
+  await next.click();
+
+  await expect(page).toHaveURL(/\/projects\/staywise$/);
+  await expect(page.getByRole("heading", { level: 1, name: /StayWise\.ai\. Hotel booking with AI/ })).toBeVisible();
+  await expect(page.locator("[data-detail-tools]:visible")).toHaveText("React · Node.js · MongoDB · Redis · Tailwind CSS");
+});
+
+test("keeps the mobile glass folder inside the viewport", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Mobile-only file row behavior.");
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const projects = page.locator("#projects");
+    await projects.scrollIntoViewIfNeeded();
+    await projects.getByRole("button", { name: /Selected work/ }).click();
+    await page.waitForTimeout(850);
+
+    await expect(projects.locator(".gf-sheet").first()).toBeVisible();
+    await expect(projects.getByRole("button", { name: /Close Selected work/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `horizontal overflow at ${width}px`).toBe(false);
+  }
 });
 
 test("expands experience details in the timeline", async ({ page }) => {
@@ -438,6 +518,13 @@ test("has no serious or critical automated accessibility violations", async ({ p
   );
 
   expect(blockingViolations).toEqual([]);
+
+  const projects = page.locator("#projects");
+  await projects.scrollIntoViewIfNeeded();
+  await projects.getByRole("button", { name: /Selected work/ }).click();
+  await page.waitForTimeout(900);
+  const openResults = await new AxeBuilder({ page }).analyze();
+  expect(openResults.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 });
 
 test("keeps the shell inside the viewport across core breakpoints", async ({ page }) => {

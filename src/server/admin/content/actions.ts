@@ -73,6 +73,21 @@ async function validateProjectCover(coverMediaId: string, status: "draft" | "pub
     : { ok: false as const, message: "The selected cover image is unavailable." };
 }
 
+async function validateCaseStudyGallery(mediaIds: string[], status: "draft" | "published" | "archived") {
+  const uniqueIds = [...new Set(mediaIds)];
+  if (uniqueIds.length === 0) {
+    return status === "published"
+      ? { ok: false as const, message: "Choose two case-study images before publishing." }
+      : { ok: true as const, value: [] };
+  }
+  if (uniqueIds.length !== 2 || uniqueIds.some((id) => !isValidObjectId(id))) {
+    return { ok: false as const, message: "Choose two valid case-study images." };
+  }
+  const media = await MediaAsset.find({ _id: { $in: uniqueIds }, kind: "image", status: "active" }).select({ _id: 1 }).lean();
+  if (media.length !== 2) return { ok: false as const, message: "One or more case-study images are unavailable." };
+  return { ok: true as const, value: media.map((asset) => asset._id) };
+}
+
 export async function updateSettingsAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
@@ -171,12 +186,22 @@ export async function createProjectAction(_previous: ContentActionState, formDat
   await connectDB();
   const cover = await validateProjectCover(parsed.data.coverMediaId, parsed.data.status);
   if (!cover.ok) return errorState(cover.message, cover.message);
+  const gallery = await validateCaseStudyGallery(parsed.data.caseStudyGalleryMediaIds, parsed.data.status);
+  if (!gallery.ok) return errorState(gallery.message, gallery.message);
   const last = await Project.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+  const { caseStudyTagline, caseStudyParagraphs, caseStudyImageCaptions, caseStudyGalleryMediaIds, ...projectFields } = parsed.data;
+  void caseStudyGalleryMediaIds;
 
   let project;
   try {
     project = await Project.create({
-      ...parsed.data,
+      ...projectFields,
+      caseStudy: {
+        tagline: caseStudyTagline || undefined,
+        paragraphs: caseStudyParagraphs,
+        imageCaptions: caseStudyImageCaptions,
+        galleryMediaIds: gallery.value,
+      },
       coverMediaId: cover.value,
       order: (last?.order ?? -1) + 1,
       publishedAt: parsed.data.status === "published" ? new Date() : undefined,
@@ -210,11 +235,19 @@ export async function updateProjectAction(_previous: ContentActionState, formDat
   if (!project) return errorState("Project not found.");
   const cover = await validateProjectCover(parsed.data.coverMediaId, parsed.data.status);
   if (!cover.ok) return errorState(cover.message, cover.message);
+  const gallery = await validateCaseStudyGallery(parsed.data.caseStudyGalleryMediaIds, parsed.data.status);
+  if (!gallery.ok) return errorState(gallery.message, gallery.message);
 
   project.slug = parsed.data.slug;
   project.title = parsed.data.title;
   project.summary = parsed.data.summary;
   project.category = parsed.data.category;
+  project.caseStudy = {
+    tagline: parsed.data.caseStudyTagline || undefined,
+    paragraphs: parsed.data.caseStudyParagraphs,
+    imageCaptions: parsed.data.caseStudyImageCaptions,
+    galleryMediaIds: gallery.value,
+  };
   project.features = parsed.data.features;
   project.technologies = parsed.data.technologies;
   project.liveUrl = parsed.data.liveUrl;

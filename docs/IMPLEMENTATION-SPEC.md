@@ -1,7 +1,7 @@
 # Portfolio v2 Implementation Specification
 
-Status: Approved for implementation - Phases 1-3 complete with TOTP enrolled; all primary admin CRUD, media library and contact inbox implemented; local Blob and Resend integrations verified; media-reference selectors, analytics/backup and production deployment pending
-Date: 2026-11-28
+Status: Approved for implementation - Phases 1-3 complete with TOTP enrolled; primary admin CRUD, media library, contact inbox, homepage folder showcase and project case-study routes implemented; local Blob and Resend integrations verified; analytics/backup and production deployment pending
+Date: 2026-12-06
 
 Authoritative supporting documents:
 
@@ -36,7 +36,6 @@ MongoDB is the source of truth for all editable content. The public site and adm
 - Achievements/certifications section or collection
 - Sponsors, testimonials, blog, books or component showcase
 - Blog/CMS extensibility beyond the initial collections
-- Project detail pages
 - Cloudinary or Cloudinary asset migration
 - Paid subscriptions, separate paid database clusters or paid backup products
 - Reduced-motion mode
@@ -48,6 +47,8 @@ MongoDB is the source of truth for all editable content. The public site and adm
 ### Public
 
 - `/` - Hero, Tech Stack, Selected Projects, Experience, GitHub Activity, Halftone Wordmark Footer
+- `/projects` - Complete published-project browser with Grid and List views
+- `/projects/[slug]` - Project case study with shared-element cover transition, narrative, technologies and adjacent-project navigation
 - `/about` - Extended biography, education, current focus and working principles
 - `/contact` - Dark two-tab contact surface with a 40-day book-a-call calendar and direct message form
 - `/privacy` - Analytics, cookies and contact-message processing notice
@@ -143,6 +144,7 @@ Required singleton key: `key: "about"`.
 - summary
 - feature list
 - technology names: string array
+- optional case-study tagline, three or four paragraphs, two captions and two gallery media references
 - live URL and optional GitHub URL
 - status: Draft | Published | Archived
 - featured flag
@@ -226,6 +228,7 @@ No Skill, Achievement, Sponsor, Testimonial or Blog collections exist.
 - Rewrite migrated copy to be concise and active.
 - Hero subtitle: one or two sentences.
 - Project summary: one or two sentences plus three or four feature labels.
+- Project case study: a 3-4 word tagline, three or four short factual paragraphs and two 5-6 word image captions derived from the shipped project. Do not invent metrics or outcomes.
 - Experience: two or three responsibility bullets.
 - About route: three to five paragraphs plus short education/focus/principles entries.
 - Avoid generic AI phrasing, inflated claims and duplicated information.
@@ -239,6 +242,8 @@ No Skill, Achievement, Sponsor, Testimonial or Blog collections exist.
 - One-time fade-and-rise section reveals of 12-18px
 - Project image scale up to 1.03 over about 500 ms on hover
 - Project link reveal with small fade/translate
+- Homepage folder: supplied GlassFolder geometry and dark ember art, pointer lean, sheet hover lift, folder opening and escape/outside close
+- Project case studies: 650ms shared cover morph through React ViewTransition with a subtle blur bridge
 - Dock and button transitions around 150-250 ms
 - Native scrolling, no scroll hijacking or large parallax
 - Pause off-screen work and validate 60fps on mobile hardware
@@ -250,7 +255,7 @@ The admin uses the same tokens and typography but a quieter, utility-first layou
 - Dashboard: counts, recent drafts, unread messages, security notices
 - Settings: identity, hero, contact, SEO and shared section copy
 - About: structured biography, education, focus and principles
-- Projects: CRUD, draft/published/archived, featured flag, manual reorder, preview
+- Projects: CRUD, draft/published/archived, featured flag, case-study tagline, paragraphs, image captions, two gallery image references, manual reorder, preview
 - Experience: CRUD, visibility and manual reorder
 - Social links: CRUD and manual reorder
 - Media: upload, search, alt text, references, trash and restore

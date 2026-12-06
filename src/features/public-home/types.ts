@@ -10,6 +10,12 @@ export type ProjectView = {
   title: string;
   description: string;
   category: string;
+  caseStudy: {
+    tagline: string;
+    paragraphs: readonly string[];
+    imageCaptions: readonly string[];
+    images: readonly MediaImageView[];
+  };
   features: readonly string[];
   technologies: readonly string[];
   liveUrl?: string;

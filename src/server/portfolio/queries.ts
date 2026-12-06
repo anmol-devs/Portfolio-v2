@@ -186,32 +186,52 @@ async function loadProjectsView(filter: Record<string, unknown>, limit?: number)
   const coverIds = projects
     .map((project) => project.coverMediaId)
     .filter((id): id is Types.ObjectId => Boolean(id));
-  const covers = coverIds.length
-    ? await MediaAsset.find({ _id: { $in: coverIds }, status: "active" })
+  const galleryIds = projects.flatMap((project) => project.caseStudy?.galleryMediaIds ?? []);
+  const mediaIds = [...coverIds, ...galleryIds];
+  const media = mediaIds.length
+    ? await MediaAsset.find({ _id: { $in: mediaIds }, status: "active" })
         .select({ url: 1, width: 1, height: 1, altText: 1 })
         .lean()
     : [];
-  const coversById = new Map(covers.map((asset) => [asset._id.toString(), asset]));
+  const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset]));
 
-  return projects.map((project) => ({
-    id: project.slug,
-    title: project.title,
-    description: project.summary,
-    category: project.category || "Project",
-    features: project.features,
-    technologies: project.technologies,
-    liveUrl: project.liveUrl || undefined,
-    githubUrl: project.githubUrl || undefined,
-    status: project.launchStatus === "building" ? "Building" : "Live",
-    cover: resolveMediaImage(coversById, project.coverMediaId),
-  }));
+  return projects.map((project) => {
+    const cover = resolveMediaImage(mediaById, project.coverMediaId);
+    const images = (project.caseStudy?.galleryMediaIds ?? [])
+      .map((id) => resolveMediaImage(mediaById, id))
+      .filter((image): image is HeroImageView => Boolean(image))
+      .slice(0, 2);
+
+    return {
+      id: project.slug,
+      title: project.title,
+      description: project.summary,
+      category: project.category || "Project",
+      caseStudy: {
+        tagline: project.caseStudy?.tagline?.trim() || project.category || "Project",
+        paragraphs: project.caseStudy?.paragraphs?.map((paragraph) => paragraph.trim()).filter(Boolean).length
+          ? project.caseStudy.paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean)
+          : [project.summary],
+        imageCaptions: project.caseStudy?.imageCaptions?.map((caption) => caption.trim()).filter(Boolean).slice(0, 2).length
+          ? project.caseStudy.imageCaptions.map((caption) => caption.trim()).filter(Boolean).slice(0, 2)
+          : project.features.slice(0, 2),
+        images: images.length ? images : cover ? [cover, cover] : [],
+      },
+      features: project.features,
+      technologies: project.technologies,
+      liveUrl: project.liveUrl || undefined,
+      githubUrl: project.githubUrl || undefined,
+      status: project.launchStatus === "building" ? "Building" : "Live",
+      cover,
+    };
+  });
 }
 
 export async function getFeaturedProjectsView(): Promise<ProjectView[]> {
   "use cache";
   cacheLife("max");
   cacheTag(PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.media);
-  return loadProjectsView({ status: "published", isFeatured: true }, 4);
+  return loadProjectsView({ status: "published", isFeatured: true }, 3);
 }
 
 export async function getAllProjectsView(): Promise<ProjectView[]> {
@@ -219,6 +239,18 @@ export async function getAllProjectsView(): Promise<ProjectView[]> {
   cacheLife("max");
   cacheTag(PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.media);
   return loadProjectsView({ status: "published" });
+}
+
+export async function getProjectDetailView(slug: string) {
+  const projects = await getAllProjectsView();
+  const index = projects.findIndex((project) => project.id === slug);
+  if (index < 0) return null;
+
+  return {
+    project: projects[index],
+    previousProject: projects.length > 1 ? projects[(index - 1 + projects.length) % projects.length] : null,
+    nextProject: projects.length > 1 ? projects[(index + 1) % projects.length] : null,
+  };
 }
 
 export async function getExperiencesView(): Promise<ExperienceView[]> {

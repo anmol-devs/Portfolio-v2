@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, FolderKanban, LayoutGrid, List } from "lucide-react";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { resolveTechnologyIcon } from "@/config/technology-icons";
 import { TechnologyIcon } from "@/features/public-home/components/technology-icon";
 import type { ProjectView } from "@/features/public-home/types";
@@ -77,83 +77,63 @@ function ProjectCoverImage({ project, sizes, priority = false }: { project: Proj
   );
 }
 
-function ProjectLinks({ project, compact = false }: { project: ProjectView; compact?: boolean }) {
-  const primaryUrl = project.liveUrl ?? project.githubUrl;
-  if (!primaryUrl) return null;
-
-  return (
-    <Link
-      href={primaryUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Visit ${project.title}`}
-      className={cn(
-        "text-ink-muted transition-all duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-ink",
-        compact ? "mt-0.5" : "mt-7",
-      )}
-    >
-      <ArrowUpRight aria-hidden="true" className="size-5" strokeWidth={1.8} />
-    </Link>
-  );
-}
-
 function GridProjectCard({ project, priority = false }: { project: ProjectView; priority?: boolean }) {
   return (
-    <article className="group min-w-0" data-project-view="grid">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-surface">
-        <ProjectCoverImage project={project} sizes="(max-width: 768px) 100vw, 400px" priority={priority} />
-        {project.liveUrl ? (
-          <Link
-            href={project.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open ${project.title} live`}
-            className="absolute bottom-3 right-3 grid size-10 translate-y-1.5 place-items-center rounded-full border border-white/25 bg-white text-black opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
-          >
-            <ArrowUpRight aria-hidden="true" className="size-5" />
-          </Link>
-        ) : null}
-      </div>
-
-      <div className="mt-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="font-display text-[1.75rem] italic leading-none tracking-[-0.025em] sm:text-[2rem]">{project.title}</h3>
-            <p className="mt-2 text-xs font-medium tracking-wide text-ink-muted">{project.category}</p>
+    <Link href={`/projects/${project.id}`} className="group block min-w-0 rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
+      <article data-project-view="grid">
+        <ViewTransition name={`project-${project.id}`} share="project-morph" default="none">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-surface transition-[transform,border-color] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-white/20">
+            <ProjectCoverImage project={project} sizes="(max-width: 768px) 100vw, 400px" priority={priority} />
+            <span aria-hidden="true" className="absolute bottom-3 right-3 grid size-10 translate-y-1 place-items-center rounded-full border border-white/20 bg-canvas/80 text-ink opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+              <ArrowUpRight className="size-5" />
+            </span>
           </div>
-          <ProjectLinks project={project} />
+        </ViewTransition>
+
+        <div className="mt-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="font-display text-[1.75rem] italic leading-none tracking-[-0.025em] transition-colors group-hover:text-white sm:text-[2rem]">{project.title}</h3>
+              <p className="mt-2 text-xs font-medium tracking-wide text-ink-muted">{project.category}</p>
+            </div>
+            <ArrowUpRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-muted transition-[transform,color] duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-ink" strokeWidth={1.8} />
+          </div>
+          <p className="mt-3 line-clamp-2 max-w-[44ch] text-sm leading-6 text-ink-muted">{project.description}</p>
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <TechnologyBubbles technologies={project.technologies} />
+            <ProjectStatus status={project.status} />
+          </div>
         </div>
-        <p className="mt-3 line-clamp-2 max-w-[44ch] text-sm leading-6 text-ink-muted">{project.description}</p>
-        <div className="mt-5 flex items-center justify-between gap-4">
-          <TechnologyBubbles technologies={project.technologies} />
-          <ProjectStatus status={project.status} />
-        </div>
-      </div>
-    </article>
+      </article>
+    </Link>
   );
 }
 
 function ListProjectCard({ project, priority = false }: { project: ProjectView; priority?: boolean }) {
   return (
-    <article className="group flex flex-col gap-4 rounded-xl p-3 transition-colors duration-200 hover:bg-surface/60 sm:flex-row sm:items-center" data-project-view="list">
-      <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-line bg-surface sm:w-40">
-        <ProjectCoverImage project={project} sizes="(max-width: 640px) 100vw, 160px" priority={priority} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="font-display text-2xl italic leading-none tracking-[-0.02em] sm:text-3xl">{project.title}</h3>
-            <p className="mt-1.5 text-xs font-medium tracking-wide text-ink-muted">{project.category}</p>
+    <Link href={`/projects/${project.id}`} className="group block rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <article className="flex flex-col gap-4 rounded-xl p-3 transition-colors duration-200 hover:bg-surface/60 sm:flex-row sm:items-center" data-project-view="list">
+        <ViewTransition name={`project-${project.id}`} share="project-morph" default="none">
+          <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-line bg-surface sm:w-40">
+            <ProjectCoverImage project={project} sizes="(max-width: 640px) 100vw, 160px" priority={priority} />
           </div>
-          <ProjectLinks project={project} compact />
+        </ViewTransition>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="font-display text-2xl italic leading-none tracking-[-0.02em] transition-colors group-hover:text-white sm:text-3xl">{project.title}</h3>
+              <p className="mt-1.5 text-xs font-medium tracking-wide text-ink-muted">{project.category}</p>
+            </div>
+            <ArrowUpRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-muted transition-[transform,color] duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-ink" strokeWidth={1.8} />
+          </div>
+          <p className="mt-2 line-clamp-2 max-w-[60ch] text-sm leading-6 text-ink-muted">{project.description}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <TechnologyBubbles technologies={project.technologies} />
+            <ProjectStatus status={project.status} />
+          </div>
         </div>
-        <p className="mt-2 line-clamp-2 max-w-[60ch] text-sm leading-6 text-ink-muted">{project.description}</p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <TechnologyBubbles technologies={project.technologies} />
-          <ProjectStatus status={project.status} />
-        </div>
-      </div>
-    </article>
+      </article>
+    </Link>
   );
 }
 

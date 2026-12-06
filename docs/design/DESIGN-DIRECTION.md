@@ -127,10 +127,13 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Projects
 
-- Home shows up to four featured published projects. `/projects` lists every published project.
-- Cards use active Blob cover images, serif italic titles, categories, two-line summaries, technology icon bubbles and Live/Building status pills.
-- Grid and List views are available on both pages. The preference resets to Grid on navigation.
-- Cover hover uses a 1.03 scale over 500ms; arrows move 4px up-right over 200ms; live-link overlays fade in over 200ms.
+- Home renders one `Selected work` smoked-glass folder containing up to three featured published projects. It uses the supplied GlassFolder source and dark `ember` generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom.
+- On fine pointers, the folder leans up to 4 degrees with the pointer and the file sheets lift from the pocket on hover. Clicking opens the front panel and fans the project sheets inside the folder; hovering an open sheet lifts it another 18px. Escape or an outside press closes the folder and restores trigger focus. The folder stays visible throughout.
+- Homepage project sheets show only project cover, project name and category. The homepage Grid/List switch is removed; `Show all projects` remains below the folder. Mobile uses the same scaled folder object rather than a separate carousel.
+- `/projects` keeps the complete published-project browser with Grid/List views, cover images, summaries, technology bubbles and Live/Building status pills. Every card on both pages opens its project case study.
+- Folder and file motion use transform and opacity only. The folder/Files state transitions over 720-900ms with the existing motion-enabled policy; no scroll hijacking or continuous loop is used.
+- Project pages use React ViewTransition with matching `project-${slug}` names on the folder sheet and detail product card. The shared morph runs for 650ms with a gentle blur bridge and falls back to normal navigation when unsupported.
+- Project detail typography is Geist only. The Xenon-style sequence is: Projects back link; title plus a 3-4 word tagline and live-project domain; a right-hand 8:5 product card with cover, project name and tagline in its bottom band; two full-breakout 4:3 interface images with 5-6 word captions; three or four paragraphs with the lead sentence in ink and supporting copy muted; a plain technology line; and one Next-project row at the bottom. No text is overlaid on the images, and GitHub links are not rendered in this iteration.
 
 ## Experience
 

@@ -83,6 +83,16 @@ export const projectContentSchema = z.object({
   title: z.string().trim().min(1, "Enter the project title.").max(120),
   summary: z.string().trim().min(30, "Use at least 30 characters.").max(600),
   category: z.string().trim().min(1, "Enter a project category.").max(80),
+  caseStudyTagline: z.string().trim().max(90, "Keep the tagline under 90 characters."),
+  caseStudyParagraphs: z.array(
+    z.string().trim().min(40, "Each case-study paragraph needs at least 40 characters.").max(900),
+  ).max(4),
+  caseStudyImageCaptions: z.array(
+    z.string().trim().min(12, "Each image caption needs at least 12 characters.").max(120),
+  ).max(2),
+  caseStudyGalleryMediaIds: z.array(
+    z.string().trim().regex(/^[a-f0-9]{24}$/i, "Choose a valid gallery image."),
+  ).max(2),
   features: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one feature.").max(8),
   technologies: z.array(z.string().trim().min(1).max(60)).min(1, "Add at least one technology.").max(20),
   liveUrl: optionalHttpUrlSchema,
@@ -94,6 +104,19 @@ export const projectContentSchema = z.object({
     .trim()
     .refine((value) => value === "" || /^[a-f0-9]{24}$/i.test(value), "Choose a valid cover image."),
   isFeatured: z.boolean(),
+}).superRefine((value, context) => {
+  if (value.status === "published" && value.caseStudyTagline.length < 8) {
+    context.addIssue({ code: "custom", path: ["caseStudyTagline"], message: "Add a short public tagline before publishing." });
+  }
+  if (value.status === "published" && (value.caseStudyParagraphs.length < 3 || value.caseStudyParagraphs.length > 4)) {
+    context.addIssue({ code: "custom", path: ["caseStudyParagraphs"], message: "Published projects need three or four case-study paragraphs." });
+  }
+  if (value.status === "published" && value.caseStudyImageCaptions.length !== 2) {
+    context.addIssue({ code: "custom", path: ["caseStudyImageCaptions"], message: "Published projects need two image captions." });
+  }
+  if (value.status === "published" && value.caseStudyGalleryMediaIds.length !== 2) {
+    context.addIssue({ code: "custom", path: ["caseStudyGalleryMediaIds"], message: "Published projects need two gallery images." });
+  }
 });
 
 export const techStackContentSchema = z.object({

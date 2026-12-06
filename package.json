@@ -17,6 +17,8 @@
     "db:hero:backfill:apply": "tsx scripts/backfill-hero-content.ts --apply",
     "db:showcase:backfill": "tsx scripts/backfill-showcase.ts",
     "db:showcase:backfill:apply": "tsx scripts/backfill-showcase.ts --apply",
+    "db:case-studies:backfill": "tsx scripts/backfill-project-case-studies.ts",
+    "db:case-studies:backfill:apply": "tsx scripts/backfill-project-case-studies.ts --apply",
     "db:migrate": "tsx scripts/migrate-content.ts",
     "db:migrate:apply": "tsx scripts/migrate-content.ts --apply",
     "admin:setup": "tsx --conditions=react-server scripts/setup-admin.ts",

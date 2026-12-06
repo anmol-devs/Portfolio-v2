@@ -1,6 +1,7 @@
 import type { AboutView, ExperienceView, ProfileView, ProjectView, SocialLinkView } from "@/features/public-home/types";
 import { DEFAULT_HERO_TAGLINE } from "@/config/hero";
 import { DEFAULT_TECH_STACK } from "@/config/portfolio-showcase";
+import { PROJECT_CASE_STUDIES } from "@/config/project-case-studies";
 
 export const previewProfile = {
   name: "Anmol Singh",
@@ -26,6 +27,7 @@ export const previewProjects: ProjectView[] = [
     title: "Crodonian",
     description: "A company site that turns brand direction, web development and automation into one clear digital presence.",
     category: "Company website",
+    caseStudy: { ...PROJECT_CASE_STUDIES.crodonian, images: [] },
     features: ["Brand-led experience", "Service and contact journeys"],
     technologies: ["React", "Node.js", "MongoDB"],
     liveUrl: "https://crodonian.com",
@@ -36,6 +38,7 @@ export const previewProjects: ProjectView[] = [
     title: "StayWise.ai",
     description: "AI-assisted hotel booking with Redis-backed performance, secure payments and a complete management dashboard.",
     category: "Full-stack app",
+    caseStudy: { ...PROJECT_CASE_STUDIES.staywise, images: [] },
     features: ["AI recommendations", "Razorpay payments", "Hotel dashboard"],
     technologies: ["React", "Node.js", "MongoDB", "Redis", "Tailwind CSS"],
     liveUrl: "https://staywiseai.vercel.app/",
@@ -47,6 +50,7 @@ export const previewProjects: ProjectView[] = [
     title: "Intervor AI",
     description: "A technical interview workspace with real-time voice, live coding and immediate AI feedback.",
     category: "AI platform",
+    caseStudy: { ...PROJECT_CASE_STUDIES.intervor, images: [] },
     features: ["Voice interviews", "Coding workspace", "AI feedback"],
     technologies: ["React", "TypeScript", "Node.js", "MongoDB", "Python"],
     liveUrl: "https://intervor.vercel.app/",

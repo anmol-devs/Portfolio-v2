@@ -15,6 +15,7 @@ import {
   DEFAULT_HIRE_LABEL,
 } from "../src/config/hero.js";
 import { PROJECT_SHOWCASE_DEFAULTS } from "../src/config/portfolio-showcase.js";
+import { PROJECT_CASE_STUDIES } from "../src/config/project-case-studies.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -90,6 +91,7 @@ async function main() {
     title: project.title,
     summary: project.description,
     category: PROJECT_SHOWCASE_DEFAULTS[project.id]?.category ?? "Project",
+    caseStudy: PROJECT_CASE_STUDIES[project.id],
     features: project.features,
     technologies: project.technologies,
     liveUrl: project.liveUrl,
@@ -164,7 +166,20 @@ async function main() {
     await AboutPage.findOneAndUpdate({ key: "about" }, { $set: aboutPage }, { upsert: true, runValidators: true });
 
     for (const project of projects) {
-      await Project.findOneAndUpdate({ slug: project.slug }, { $set: project }, { upsert: true, runValidators: true });
+      const existingProject = await Project.findOne({ slug: project.slug }).select({ "caseStudy.galleryMediaIds": 1 }).lean();
+      await Project.findOneAndUpdate(
+        { slug: project.slug },
+        {
+          $set: {
+            ...project,
+            caseStudy: {
+              ...project.caseStudy,
+              galleryMediaIds: existingProject?.caseStudy?.galleryMediaIds ?? [],
+            },
+          },
+        },
+        { upsert: true, runValidators: true },
+      );
     }
     for (const experience of experiences) {
       await Experience.findOneAndUpdate(

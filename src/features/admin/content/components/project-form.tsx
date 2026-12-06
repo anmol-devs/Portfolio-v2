@@ -83,6 +83,10 @@ export function ProjectForm({ project, coverOptions }: { project?: ProjectAdminD
   const [features, setFeatures] = useState(project?.features.length ? project.features : [""]);
   const [technologies, setTechnologies] = useState(project?.technologies.length ? project.technologies : [""]);
   const [coverMediaId, setCoverMediaId] = useState(project?.coverMediaId ?? "");
+  const [galleryMediaIds, setGalleryMediaIds] = useState<string[]>([
+    project?.caseStudyGalleryMediaIds[0] ?? "",
+    project?.caseStudyGalleryMediaIds[1] ?? "",
+  ]);
   useUnsavedChanges(dirty);
   const selectedCover = coverOptions.find((option) => option.id === coverMediaId);
 
@@ -122,6 +126,37 @@ export function ProjectForm({ project, coverOptions }: { project?: ProjectAdminD
         </AdminPanel>
       </div>
 
+      <AdminPanel title="Case study" description="The short tagline and three or four paragraphs shown on the project detail page.">
+        <div className="space-y-4">
+          <AdminTextField
+            id="caseStudyTagline"
+            name="caseStudyTagline"
+            label="Tagline"
+            defaultValue={project?.caseStudyTagline ?? ""}
+            maxLength={90}
+            hint="Four or five words work best. Example: Never leaves your Mac."
+          />
+          <AdminTextAreaField
+            id="caseStudyParagraphs"
+            name="caseStudyParagraphs"
+            label="Case-study paragraphs"
+            defaultValue={project?.caseStudyParagraphs.join("\n\n") ?? ""}
+            maxLength={3600}
+            rows={12}
+            hint="Separate paragraphs with one blank line. Published projects need three or four paragraphs."
+          />
+          <AdminTextAreaField
+            id="caseStudyImageCaptions"
+            name="caseStudyImageCaptions"
+            label="Image captions"
+            defaultValue={project?.caseStudyImageCaptions.join("\n") ?? ""}
+            maxLength={260}
+            rows={3}
+            hint="One 5-6 word caption per line. Published projects need two captions."
+          />
+        </div>
+      </AdminPanel>
+
       <AdminPanel title="Cover image" description="Select an active image from the media library. A cover is required before publishing.">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
           <div className="space-y-3">
@@ -156,6 +191,33 @@ export function ProjectForm({ project, coverOptions }: { project?: ProjectAdminD
               Select a cover to preview it.
             </div>
           )}
+        </div>
+      </AdminPanel>
+
+      <AdminPanel title="Case-study images" description="Choose the two interface images shown below the project hero.">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {[0, 1].map((index) => (
+            <AdminSelectField
+              key={index}
+              id={`caseStudyGalleryMediaId${index + 1}`}
+              name="caseStudyGalleryMediaIds"
+              label={`Gallery image ${index + 1}`}
+              value={galleryMediaIds[index] ?? ""}
+              onChange={(event) => {
+                setGalleryMediaIds((current) => {
+                  const next = [...current];
+                  next[index] = event.target.value;
+                  return next;
+                });
+                setDirty(true);
+              }}
+            >
+              <option value="">Select an image</option>
+              {coverOptions.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
+            </AdminSelectField>
+          ))}
         </div>
       </AdminPanel>
 

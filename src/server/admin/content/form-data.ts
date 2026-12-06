@@ -26,6 +26,13 @@ export function readFormLines(formData: FormData, key: string) {
   return cleanStringList(readFormString(formData, key).split(/\r?\n|,/));
 }
 
+export function readFormParagraphs(formData: FormData, key: string) {
+  return readFormString(formData, key)
+    .split(/\r?\n\s*\r?\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
 export function parseSettingsForm(formData: FormData) {
   return settingsContentSchema.safeParse({
     ownerName: readFormString(formData, "ownerName"),
@@ -77,6 +84,10 @@ export function parseProjectForm(formData: FormData) {
     title,
     summary: readFormString(formData, "summary"),
     category: readFormString(formData, "category"),
+    caseStudyTagline: readFormString(formData, "caseStudyTagline"),
+    caseStudyParagraphs: readFormParagraphs(formData, "caseStudyParagraphs"),
+    caseStudyImageCaptions: readFormLines(formData, "caseStudyImageCaptions"),
+    caseStudyGalleryMediaIds: readFormList(formData, "caseStudyGalleryMediaIds"),
     features: readFormList(formData, "features"),
     technologies: readFormList(formData, "technologies"),
     liveUrl: readFormString(formData, "liveUrl"),

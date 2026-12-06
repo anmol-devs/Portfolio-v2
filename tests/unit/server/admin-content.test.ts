@@ -76,6 +76,14 @@ describe("admin content schemas", () => {
       title: "StayWise.ai",
       summary: "A full-stack hotel booking product with AI-assisted recommendations.",
       category: "Full-stack app",
+      caseStudyTagline: "AI hotel booking, end to end",
+      caseStudyParagraphs: [
+        "StayWise.ai helps visitors discover hotels through AI-assisted recommendations and a direct search flow.",
+        "The product combines booking, payments, verified reviews and management tools in one application.",
+        "Redis-backed services keep repeated data paths responsive while MongoDB stores the underlying records.",
+      ],
+      caseStudyImageCaptions: ["AI hotel discovery and matching", "Booking and management dashboard"],
+      caseStudyGalleryMediaIds: ["0123456789abcdef01234567", "89abcdef0123456789abcdef"],
       features: ["AI recommendations"],
       technologies: ["React", "Node.js"],
       liveUrl: "https://example.com",
@@ -91,6 +99,10 @@ describe("admin content schemas", () => {
     expect(projectContentSchema.safeParse({ ...valid, slug: "Bad Slug" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, launchStatus: "retired" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, coverMediaId: "not-an-id" }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyTagline: "" }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyParagraphs: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyImageCaptions: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyGalleryMediaIds: [] }).success).toBe(false);
   });
 
   it("validates Experience dates and contribution rules", () => {

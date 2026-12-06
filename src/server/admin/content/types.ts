@@ -44,6 +44,10 @@ export type ProjectAdminData = {
   title: string;
   summary: string;
   category: string;
+  caseStudyTagline: string;
+  caseStudyParagraphs: string[];
+  caseStudyImageCaptions: string[];
+  caseStudyGalleryMediaIds: string[];
   features: string[];
   technologies: string[];
   liveUrl: string;
