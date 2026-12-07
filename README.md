@@ -46,7 +46,7 @@ MONGODB_DB_NAME=portfolio_dev
 
 The existing Atlas URI is preserved as `MONGODB_URI_ATLAS` in `.env.local` for switching back later. Local content was migrated from Atlas, including admin/auth collections. Local and Atlas are separate copies after this point: edits made locally do not sync automatically.
 
-When `NEXT_PUBLIC_SITE_URL` points at localhost, `next.config.ts` disables Next image optimization locally. This avoids the local NAT64 resolution issue with Vercel Blob; production keeps normal image optimization.
+When `NEXT_PUBLIC_SITE_URL` points at localhost, `next.config.ts` permits local-IP image resolution for the Next.js optimizer while deployed environments keep private-IP image fetching disabled.
 
 Legacy migration requires `SOURCE_MONGODB_URI` and optionally `SOURCE_DB_NAME`. It migrates only current settings/About copy, Projects, Experience and Social Links. Skills, achievements, admins, contact messages, media and Cloudinary references are excluded.
 
