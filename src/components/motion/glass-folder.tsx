@@ -26,7 +26,7 @@ import { ViewTransition } from "react"
  * Self-contained: React is the only import. No CSS file, no images, no fonts.
  */
 
-export type ArtPreset = "aurora" | "ember" | "dusk" | "glacier" | "verdant"
+export type ArtPreset = "aurora" | "ember" | "cobalt" | "dusk" | "glacier" | "verdant"
 
 export type ArtRecipe = {
   /** `marble` folds the colours through each other; `streak` pulls them into a long exposure. */
@@ -110,6 +110,16 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
   ember: {
     style: "marble",
     colors: ["#07090c", "#16252c", "#3d5f68", "#1a1416", "#a3201a", "#ef4a2b", "#ff8a5c"],
+    scale: 0.62,
+    warp: 3.2,
+    angle: -0.5,
+    gloss: 0.55,
+    veins: 0.6,
+  },
+  // deep navy water folded through cold blue lines
+  cobalt: {
+    style: "marble",
+    colors: ["#02060a", "#07131f", "#0b2a40", "#040b12", "#073852", "#0c5e88", "#4795c2"],
     scale: 0.62,
     warp: 3.2,
     angle: -0.5,

@@ -52,7 +52,7 @@ For user-facing frontend work, design remains primary; Matt and Graphify are sup
 - Supporting images require `Nano Banana 2.1` through Google AI Studio (`gemini-nano-banana-2.1`), `4:3`, `2K`, and `Images only`, using a clean real-product UI reference. They are App Store-style product designs, not abstract artwork.
 - Preserve the supplied product UI; never invent dashboards, branding, URLs, marketing copy, badges, or decorative geometry. Regenerate only the failed image with one targeted correction if needed.
 - Wait for a genuine generated 4:3 result; never save the uploaded reference thumbnail as the output. Finalize supporting images at `2400 × 1800`, WebP quality `92`, and verify them on desktop and mobile.
-- The homepage glass folder uses its established ember artwork. Do not replace it with project imagery, and do not render visible title/category wording on the project sheets.
+- The homepage glass folder uses its established cobalt-blue artwork. Do not replace it with project imagery, and do not render visible title/category wording on the project sheets.
 
 ## Portfolio Media
 

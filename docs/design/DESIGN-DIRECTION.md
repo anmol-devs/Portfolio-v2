@@ -127,7 +127,7 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Projects
 
-- Home renders one `Selected work` smoked-glass folder containing up to three featured published projects. It uses the supplied GlassFolder source and dark `ember` generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom.
+- Home renders one `Selected work` smoked-glass folder containing up to three featured published projects. It uses the supplied GlassFolder source and dark `cobalt`-blue generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom.
 - On fine pointers, the folder leans up to 4 degrees with the pointer and the file sheets lift from the pocket on hover. Clicking opens the front panel and fans the project sheets inside the folder; hovering an open sheet lifts it another 18px. Escape or an outside press closes the folder and restores trigger focus. The folder stays visible throughout.
 - Homepage project sheets show only project cover, project name and category. The homepage Grid/List switch is removed; `Show all projects` remains below the folder. Mobile uses the same scaled folder object rather than a separate carousel.
 - `/projects` keeps the complete published-project browser with Grid/List views, cover images, summaries, technology bubbles and Live/Building status pills. Every card on both pages opens its project case study.

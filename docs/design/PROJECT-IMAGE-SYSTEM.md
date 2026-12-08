@@ -10,7 +10,7 @@ Each project uses three images:
 2. `supporting image 1` — App Store-style presentation of the strongest product capability.
 3. `supporting image 2` — App Store-style presentation of the next strongest product capability.
 
-The homepage glass folder is not a project image. Its ember folder treatment stays unchanged.
+The homepage glass folder is not a project image. Its cobalt-blue folder treatment stays unchanged.
 
 ## Main Artwork
 

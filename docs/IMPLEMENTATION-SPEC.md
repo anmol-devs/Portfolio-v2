@@ -242,7 +242,7 @@ No Skill, Achievement, Sponsor, Testimonial or Blog collections exist.
 - One-time fade-and-rise section reveals of 12-18px
 - Project image scale up to 1.03 over about 500 ms on hover
 - Project link reveal with small fade/translate
-- Homepage folder: supplied GlassFolder geometry and dark ember art, pointer lean, sheet hover lift, folder opening and escape/outside close
+- Homepage folder: supplied GlassFolder geometry and dark cobalt-blue art, pointer lean, sheet hover lift, folder opening and escape/outside close
 - Project case studies: 650ms shared cover morph through React ViewTransition with a subtle blur bridge
 - Dock and button transitions around 150-250 ms
 - Native scrolling, no scroll hijacking or large parallax
