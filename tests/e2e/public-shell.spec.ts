@@ -183,7 +183,6 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
   const folder = projects.getByRole("button", { name: /Selected work, 3 projects/ });
   await expect(folder).toBeVisible();
-  await expect(projects.locator(".gf-back img.gf-art")).toHaveAttribute("src", /crodonian-studio-cover/);
   await expect(projects.locator(".gf-sheet")).toHaveCount(3);
   await expect(projects.getByRole("button", { name: "List view" })).toHaveCount(0);
   await expect(projects.getByRole("button", { name: "Grid view" })).toHaveCount(0);
@@ -201,6 +200,7 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await folder.click();
   await page.waitForTimeout(850);
   await expect(projects.getByRole("button", { name: /Close Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(projects.locator(".gf-sheet-head")).toHaveCount(0);
   await expect(projects.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
   if (testInfo.project.name === "desktop") {
     const topSheet = projects.locator(".gf-sheet").last();
@@ -265,8 +265,8 @@ test("opens a project case study from the complete projects page", async ({ page
   expect(new Set(gallerySources).size).toBe(2);
   const galleryAlts = await page.locator("figure img").evaluateAll((images) => images.map((image) => image.getAttribute("alt")));
   expect(galleryAlts).toEqual([
-    "Crodonian services page showing six connected service capabilities.",
-    "Crodonian project brief showing direct engineering review steps and contact channels.",
+    "Crodonian services product design showing six connected capabilities in a browser window.",
+    "Crodonian project-intake product design showing direct engineering review steps in a browser window.",
   ]);
   await expect(page.locator("[data-project-detail]").getByRole("link", { name: /GitHub/i })).toHaveCount(0);
   await expect(page.locator('[vt-name="project-crodonian"]')).toHaveCount(1);

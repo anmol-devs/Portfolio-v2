@@ -28,8 +28,8 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
   }
 
   const files: FolderFile[] = projects.map((project) => ({
-    name: project.title,
-    meta: project.category,
+    name: "",
+    ariaLabel: project.title,
     image: project.cover?.src,
     href: `/projects/${project.id}`,
     viewTransitionName: `project-${project.id}`,
@@ -42,8 +42,8 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
           label="Selected work"
           meta={projectCountLabel(projects.length)}
           tone="dark"
-          art="none"
-          image={projects[0]?.cover?.src}
+          art="ember"
+          seed={11}
           files={files}
           labelPlacement="top-right"
           width={width}

@@ -49,6 +49,8 @@ export type FolderArt = ArtPreset | ArtRecipe | "none"
 
 export type FolderFile = {
   name: string
+  /** Accessible name when the visible sheet label is intentionally hidden. */
+  ariaLabel?: string
   /** A short second line: a size, a date, a kind. */
   meta?: string
   /** Makes the file a picture: a generated artwork… */
@@ -789,7 +791,7 @@ export default function GlassFolder({
             {visible.map((file, v) => {
               const id = start + v
               const slot = fanSlot(v, visible.length)
-              const jitter = rng(hashString(file.name) + id)
+              const jitter = rng(hashString(file.ariaLabel ?? file.name) + id)
               const picture = !!(file.art || file.image)
               const inner = (
                 <>
@@ -800,7 +802,7 @@ export default function GlassFolder({
                       <ArtCanvas
                         className="gf-sheet-art"
                         art={file.art as ArtPreset | ArtRecipe}
-                        seed={hashString(file.name) % 997}
+                        seed={hashString(file.ariaLabel ?? file.name) % 997}
                         w={SHEET_W}
                         h={SHEET_H}
                         density={Math.min(density, 1.25)}
@@ -816,10 +818,12 @@ export default function GlassFolder({
                       <i style={{ width: "42%" }} />
                     </span>
                   )}
-                  <span className="gf-sheet-head">
-                    <span className="gf-sheet-name">{file.name}</span>
-                    {file.meta ? <span className="gf-sheet-meta">{file.meta}</span> : null}
-                  </span>
+                  {file.name || file.meta ? (
+                    <span className="gf-sheet-head">
+                      <span className="gf-sheet-name">{file.name}</span>
+                      {file.meta ? <span className="gf-sheet-meta">{file.meta}</span> : null}
+                    </span>
+                  ) : null}
                 </>
               )
               const sheetContent = file.viewTransitionName ? (
@@ -840,11 +844,11 @@ export default function GlassFolder({
               return (
                 <div key={id} role="listitem" className="gf-sheet-slot">
                   {file.href ? (
-                    <Link {...common} href={file.href} prefetch onClick={() => onFileSelect?.(file, start + v)}>
+                    <Link {...common} href={file.href} prefetch aria-label={file.ariaLabel ?? file.name} onClick={() => onFileSelect?.(file, start + v)}>
                       {sheetContent}
                     </Link>
                   ) : (
-                    <button {...common} type="button" onClick={() => onFileSelect?.(file, start + v)}>
+                    <button {...common} type="button" aria-label={file.ariaLabel ?? file.name} onClick={() => onFileSelect?.(file, start + v)}>
                       {sheetContent}
                     </button>
                   )}
