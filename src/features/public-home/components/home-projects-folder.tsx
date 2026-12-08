@@ -42,8 +42,8 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
           label="Selected work"
           meta={projectCountLabel(projects.length)}
           tone="dark"
-          art="ember"
-          seed={11}
+          art="none"
+          image={projects[0]?.cover?.src}
           files={files}
           labelPlacement="top-right"
           width={width}

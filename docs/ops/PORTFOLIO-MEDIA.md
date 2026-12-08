@@ -18,6 +18,9 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 | `crodonian-hero.png` | Crodonian cover | 1917 × 1020 PNG |
 | `staywise-hero.png` | StayWise.ai cover | 1900 × 1031 PNG |
 | `intervor-hero.png` | Intervor AI cover | 1897 × 1027 PNG |
+| `generated/crodonian-2026-12/crodonian-studio-cover.png` | Crodonian studio cover master | 2400 × 1600 PNG; WebP delivery copy |
+| `generated/crodonian-2026-12/crodonian-services-system.png` | Crodonian services feature master | 2400 × 1800 PNG; WebP delivery copy |
+| `generated/crodonian-2026-12/crodonian-project-intake.png` | Crodonian project-intake feature master | 2400 × 1800 PNG; WebP delivery copy |
 
 ## References
 
@@ -25,6 +28,7 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 - Current portrait media ID: `6b0c149a12a38717326fbda5`. The previous `me.png` portrait remains in media history but is no longer referenced.
 - Resume media ID, public filename and source modification time are assigned in Site Settings.
 - Cover media IDs are assigned to the Crodonian, StayWise and Intervor project records.
+- Current Crodonian media IDs: cover `6b181209cb5e70ad5316e4dc`; gallery `6b1816e775e72a309c58bca2` and `6b1816ea75e72a309c58bca3`. The gallery images use brand-free product crops; all previous Crodonian images remain stored and unreferenced.
 - The Media Library reports each asset as referenced, preventing accidental trash.
 
 ## Public Rendering

@@ -183,6 +183,7 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
   const folder = projects.getByRole("button", { name: /Selected work, 3 projects/ });
   await expect(folder).toBeVisible();
+  await expect(projects.locator(".gf-back img.gf-art")).toHaveAttribute("src", /crodonian-studio-cover/);
   await expect(projects.locator(".gf-sheet")).toHaveCount(3);
   await expect(projects.getByRole("button", { name: "List view" })).toHaveCount(0);
   await expect(projects.getByRole("button", { name: "Grid view" })).toHaveCount(0);
@@ -258,9 +259,15 @@ test("opens a project case study from the complete projects page", async ({ page
   await expect(page.locator("[data-detail-paragraphs] p")).toHaveCount(3);
   await expect(page.locator("[data-detail-tools]")).toHaveText("React · Node.js · MongoDB");
   await expect(page.locator("figure figcaption")).toHaveCount(2);
-  await expect(page.locator("figure figcaption").first()).toContainText("Studio positioning");
+  await expect(page.locator("figure figcaption").first()).toContainText("Service system");
+  await expect(page.locator("figure figcaption").nth(1)).toContainText("Project intake");
   const gallerySources = await page.locator("figure img").evaluateAll((images) => images.map((image) => image.getAttribute("src")));
   expect(new Set(gallerySources).size).toBe(2);
+  const galleryAlts = await page.locator("figure img").evaluateAll((images) => images.map((image) => image.getAttribute("alt")));
+  expect(galleryAlts).toEqual([
+    "Crodonian services page showing six connected service capabilities.",
+    "Crodonian project brief showing direct engineering review steps and contact channels.",
+  ]);
   await expect(page.locator("[data-project-detail]").getByRole("link", { name: /GitHub/i })).toHaveCount(0);
   await expect(page.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Next project" }).getByRole("link")).toHaveAttribute("href", "/projects/staywise");

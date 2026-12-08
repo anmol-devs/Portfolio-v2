@@ -7,7 +7,7 @@ export type ProjectCaseStudy = {
 export const PROJECT_CASE_STUDIES: Readonly<Record<string, ProjectCaseStudy>> = {
   crodonian: {
     tagline: "Products built for scale",
-    imageCaptions: ["Studio positioning and capability story", "Service detail and project proof"],
+    imageCaptions: ["Service system, six connected capabilities", "Project intake, brief to direct review"],
     paragraphs: [
       "Crodonian is an independent digital product studio working across brand direction, high-performance web systems, custom software and automation. The public site presents that range through one direct studio narrative instead of splitting it across disconnected service pages.",
       "The experience combines a dark editorial hero, a concise capability sequence and project proof from live systems such as NetSecure, NullCyberX, FuseFlow, Illumae Salon and GharJameen. Each section moves from the studio's positioning into concrete delivery areas and production outcomes.",
