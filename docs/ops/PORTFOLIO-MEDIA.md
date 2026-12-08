@@ -29,6 +29,7 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 - Resume media ID, public filename and source modification time are assigned in Site Settings.
 - Cover media IDs are assigned to the Crodonian, StayWise and Intervor project records.
 - Current Crodonian media IDs: cover `6b1831bf347f69a588ad44d5`; gallery `6b1831c2347f69a588ad44d6` and `6b1831c4347f69a588ad44d7`. The gallery images use brand-free Nano Banana 2.1 product-design mockups; all previous Crodonian images remain stored and unreferenced.
+- Approved Crodonian source images, clean UI references, exact prompts, AI Studio provenance, and layout preview are archived under `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\source`, `reference`, and `prompts`.
 - The Media Library reports each asset as referenced, preventing accidental trash.
 
 ## Public Rendering

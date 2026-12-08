@@ -1,0 +1,92 @@
+# Project Image System
+
+Status: approved with the Crodonian image refresh on 2026-12-08.
+
+## Asset Roles
+
+Each project uses three images:
+
+1. `main artwork` — the project-detail hero and project-card image.
+2. `supporting image 1` — App Store-style presentation of the strongest product capability.
+3. `supporting image 2` — App Store-style presentation of the next strongest product capability.
+
+The homepage glass folder is not a project image. Its ember folder treatment stays unchanged.
+
+## Main Artwork
+
+- Use the project logo or identity mark as the source, but remove its background and do not display the finished mark.
+- Build the composition from the mark's outer edges, internal cuts, and directional geometry.
+- Keep the primary mark near the Xenon reference scale: centered, restrained, and surrounded by generous negative space.
+- Use technical rings, crosshairs, ticks, and hairlines as supporting structure only.
+- No text, logo lockup, product name, screenshot, or decorative gradients.
+- Crodonian output: `2400 × 1500` PNG, edge-only Crodonian contour artwork.
+
+## Supporting Images
+
+- Generate with `Nano Banana 2.1` in Google AI Studio: `gemini-nano-banana-2.1`.
+- Use `4:3`, `2K`, and `Images only`.
+- Upload a clean, brand-free screenshot of the real product interface as the UI reference.
+- Ask for an App Store / Play Store-style product feature design, not artwork.
+- Preserve the supplied product UI rather than inventing a different dashboard.
+- Keep browser chrome empty: no URL, domain, brand name, or invented website name.
+- Add no marketing headline, captions, badges, logos, watermarks, or decorative geometry.
+- Use deep graphite, cool off-white, and the project's restrained accent colour.
+- The only visible letters should be the product UI's own content.
+- Final delivery size: `2400 × 1800` PNG, then WebP quality `92`.
+
+## Generation Workflow
+
+1. Capture or prepare clean product UI references without navigation branding where required.
+2. Generate both supporting designs separately in fresh AI Studio chats.
+3. Wait for a true generated 4:3 image; never accept the uploaded reference thumbnail as the result.
+4. Inspect for invented URLs, fake branding, altered UI copy, and unwanted artwork.
+5. Regenerate only the failed image with one targeted prompt correction.
+6. Crop/resize to `2400 × 1800`, optimize to WebP, upload through the Media Library, and update only that project's references.
+7. Preserve all previous media records and verify desktop/mobile rendering before committing.
+
+## Crodonian Approved Sources
+
+Local workspace previews:
+
+- `.artifacts/crodonian-artwork/proposal/crodonian-main-artwork.png`
+- `.artifacts/crodonian-artwork/ai-studio/services-marketing.png`
+- `.artifacts/crodonian-artwork/ai-studio/review-marketing.png`
+- `.artifacts/crodonian-artwork/proposal/crodonian-artwork-layout-preview-v2.png`
+
+Durable archive:
+
+- `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\source`
+- `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\reference`
+- `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\prompts`
+
+## Crodonian Prompts
+
+### Services Product Design
+
+```text
+Use case: ads-marketing / UI mockup
+Asset type: 4:3 app-store-style product feature design for the Crodonian portfolio project gallery.
+
+Primary request: Create a premium product-marketing design around the supplied Crodonian services page. Show the real interface inside a large, front-facing desktop browser window with only very subtle depth. The supplied UI is the hero and must remain crisp and readable. Center it with generous negative space. Use a deep graphite studio background, a narrow cool-blue rim light around the browser frame, a restrained floor shadow, and a soft realistic reflection. It must look like a polished Mac App Store / App Store product feature image, not an artwork.
+
+Input image: the supplied screenshot is the product UI. Preserve its existing layout and content as faithfully as possible. Do not invent a different dashboard.
+
+Composition: 4:3 landscape. One browser window occupying roughly 72% of the width and 70% of the height. No marketing headline, no additional captions, no badges, no added icons, no logo, no watermark, no decorative geometry, no abstract shapes, no floating UI panels, no particles, no sci-fi scenery, no clutter.
+
+Style: premium, minimal, editorial, realistic product presentation. Palette: deep graphite #141519, cool off-white #ECEEF2, restrained blue #6CB4E8. Crisp microtexture, subtle depth, high fidelity, restrained contrast. No gradient-heavy poster styling and no illustration.
+```
+
+### Project-Intake Product Design
+
+```text
+Use case: ads-marketing / UI mockup
+Asset type: 4:3 app-store-style product feature design for the Crodonian portfolio project gallery.
+
+Primary request: Turn the supplied Crodonian project-intake and direct-review interface into a premium product marketing screenshot. Show the real interface inside a large, front-facing desktop browser window with only subtle depth, positioned slightly left of center. Use a narrow cool-blue light plane and clean negative space on the right. The intake form and the review steps must remain crisp and readable.
+
+Input image: the supplied screenshot is the product UI. Preserve its existing layout and content as faithfully as possible. Do not invent extra interface sections or replace the form with a dashboard.
+
+Composition: 4:3 landscape. The browser window occupies roughly 80% of the width and 72% of the height. The browser chrome must be minimal and empty: only three small traffic-light dots and a blank neutral bar. No address bar text, no URL, no domain, no brand name, no invented website name. No marketing headline, no additional captions, no badges, no added icons, no logo, no watermark, no ornamental geometry, no abstract objects, no floating cards, no particles, no sci-fi scenery.
+
+Style: polished Mac App Store / App Store product feature image. Deep graphite #141519, cool off-white #ECEEF2, restrained blue #6CB4E8. Cool blue rim light, understated shadow and floor reflection, realistic, minimal, sharp, premium, restrained contrast. No gradient-heavy poster styling, no illustration, no 3D objects.
+```
