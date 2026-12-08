@@ -2,7 +2,7 @@
 
 ## Project State
 
-- This is a new Next.js portfolio workspace; application code has not been scaffolded yet.
+- This repository contains the active Next.js portfolio application.
 - `PROFILE_DATA.md` is the authoritative source for Anmol Singh's personal content until a replacement content source is approved.
 - Do not alter personal facts, contact details, social links, project history, or achievements without explicit user direction.
 
@@ -36,6 +36,30 @@ For user-facing frontend work, design remains primary; Matt and Graphify are sup
 - Do not create project-local vendor skill copies unless a verified platform limitation requires one.
 - Do not run project initializers, generate design-system documents, connect external trackers, install app dependencies, create hooks/watchers, or configure external services unless the user requests that specific work.
 - Codex project selection is behavioural through this file and the registry. Antigravity uses `.agents/skills.json` for technical project filtering.
+
+## Repository Hygiene
+
+- Never commit or push generated, temporary, debug, secret, cache, or local-only files. This includes `.artifacts/`, `.next/`, `node_modules/`, `graphify-out/`, `test-results/`, `playwright-report/`, `coverage/`, `tsconfig.tsbuildinfo`, `next-env.d.ts`, environment files, logs, browser profiles, screenshots created for debugging, and one-off diagnostic scripts.
+- `.gitignore` is the baseline, not a substitute for review. Before every commit, inspect `git status` and confirm only intentional source, tests, required configuration, and documentation are included.
+- If a generated path is not ignored, add it to `.gitignore`; if it is already tracked, remove it from the index without deleting the local working copy.
+- Do not commit media binaries or generated project images to the repository. Upload them through the Media Library and reference them from MongoDB/Blob storage unless explicitly instructed otherwise.
+
+## Project Image System
+
+- Read `docs/design/PROJECT-IMAGE-SYSTEM.md` before creating or replacing project imagery.
+- Each project uses three images: one main artwork and two supporting product designs.
+- Main artwork is derived only from the project's logo/identity edges: no filled logo background, no complete logo placement, no text, and the subject stays near the approved reference scale with ample negative space.
+- Supporting images require `Nano Banana 2.1` through Google AI Studio (`gemini-nano-banana-2.1`), `4:3`, `2K`, and `Images only`, using a clean real-product UI reference. They are App Store-style product designs, not abstract artwork.
+- Preserve the supplied product UI; never invent dashboards, branding, URLs, marketing copy, badges, or decorative geometry. Regenerate only the failed image with one targeted correction if needed.
+- Wait for a genuine generated 4:3 result; never save the uploaded reference thumbnail as the output. Finalize supporting images at `2400 × 1800`, WebP quality `92`, and verify them on desktop and mobile.
+- The homepage glass folder uses its established ember artwork. Do not replace it with project imagery, and do not render visible title/category wording on the project sheets.
+
+## Portfolio Media
+
+- The user-supplied source library is `D:\Personal\Projects\Portfolio Media`; keep original masters there and use the Media Library/Blob store for delivery.
+- Current media references and IDs are documented in `docs/ops/PORTFOLIO-MEDIA.md`; treat that file as the source of truth rather than duplicating changing IDs here.
+- The approved Crodonian source images, raw and clean UI references, logo, exact prompts, generation script, layout preview, and AI Studio provenance are archived under `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\source`, `reference`, and `prompts`.
+- Preserve previous media records when replacing an asset. Update only the intended project/settings references, verify the resulting Blob URLs in the rendered site, and retain old records as unreferenced history.
 
 ## Graphify
 
