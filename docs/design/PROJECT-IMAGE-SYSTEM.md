@@ -46,18 +46,13 @@ The homepage glass folder is not a project image. Its ember folder treatment sta
 
 ## Crodonian Approved Sources
 
-Local workspace previews:
-
-- `.artifacts/crodonian-artwork/proposal/crodonian-main-artwork.png`
-- `.artifacts/crodonian-artwork/ai-studio/services-marketing.png`
-- `.artifacts/crodonian-artwork/ai-studio/review-marketing.png`
-- `.artifacts/crodonian-artwork/proposal/crodonian-artwork-layout-preview-v2.png`
-
 Durable archive:
 
 - `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\source`
 - `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\reference`
 - `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\prompts`
+
+The archive contains the approved source artwork, product-design finals, clean and raw UI references, the original Crodonian logo, exact prompts, generation script, layout preview, and AI Studio provenance screenshots.
 
 ## Crodonian Prompts
 
