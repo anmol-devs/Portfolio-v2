@@ -31,6 +31,8 @@ import {
   type RepeatMode,
 } from "@/features/public-home/music-player-logic";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
+import type { MusicLyricLine } from "@/features/public-home/types";
+import { MusicLyricsPreview } from "@/features/public-home/components/music-lyrics-preview";
 import {
   getLikedMusicServerSnapshot,
   getLikedMusicSnapshot,
@@ -57,6 +59,9 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const [queueOpen, setQueueOpen] = useState(false);
   const [queuePage, setQueuePage] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const [lyricsStatus, setLyricsStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [lyricsLines, setLyricsLines] = useState<MusicLyricLine[]>([]);
   const [audioSrc, setAudioSrc] = useState<string | undefined>(undefined);
   const [currentTime, setCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState<number | undefined>(undefined);
@@ -68,6 +73,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const spectrumRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const lyricsCacheRef = useRef(new Map<string, MusicLyricLine[]>());
+  const lyricsAbortRef = useRef<AbortController | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -82,6 +89,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const likedIds = useSyncExternalStore(subscribeLikedMusic, getLikedMusicSnapshot, getLikedMusicServerSnapshot);
   const likedSet = useMemo(() => new Set(likedIds), [likedIds]);
   const isLiked = currentTrack ? likedSet.has(currentTrack.id) : false;
+  const hasLyrics = Boolean(currentTrack?.hasLyrics);
   const audioAvailable = Boolean(currentTrack?.audioUrl) && !failedTrackIds.includes(currentTrack?.id ?? "");
   const duration = currentTrack?.durationSeconds ?? audioDuration;
   const progress = getTimeProgress(currentTime, duration);
@@ -151,6 +159,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   }, [isPlaying]);
 
   useEffect(() => () => {
+    lyricsAbortRef.current?.abort();
     void audioContextRef.current?.close().catch(() => undefined);
     audioContextRef.current = null;
     analyserRef.current = null;
@@ -161,6 +170,14 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     if (!menuOpen) return;
     menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!lyricsOpen) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("music-lyrics-panel")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lyricsOpen]);
 
   const closeLanguageMenu = (restoreFocus = true) => {
     setMenuOpen(false);
@@ -175,6 +192,11 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   ) => {
     const audio = audioRef.current;
     audio?.pause();
+    lyricsAbortRef.current?.abort();
+    lyricsAbortRef.current = null;
+    setLyricsOpen(false);
+    setLyricsStatus("idle");
+    setLyricsLines([]);
     setIsPlaying(false);
     setCurrentTime(0);
     setAudioDuration(undefined);
@@ -192,6 +214,41 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     if (!currentTrack) return;
     const next = isLiked ? likedIds.filter((id) => id !== currentTrack.id) : [...likedIds, currentTrack.id];
     writeLikedMusic(next);
+  };
+
+  const toggleLyrics = () => {
+    if (!currentTrack?.hasLyrics || lyricsOpen) return;
+
+    setLyricsOpen(true);
+    const trackId = currentTrack.id;
+    const cached = lyricsCacheRef.current.get(trackId);
+    if (cached) {
+      setLyricsLines(cached);
+      setLyricsStatus("ready");
+      return;
+    }
+
+    lyricsAbortRef.current?.abort();
+    const controller = new AbortController();
+    lyricsAbortRef.current = controller;
+    setLyricsLines([]);
+    setLyricsStatus("loading");
+    void fetch(`/api/music/${trackId}/lyrics`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Lyrics unavailable");
+        const payload = await response.json() as { lines?: MusicLyricLine[] };
+        if (!Array.isArray(payload.lines)) throw new Error("Lyrics unavailable");
+        lyricsCacheRef.current.set(trackId, payload.lines);
+        setLyricsLines(payload.lines);
+        setLyricsStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setLyricsStatus("error");
+      })
+      .finally(() => {
+        if (lyricsAbortRef.current === controller) lyricsAbortRef.current = null;
+      });
   };
 
   const ensureAudioAnalyser = () => {
@@ -448,7 +505,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-2.5 sm:mt-4 sm:gap-4">
+      <div className={`mt-3 flex gap-2.5 sm:mt-4 sm:gap-4 ${lyricsOpen ? "items-start sm:items-center" : "items-center"}`}>
         <div className="relative size-[4.5rem] shrink-0 sm:size-24">
           <motion.div
             aria-hidden="true"
@@ -489,22 +546,68 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
 
         <div className="min-w-0 flex-1">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`${currentTrack?.id ?? "empty-meta"}-${motionProfile.kind}-${motionProfile.direction}`}
-              initial={motionProfile.kind === "language"
-                ? { opacity: 0, x: motionProfile.direction * 10, filter: "blur(5px)" }
-                : { opacity: 0, y: motionProfile.direction * 6 }}
-              animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px)" }}
-              exit={motionProfile.kind === "language"
-                ? { opacity: 0, x: motionProfile.direction * -10, filter: "blur(5px)" }
-                : { opacity: 0, y: motionProfile.direction * -6 }}
-              transition={{ duration: motionProfile.kind === "language" ? 0.35 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <h3 className="truncate text-base font-semibold tracking-[-0.02em] text-ink sm:text-lg">{currentTrack?.title ?? "No track selected"}</h3>
-              <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
-            </motion.div>
-          </AnimatePresence>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+            <div className="min-w-0">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`${currentTrack?.id ?? "empty-meta"}-${motionProfile.kind}-${motionProfile.direction}`}
+                  initial={motionProfile.kind === "language"
+                    ? { opacity: 0, x: motionProfile.direction * 10, filter: "blur(5px)" }
+                    : { opacity: 0, y: motionProfile.direction * 6 }}
+                  animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px)" }}
+                  exit={motionProfile.kind === "language"
+                    ? { opacity: 0, x: motionProfile.direction * -10, filter: "blur(5px)" }
+                    : { opacity: 0, y: motionProfile.direction * -6 }}
+                  transition={{ duration: motionProfile.kind === "language" ? 0.35 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <h3 className="truncate text-base font-semibold tracking-[-0.02em] text-ink sm:text-lg">{currentTrack?.title ?? "No track selected"}</h3>
+                  <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="col-start-2 row-start-1 min-w-0 justify-self-end">
+              <AnimatePresence initial={false} mode="wait">
+                {hasLyrics && !lyricsOpen ? (
+                  <motion.button
+                    key="lyrics-trigger"
+                    type="button"
+                    onClick={toggleLyrics}
+                    aria-label="Show lyrics"
+                    aria-expanded={false}
+                    aria-controls="music-lyrics-panel"
+                    initial={{ opacity: 0, scale: 0.94, y: 1 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.82, y: -1, filter: "blur(6px)" }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="metallic-button-trigger inline-flex min-h-11 min-w-[4.6rem] items-center justify-center rounded-full"
+                  >
+                    <span aria-hidden="true" className="metallic-button flex h-8 min-w-[4.6rem] items-center justify-center px-3">
+                      <span className="metallic-button-sheen" />
+                      <span className="relative z-[2]">Lyrics</span>
+                    </span>
+                  </motion.button>
+                ) : null}
+              </AnimatePresence>
+            </div>
+
+            {hasLyrics && lyricsOpen ? (
+              <motion.div
+                initial={{ opacity: 0, y: 5, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="col-span-2 row-start-2 mt-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0"
+              >
+                <MusicLyricsPreview
+                  title={currentTrack?.title ?? "Current track"}
+                  lines={lyricsLines}
+                  currentTime={currentTime}
+                  loading={lyricsStatus === "loading"}
+                  error={lyricsStatus === "error"}
+                />
+              </motion.div>
+            ) : null}
+          </div>
         </div>
       </div>
 

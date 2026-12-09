@@ -4,6 +4,7 @@ import {
   getAdjacentTrackIndex,
   getDefaultPlaylistIndex,
   getEndedAction,
+  getLyricPreview,
   getQueueEntries,
   nextRepeatMode,
 } from "@/features/public-home/music-player-logic";
@@ -18,10 +19,12 @@ import {
 } from "@/server/music/library";
 import { collectMusicReferenceLabels } from "@/server/media/reference-labels";
 import { planTrackPosition } from "@/server/admin/music/schemas";
+import { parseLrc } from "@/server/music/lyrics";
+import { findLyricsForAudio } from "@/server/music/library";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
 
 function track(id: string, title: string, language: "punjabi" | "hindi", extra: Partial<MusicTrackView> = {}): MusicTrackView {
-  return { id, title, artist: "Artist", language, ...extra };
+  return { id, title, artist: "Artist", language, hasLyrics: false, ...extra };
 }
 
 const playlists: MusicPlaylistView[] = [
@@ -121,6 +124,17 @@ describe("music playlist logic", () => {
       { id: "a", order: 2 },
     ]);
   });
+
+  it("returns the current and next timed lyric lines", () => {
+    const lines = [
+      { timeSeconds: 10, text: "First" },
+      { timeSeconds: 20, text: "Second" },
+      { timeSeconds: 30, text: "Third" },
+    ];
+    expect(getLyricPreview(lines, 5)).toMatchObject({ activeIndex: -1, currentIndex: 0, current: { text: "First" }, next: { text: "Second" } });
+    expect(getLyricPreview(lines, 20)).toMatchObject({ activeIndex: 1, currentIndex: 1, current: { text: "Second" }, next: { text: "Third" } });
+    expect(getLyricPreview(lines, 45)).toMatchObject({ activeIndex: 2, currentIndex: 2, current: { text: "Third" }, next: undefined });
+  });
 });
 
 describe("music seed intake", () => {
@@ -162,6 +176,32 @@ describe("music seed intake", () => {
     const second = deriveMusicLibrary(files, []);
     expect(second.map((entry) => [entry.title, entry.order])).toEqual(first.map((entry) => [entry.title, entry.order]));
     expect(summarizeMusicLibrary(first, []).missingExistingTracks).toEqual([]);
+  });
+
+  it("parses LRC timestamps, multiple tags, offsets and word-timing markup", () => {
+    const lines = parseLrc([
+      "[ar:Fixture]",
+      "[offset:100]",
+      "[00:01.50][00:02.250] First <00:01.70>line",
+      "[00:05.00] Second line",
+      "[00:06.00]",
+    ].join("\n"));
+    expect(lines).toEqual([
+      { timeSeconds: 1.4, text: "First line" },
+      { timeSeconds: 2.15, text: "First line" },
+      { timeSeconds: 4.9, text: "Second line" },
+    ]);
+  });
+
+  it("matches an LRC sidecar in the same language folder", () => {
+    const lyrics = findLyricsForAudio(
+      { absolutePath: "C:/music/Hindi Songs/Fixture.mp3", relativePath: "Hindi Songs/Fixture.mp3", extension: ".mp3" },
+      [
+        { absolutePath: "C:/music/Hindi Songs/Fixture.lrc", relativePath: "Hindi Songs/Fixture.lrc", extension: ".lrc" },
+        { absolutePath: "C:/music/Punjabi Songs/Fixture.lrc", relativePath: "Punjabi Songs/Fixture.lrc", extension: ".lrc" },
+      ],
+    );
+    expect(lyrics?.relativePath).toBe("Hindi Songs/Fixture.lrc");
   });
 });
 

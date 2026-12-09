@@ -1,6 +1,7 @@
 import { Schema, type Document, type Types } from "mongoose";
 import { MUSIC_LANGUAGES, type MusicLanguage } from "@/config/music";
 import { getModel } from "@/server/db/model";
+import type { TimedLyricLine } from "@/server/music/lyrics";
 
 export interface IMusicTrack extends Document {
   title: string;
@@ -9,6 +10,8 @@ export interface IMusicTrack extends Document {
   coverMediaId?: Types.ObjectId;
   audioMediaId?: Types.ObjectId;
   durationSeconds?: number;
+  lyrics?: TimedLyricLine[];
+  hasLyrics: boolean;
   order: number;
   isPublished: boolean;
   createdAt: Date;
@@ -23,6 +26,14 @@ const musicTrackSchema = new Schema<IMusicTrack>(
     coverMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     audioMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     durationSeconds: { type: Number, min: 0.1 },
+    lyrics: {
+      type: [new Schema({
+        timeSeconds: { type: Number, required: true, min: 0 },
+        text: { type: String, required: true, trim: true, maxlength: 600 },
+      }, { _id: false })],
+      default: undefined,
+    },
+    hasLyrics: { type: Boolean, default: false, index: true },
     order: { type: Number, default: 0, min: 0 },
     isPublished: { type: Boolean, default: true, index: true },
   },

@@ -3,6 +3,7 @@ import { MUSIC_LANGUAGES, type MusicLanguage } from "@/config/music";
 import { AUDIO_EXTENSIONS } from "@/server/media/audio-file";
 
 export const MUSIC_COVER_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".avif"] as const;
+export const MUSIC_LYRIC_EXTENSIONS = [".lrc"] as const;
 
 export type MusicSourceFile = {
   absolutePath: string;
@@ -26,6 +27,7 @@ export type MusicLibraryEntry = {
   order: number;
   audioFile: MusicSourceFile;
   coverFile?: MusicSourceFile;
+  lyricsFile?: MusicSourceFile;
   existingTrack?: ExistingMusicTrack;
   issues: string[];
 };
@@ -101,6 +103,25 @@ export function findCoverForAudio(audioFile: MusicSourceFile, files: readonly Mu
     .sort((left, right) => right.score - left.score)[0]?.file;
 }
 
+export function findLyricsForAudio(audioFile: MusicSourceFile, files: readonly MusicSourceFile[]) {
+  const audioFolder = path.posix.dirname(audioFile.relativePath);
+  const audioStem = normalizeMusicMatchValue(path.parse(audioFile.relativePath).name);
+  const titleStem = normalizeMusicMatchValue(deriveMusicTitle(audioFile.relativePath));
+  return files
+    .filter((file) => (MUSIC_LYRIC_EXTENSIONS as readonly string[]).includes(file.extension))
+    .filter((file) => path.posix.dirname(file.relativePath) === audioFolder)
+    .map((file) => {
+      const lyricStem = normalizeMusicMatchValue(path.parse(file.relativePath).name);
+      let score = 0;
+      if (lyricStem === audioStem) score = 100;
+      else if (audioStem.includes(lyricStem) || lyricStem.includes(audioStem)) score = 90;
+      else if (titleStem && (lyricStem.includes(titleStem) || titleStem.includes(lyricStem))) score = 80;
+      return { file, score };
+    })
+    .filter((candidate) => candidate.score > 0)
+    .sort((left, right) => right.score - left.score)[0]?.file;
+}
+
 function findExistingTrack(
   title: string,
   language: MusicLanguage,
@@ -137,8 +158,10 @@ export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTr
       if (existingTrack) uses.add(existingTrack.id);
       const artist = deriveMusicArtist(audioFile.relativePath) ?? existingTrack?.artist ?? "Unknown artist";
       const coverFile = findCoverForAudio(audioFile, files);
+      const lyricsFile = findLyricsForAudio(audioFile, files);
       const issues: string[] = [];
       if (!coverFile) issues.push("cover artwork missing; fallback cover will be used");
+      if (!lyricsFile) issues.push("timed lyrics missing; lyrics button will be hidden");
       return [{
         language,
         title,
@@ -146,6 +169,7 @@ export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTr
         order: existingTrack?.order ?? -1,
         audioFile,
         coverFile,
+        lyricsFile,
         existingTrack,
         issues,
       } satisfies MusicLibraryEntry];
@@ -195,8 +219,10 @@ export function summarizeMusicLibrary(entries: readonly MusicLibraryEntry[], exi
   return {
     audioFiles: entries.length,
     coversFound: entries.filter((entry) => Boolean(entry.coverFile)).length,
+    lyricsFound: entries.filter((entry) => Boolean(entry.lyricsFile)).length,
     matchedExisting: entries.filter((entry) => Boolean(entry.existingTrack)).length,
     newTracks: entries.filter((entry) => !entry.existingTrack).length,
     missingExistingTracks: missing.map((track) => `${track.title} — ${track.artist}`),
+    missingLyrics: entries.filter((entry) => !entry.lyricsFile).map((entry) => entry.title),
   };
 }

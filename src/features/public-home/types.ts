@@ -72,6 +72,12 @@ export type MusicTrackView = {
   cover?: MediaImageView;
   audioUrl?: string;
   audioMimeType?: string;
+  hasLyrics: boolean;
+};
+
+export type MusicLyricLine = {
+  timeSeconds: number;
+  text: string;
 };
 
 export type MusicPlaylistView = {

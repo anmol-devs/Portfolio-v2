@@ -1,5 +1,5 @@
 import "server-only";
-import type { Types } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { connectDB } from "@/server/db/connection";
@@ -13,6 +13,7 @@ import type {
   HeroImageView,
   HomePageData,
   MusicPlaylistView,
+  MusicLyricLine,
   ProjectView,
   ResumeDocumentView,
   ResumePageData,
@@ -315,7 +316,10 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
 
   await connectDB();
 
-  const tracks = await MusicTrack.find({ isPublished: true }).sort({ order: 1, createdAt: 1 }).lean();
+  const tracks = await MusicTrack.find({ isPublished: true })
+    .select({ title: 1, artist: 1, language: 1, durationSeconds: 1, coverMediaId: 1, audioMediaId: 1, order: 1, hasLyrics: 1 })
+    .sort({ order: 1, createdAt: 1 })
+    .lean();
   const mediaIds = tracks.flatMap((track) => [track.coverMediaId, track.audioMediaId]).filter(
     (id): id is Types.ObjectId => Boolean(id),
   );
@@ -341,9 +345,26 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
           cover: coverAsset?.kind === "image" ? cover : undefined,
           audioUrl: audio?.url,
           audioMimeType: audio?.mimeType,
+          hasLyrics: Boolean(track.hasLyrics),
           order: track.order,
         };
       }));
+}
+
+export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] | null> {
+  "use cache";
+  if (!isValidObjectId(id)) return null;
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.music);
+
+  await connectDB();
+  const track = await MusicTrack.findOne({ _id: id, isPublished: true })
+    .select({ lyrics: 1, hasLyrics: 1 })
+    .lean();
+  if (!track?.hasLyrics || !track.lyrics?.length) return null;
+  return track.lyrics
+    .map((line) => ({ timeSeconds: line.timeSeconds, text: line.text }))
+    .sort((left, right) => left.timeSeconds - right.timeSeconds);
 }
 
 export async function getHomePageData(): Promise<HomePageData> {

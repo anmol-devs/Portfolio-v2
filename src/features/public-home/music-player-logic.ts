@@ -1,5 +1,6 @@
 import { MUSIC_LANGUAGES, MUSIC_LANGUAGE_LABELS } from "@/config/music";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
+import type { MusicLyricLine } from "@/features/public-home/types";
 
 export type OrderedMusicTrackView = MusicTrackView & { order: number };
 
@@ -19,6 +20,7 @@ export function buildMusicPlaylists(tracks: readonly OrderedMusicTrackView[]): M
         cover: track.cover,
         audioUrl: track.audioUrl,
         audioMimeType: track.audioMimeType,
+        hasLyrics: track.hasLyrics,
       })),
   }));
 }
@@ -95,4 +97,27 @@ export function getEndedAction({
 export function getTimeProgress(currentTime: number, duration?: number) {
   if (!duration || !Number.isFinite(duration) || duration <= 0) return 0;
   return Math.max(0, Math.min(1, currentTime / duration));
+}
+
+export function getLyricPreview(lines: readonly MusicLyricLine[], currentTime: number) {
+  if (lines.length === 0) return { activeIndex: -1, currentIndex: 0, current: undefined, next: undefined };
+  let low = 0;
+  let high = lines.length - 1;
+  let activeIndex = -1;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    if (lines[middle].timeSeconds <= currentTime) {
+      activeIndex = middle;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  const currentIndex = activeIndex >= 0 ? activeIndex : 0;
+  return {
+    activeIndex,
+    currentIndex,
+    current: lines[currentIndex],
+    next: lines[currentIndex + 1],
+  };
 }

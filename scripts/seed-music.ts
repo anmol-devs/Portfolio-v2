@@ -16,6 +16,7 @@ import {
 } from "../src/server/music/library.js";
 import { inspectAudioFile, type AudioInspection } from "../src/server/media/audio-file.js";
 import { buildMediaStorageKey, inspectMediaFile } from "../src/server/media/validation.js";
+import { parseLrc } from "../src/server/music/lyrics.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -164,6 +165,7 @@ async function main() {
       order: entry.order,
       audio: entry.audioFile.relativePath,
       cover: entry.coverFile?.relativePath ?? null,
+      lyrics: entry.lyricsFile?.relativePath ?? null,
       existing: Boolean(entry.existingTrack),
       issues: entry.issues,
     })),
@@ -182,9 +184,11 @@ async function main() {
   let uploadedCovers = 0;
   let reusedAudio = 0;
   let reusedCovers = 0;
+  let lyricsImported = 0;
   let originalAudioBytes = 0;
   let optimizedAudioBytes = 0;
   const warnings: string[] = [];
+  const missingLyrics: string[] = [];
 
   async function ensureAudioAsset(file: MusicSourceFile, title: string) {
     const optimized = await optimizeAudio(file, tempDirectory);
@@ -304,6 +308,19 @@ async function main() {
         isPublished: true,
       };
       if (coverId) update.coverMediaId = coverId;
+      const parsedLyrics = entry.lyricsFile
+        ? parseLrc(await readFile(entry.lyricsFile.absolutePath, "utf8"))
+        : [];
+      const lyrics = audio.durationSeconds
+        ? parsedLyrics.filter((line) => line.timeSeconds <= audio.durationSeconds! + 1)
+        : parsedLyrics;
+      if (parsedLyrics.length > lyrics.length) {
+        warnings.push(`${entry.title}: ${parsedLyrics.length - lyrics.length} lyric lines are outside the supplied audio duration and were omitted`);
+      }
+      if (lyrics.length > 0) lyricsImported += 1;
+      else missingLyrics.push(entry.title);
+      update.lyrics = lyrics;
+      update.hasLyrics = lyrics.length > 0;
 
       if (entry.existingTrack) {
         await MusicTrack.updateOne({ _id: entry.existingTrack.id }, { $set: update }, { runValidators: true });
@@ -324,6 +341,8 @@ async function main() {
     optimizedAudioBytes,
     audioBytesSaved: Math.max(0, originalAudioBytes - optimizedAudioBytes),
     unpublishedTracks: missingTracks.length,
+    lyricsImported,
+    missingLyrics,
   };
   report.warnings = warnings;
   console.log(JSON.stringify(report, null, 2));

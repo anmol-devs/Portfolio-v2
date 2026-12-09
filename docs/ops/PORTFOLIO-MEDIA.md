@@ -1,6 +1,6 @@
 # Portfolio Media
 
-Status: supplied assets uploaded and database references established on 2026-11-29. The hero now renders its artwork and portrait directly from these database-backed media references.
+Status: supplied assets uploaded and database references established on 2026-12-10. The hero renders its artwork and portrait directly from these database-backed media references.
 
 ## Source Folder
 
@@ -48,13 +48,14 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 
 - The supplied licensed library is `Songs/` in the repository root. It remains local-only and is ignored by Git; never commit its audio or artwork.
 - The import is folder-driven and contains no hardcoded song list. Folder names determine language, filenames determine display titles, stored artists/order are preserved for matched tracks, new files fill missing slots, and unmatched old records are unpublished rather than deleted.
-- The supplied library currently contains 15 audio files and 15 covers. `Barbaad` was added from its filename-derived title and artist, `Hijra De Saal x Fallin Apart` was applied from the supplied variant filename, and the unmatched `Hamari Adhuri Kahani` record was unpublished.
-- All 15 published tracks now resolve to active optimized audio and cover MediaAssets. The public CSP explicitly permits Vercel Blob media playback.
+- The supplied library currently contains 14 audio files, 14 covers and 13 LRC files. The new `Barbaad` filename was imported from its filename-derived title and artist, and the variant `Hijra De Saal x Fallin Apart` filename was matched to its existing record. `Maria Maria` and the unmatched `Hamari Adhuri Kahani` remain stored but unpublished; only records backed by the current `Songs/` folder are public.
+- All 14 published tracks resolve to active optimized audio and cover MediaAssets. The public CSP explicitly permits Vercel Blob media playback.
 - Do not download, scrape or redistribute Spotify audio or artwork. Spotify Premium does not authorize a custom player. Only user-supplied licensed MP3/M4A files and cover images may be attached.
-- Current layout: `Punjabi Songs/` and `Hindi Songs/` subfolders. Audio may be MP3 or M4A; a same-stem or title-matching sidecar cover may be JPEG, PNG, WebP or AVIF.
+- Current layout: `Punjabi Songs/` and `Hindi Songs/` subfolders. Audio may be MP3 or M4A; a same-stem or title-matching sidecar cover may be JPEG, PNG, WebP or AVIF. A same-folder `.lrc` sidecar supplies timed lyrics.
 - Preview with `npm run db:music:seed`; apply with `npm run db:music:seed:apply`. The command is idempotent, reuses active MediaAssets by SHA-256 checksum, preserves existing media references and reports new, matched, missing and unpublished tracks.
-- Audio optimization uses an ffmpeg stream copy with metadata and embedded artwork removed, so the audio stream is never re-encoded or quality-reduced. This import reduced 74.3 MB of source audio to 60.7 MB while preserving the original audio streams.
-- Decoded PCM verification matches the supplied masters exactly. Most supplied MP3 masters are approximately 119–144 kbps; Aphrodite is 320 kbps. Further audible quality improvements require higher-bitrate source masters, not re-encoding the current files.
+- LRC parsing supports multiple timestamps per line, offsets, and word-timing markup. Timestamps outside the actual audio duration are discarded during import. Full lyric lines are stored in MongoDB but omitted from the initial page payload; the public player requests them lazily from `/api/music/[id]/lyrics` only after the Lyrics trigger is pressed. A track with no LRC sidecar is imported with `hasLyrics: false` and shows no lyrics control.
+- Audio optimization uses an ffmpeg stream copy with metadata and embedded artwork removed, so the audio stream is never re-encoded or quality-reduced. The current 14 referenced delivery files total 112.16 MB from 116.25 MB of supplied audio, saving about 4.1 MB without touching the audio stream.
+- Decoded PCM verification and stored durations match the supplied masters exactly. Ten supplied MP3 masters are 320 kbps and four are 128–129 kbps; further audible quality improvements require higher-bitrate source masters, not re-encoding the current files.
 - Stored track durations were audited against every supplied MP3 with a maximum difference of 0.000 seconds. The importer and admin audio uploader both read duration from the audio file itself; no duration is hardcoded.
 - Covers are center-cropped to 1000 × 1000 and encoded as WebP at quality 92 for delivery. Originals remain only in the ignored `Songs/` folder.
 - The direct Media Library audio uploader remains available for later admin replacements. Audio is limited to MP3/M4A at 25 MB and is verified before the MediaAsset is created.

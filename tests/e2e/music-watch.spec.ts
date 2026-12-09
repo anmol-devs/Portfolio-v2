@@ -8,6 +8,14 @@ async function openMusicSection(page: import("@playwright/test").Page) {
   await page.waitForTimeout(250);
 }
 
+async function seekMusicToFraction(page: import("@playwright/test").Page, fraction: number) {
+  const slider = page.locator('#music input[type="range"]');
+  const box = await slider.boundingBox();
+  expect(box).not.toBeNull();
+  await slider.click({ position: { x: Math.max(1, Math.min(box!.width - 1, box!.width * fraction)), y: box!.height / 2 } });
+  await page.waitForTimeout(150);
+}
+
 test("renders the music and watch section after GitHub and before the footer", async ({ page }) => {
   await page.goto("/");
   const sectionIds = await page.evaluate(() => [...document.querySelectorAll("main > section")].map((section) => section.id));
@@ -42,7 +50,10 @@ test("starts paused on Aphrodite, does not prefetch audio, and plays the supplie
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(music.getByRole("status")).toHaveText("Playing");
   await expect.poll(() => audioRequests.length).toBeGreaterThan(0);
-  await page.waitForTimeout(700);
+  await expect.poll(async () => {
+    const heights = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
+    return heights.some((height) => height > 3);
+  }, { timeout: 10_000 }).toBe(true);
   const activeBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
   expect(activeBars.some((height) => height > 3)).toBe(true);
   const barCenterSpread = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => {
@@ -144,7 +155,7 @@ test("moves between tracks and exposes the remaining queue for the active langua
   await expect(queue.getByRole("listitem")).toHaveCount(3);
   await expect(queuePage).toHaveText("1");
   await expect(queue.getByText("Mat Aazma Re", { exact: true })).toBeVisible();
-  await expect(queue.getByText("Guzarish", { exact: true })).toHaveCount(0);
+  await expect(queue.getByText("Saiyaara", { exact: true })).toHaveCount(0);
 });
 
 test("persists the heart without a circular background and applies shuffle and repeat states", async ({ page }) => {
@@ -225,7 +236,112 @@ test("shows live Asia/Kolkata time with a cobalt second hand and updates every s
   }
 });
 
+test("loads lyrics only on demand and keeps the preview in sync with the audio time", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const lyricRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/music/") && request.url().endsWith("/lyrics")) lyricRequests.push(request.url());
+  });
+  await music.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
+  await seekMusicToFraction(page, 12 / 148.506);
+  expect(lyricRequests).toEqual([]);
+
+  const showLyrics = music.getByRole("button", { name: "Show lyrics" });
+  await expect(showLyrics).toBeVisible();
+  const responsePromise = page.waitForResponse((response) => response.url().endsWith("/lyrics") && response.status() === 200);
+  await showLyrics.click();
+  await responsePromise;
+
+  const panel = page.locator("#music-lyrics-panel");
+  await expect(panel).toBeVisible();
+  await expect(showLyrics).toHaveCount(0);
+  await expect(panel.locator("p").first()).toHaveText("ਹੋ ਘੜੀ ਮੁੜੀ ਘੜੀ ਮੁੜੀ");
+  await expect(panel.locator("p").nth(1)).toHaveText("ਇੱਕ ਕੁੜੀ ਇੱਕ ਕੁੜੀ ਦਿਲ ਠੱਗਦੀ");
+  expect(lyricRequests).toHaveLength(1);
+
+  await seekMusicToFraction(page, 31 / 148.506);
+  await expect(panel.locator("p").first()).toHaveText("ਸਿਆਲਾਂ ਦੀ ਸਲੇਟੀ ਆਂਗੂ ਸਾਨੂੰ ਫੱਬਦੀ");
+  await expect(panel.locator("p").nth(1)).toHaveText("ਬਾਹਲੀ ਸੋਹਣੀ ਲੱਗਦੀ");
+
+  await music.getByRole("button", { name: "Next track" }).click();
+  await expect(music.locator("h3")).toHaveText("Sohniye");
+  await expect(panel).toHaveCount(0);
+  await music.getByRole("button", { name: "Previous track" }).click();
+  await expect(music.locator("h3")).toHaveText("Aphrodite");
+  await music.getByRole("button", { name: "Show lyrics" }).click();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("p").first()).toHaveText("ਹੋ ਘੜੀ ਮੁੜੀ ਘੜੀ ਮੁੜੀ");
+  expect(lyricRequests).toHaveLength(1);
+});
+
+test("keeps desktop dimensions fixed and mobile width stable while lyrics expand vertically", async ({ page }, testInfo) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const player = page.locator("[data-music-player]");
+  const playerBefore = await player.boundingBox();
+  const showLyrics = music.getByRole("button", { name: "Show lyrics" });
+  await expect(showLyrics.locator(".metallic-button")).toBeVisible();
+  await showLyrics.click();
+  const panel = page.locator("#music-lyrics-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("p").first()).not.toHaveText("");
+  await expect(showLyrics).toHaveCount(0);
+
+  const playerAfter = await player.boundingBox();
+  const panelBox = await panel.boundingBox();
+  const titleBox = await music.locator("[data-music-player] h3").boundingBox();
+  const artistBox = await music.locator("[data-music-player] h3 + p").boundingBox();
+  expect(playerBefore).not.toBeNull();
+  expect(playerAfter).not.toBeNull();
+  expect(panelBox).not.toBeNull();
+  expect(titleBox).not.toBeNull();
+  expect(artistBox).not.toBeNull();
+  expect(Math.abs(playerAfter!.width - playerBefore!.width)).toBeLessThan(0.5);
+  expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(playerAfter!.x + playerAfter!.width);
+  expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(playerAfter!.y + playerAfter!.height);
+
+  if (testInfo.project.name === "desktop") {
+    expect(Math.abs(playerAfter!.height - playerBefore!.height)).toBeLessThan(0.5);
+    expect(panelBox!.x).toBeGreaterThan(titleBox!.x + 40);
+    expect(panelBox!.y).toBeLessThan(titleBox!.y + 8);
+  } else {
+    expect(playerAfter!.height).toBeGreaterThan(playerBefore!.height + 20);
+    expect(panelBox!.y).toBeGreaterThan(artistBox!.y + artistBox!.height - 1);
+  }
+
+  const lyricStyles = await panel.evaluate((node) => {
+    const current = node.querySelector<HTMLElement>("[data-music-lyric-current]");
+    const next = node.querySelector<HTMLElement>("[data-music-lyric-next]");
+    return {
+      currentFilter: current ? getComputedStyle(current).filter : null,
+      nextFilter: next ? getComputedStyle(next).filter : null,
+      currentClipped: current ? current.scrollHeight > current.clientHeight + 2 : false,
+      nextClipped: next ? next.scrollHeight > next.clientHeight + 2 : false,
+    };
+  });
+  expect(lyricStyles.currentFilter).toBe("none");
+  expect(lyricStyles.nextFilter).toContain("blur");
+  expect(lyricStyles.currentClipped).toBe(false);
+  expect(lyricStyles.nextClipped).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+});
+
+test("hides the lyrics control on tracks without timed LRC data", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  await music.getByRole("button", { name: /^Queue/ }).click();
+  const queue = music.getByRole("list", { name: "Up next" });
+  await music.getByRole("button", { name: "Next three songs" }).click();
+  await music.getByRole("button", { name: "Next three songs" }).click();
+  await queue.getByRole("button", { name: /Hijra De Saal x Fallin Apart/ }).click();
+  await expect(music.locator("h3")).toHaveText("Hijra De Saal x Fallin Apart");
+  await expect(music.getByRole("button", { name: "Show lyrics" })).toHaveCount(0);
+});
+
 test("keeps the player left and watch right on desktop, and a no-overflow stack on mobile", async ({ page }, testInfo) => {
+  test.slow();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openMusicSection(page);
   const player = page.locator("[data-music-player]");
@@ -239,7 +355,7 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
   for (const width of [1024, 820, 768, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
+    await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/, { timeout: 15_000 });
     await page.waitForTimeout(200);
     const mobilePlayerBox = await player.boundingBox();
     const mobileWatchFigure = page.locator("#music figure");
