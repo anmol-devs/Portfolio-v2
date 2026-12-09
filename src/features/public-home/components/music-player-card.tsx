@@ -253,7 +253,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   });
 
   return (
-    <div data-music-player className="relative overflow-hidden rounded-[1.8rem] border border-line/80 bg-surface p-4 shadow-[0_30px_80px_-46px_rgba(0,0,0,0.95)] sm:p-5">
+    <div data-music-player className="relative overflow-hidden rounded-[1.55rem] border border-line/80 bg-surface p-3.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:p-4">
       <audio
         ref={audioRef}
         src={audioSrc}
@@ -342,77 +342,78 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="relative mx-auto mt-5 aspect-square w-[min(62vw,13rem)] sm:w-[13.5rem]">
-        <motion.div
-          aria-hidden="true"
-          className="absolute inset-5 rounded-[2rem] bg-focus/20 blur-2xl"
-          animate={{ opacity: isPlaying ? 0.85 : 0.3, scale: isPlaying ? 1.06 : 0.94 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        />
-        <AnimatePresence initial={false}>
+      <div className="mt-4 flex items-center gap-4">
+        <div className="relative size-[5.5rem] shrink-0 sm:size-24">
           <motion.div
-            key={currentTrack?.id ?? "empty-cover"}
-            {...makeCoverMotion(motionProfile)}
-            className="absolute inset-0 overflow-hidden rounded-[1.45rem] border border-white/10 bg-surface-raised"
-          >
-            {currentTrack?.cover ? (
-              <motion.div
-                className="absolute inset-0"
-                animate={isPlaying ? { scale: 1.08, rotate: [0, 2, 0, -2, 0] } : { scale: 1, rotate: 0 }}
-                transition={isPlaying
-                  ? { scale: { duration: 0.45, ease: [0.22, 1, 0.36, 1] }, rotate: { duration: 8, repeat: Infinity, ease: "easeInOut" } }
-                  : { duration: 0.35 }}
-              >
-                <Image
-                  src={currentTrack.cover.src}
-                  alt={currentTrack.cover.alt}
-                  fill
-                  sizes="(max-width: 1024px) 62vw, 216px"
-                  className="object-cover"
-                />
-              </motion.div>
-            ) : (
-              <div className="grid size-full place-items-center">
-                <Music2 aria-hidden="true" className="size-16 text-ink-muted/30" strokeWidth={1.1} />
-              </div>
-            )}
-            <div aria-hidden="true" className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/8" />
-          </motion.div>
-        </AnimatePresence>
+            aria-hidden="true"
+            className="absolute inset-2 rounded-2xl bg-focus/20 blur-xl"
+            animate={{ opacity: isPlaying ? 0.85 : 0.3, scale: isPlaying ? 1.06 : 0.94 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          />
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={currentTrack?.id ?? "empty-cover"}
+              {...makeCoverMotion(motionProfile)}
+              className="absolute inset-0 overflow-hidden rounded-[1.15rem] border border-white/10 bg-surface-raised"
+            >
+              {currentTrack?.cover ? (
+                <motion.div
+                  className="absolute inset-0"
+                  animate={isPlaying ? { scale: 1.08, rotate: [0, 2, 0, -2, 0] } : { scale: 1, rotate: 0 }}
+                  transition={isPlaying
+                    ? { scale: { duration: 0.45, ease: [0.22, 1, 0.36, 1] }, rotate: { duration: 8, repeat: Infinity, ease: "easeInOut" } }
+                    : { duration: 0.35 }}
+                >
+                  <Image
+                    src={currentTrack.cover.src}
+                    alt={currentTrack.cover.alt}
+                    fill
+                    sizes="112px"
+                    className="object-cover"
+                  />
+                </motion.div>
+              ) : (
+                <div className="grid size-full place-items-center">
+                  <Music2 aria-hidden="true" className="size-8 text-ink-muted/30" strokeWidth={1.1} />
+                </div>
+              )}
+              <div aria-hidden="true" className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/8" />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${currentTrack?.id ?? "empty-meta"}-${motionProfile.kind}-${motionProfile.direction}`}
+              initial={motionProfile.kind === "language"
+                ? { opacity: 0, x: motionProfile.direction * 10, filter: "blur(5px)" }
+                : { opacity: 0, y: motionProfile.direction * 6 }}
+              animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px)" }}
+              exit={motionProfile.kind === "language"
+                ? { opacity: 0, x: motionProfile.direction * -10, filter: "blur(5px)" }
+                : { opacity: 0, y: motionProfile.direction * -6 }}
+              transition={{ duration: motionProfile.kind === "language" ? 0.35 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <h3 className="truncate text-base font-semibold tracking-[-0.02em] text-ink sm:text-lg">{currentTrack?.title ?? "No track selected"}</h3>
+              <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
+            </motion.div>
+          </AnimatePresence>
+          <p role="status" aria-live="polite" className={`mt-1.5 text-[0.68rem] leading-4 sm:text-xs ${failedTrackIds.includes(currentTrack?.id ?? "") || !currentTrack?.audioUrl ? "text-accent" : "text-ink-muted"}`}>
+            {!currentTrack
+              ? "This playlist has no published tracks."
+              : failedTrackIds.includes(currentTrack.id)
+                ? "Audio unavailable. Attach a licensed file in the media library."
+                : !currentTrack.audioUrl
+                  ? "Licensed audio not attached yet. Playback is disabled."
+                  : isPlaying
+                    ? "Playing in your browser."
+                    : "Paused."}
+          </p>
+        </div>
       </div>
 
-      <div className="relative mt-4 min-h-[3.6rem] text-center">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={`${currentTrack?.id ?? "empty-meta"}-${motionProfile.kind}-${motionProfile.direction}`}
-            initial={motionProfile.kind === "language"
-              ? { opacity: 0, x: motionProfile.direction * 10, filter: "blur(5px)" }
-              : { opacity: 0, y: motionProfile.direction * 6 }}
-            animate={{ opacity: 1, x: 0, y: 0, filter: "blur(0px)" }}
-            exit={motionProfile.kind === "language"
-              ? { opacity: 0, x: motionProfile.direction * -10, filter: "blur(5px)" }
-              : { opacity: 0, y: motionProfile.direction * -6 }}
-            transition={{ duration: motionProfile.kind === "language" ? 0.35 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <h3 className="truncate text-lg font-semibold tracking-[-0.02em] text-ink">{currentTrack?.title ?? "No track selected"}</h3>
-            <p className="mt-0.5 truncate text-sm text-ink-muted">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      <p role="status" aria-live="polite" className={`mt-1 min-h-5 text-center text-xs ${failedTrackIds.includes(currentTrack?.id ?? "") || !currentTrack?.audioUrl ? "text-accent" : "text-ink-muted"}`}>
-        {!currentTrack
-          ? "This playlist has no published tracks."
-          : failedTrackIds.includes(currentTrack.id)
-            ? "Audio unavailable. Attach a licensed file in the media library."
-            : !currentTrack.audioUrl
-              ? "Licensed audio not attached yet. Playback is disabled."
-              : isPlaying
-                ? "Playing in your browser."
-                : "Paused."}
-      </p>
-
-      <div className="mt-4">
+      <div className="mt-3.5">
         <div
           className="music-progress group relative h-6 w-full"
           data-dragging={dragging}
@@ -445,7 +446,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
+      <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:gap-2">
         <button
           type="button"
           aria-label={shuffle ? "Shuffle on" : "Shuffle off"}
@@ -465,7 +466,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           aria-label={isPlaying ? "Pause" : "Play"}
           whileHover={audioAvailable ? { scale: 1.04 } : undefined}
           whileTap={audioAvailable ? { scale: 0.96 } : undefined}
-          className="inline-flex size-14 items-center justify-center rounded-full bg-paper text-paper-ink disabled:cursor-not-allowed disabled:opacity-35"
+          className="inline-flex size-12 items-center justify-center rounded-full bg-paper text-paper-ink disabled:cursor-not-allowed disabled:opacity-35"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -500,7 +501,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         onClick={() => setQueueOpen((open) => !open)}
         aria-expanded={queueOpen}
         aria-controls="music-queue"
-        className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 border-t border-line/60 pt-3 text-left text-xs text-ink-muted transition-colors hover:text-ink"
+        className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 border-t border-line/60 pt-3 text-left text-xs text-ink-muted transition-colors hover:text-ink"
       >
         <span className="inline-flex items-center gap-2"><ListMusic aria-hidden="true" className="size-4" /> Queue <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[0.55rem]">{queueEntries.length}</span></span>
         <ChevronDown aria-hidden="true" className={`size-4 transition-transform duration-200 ${queueOpen ? "rotate-180" : ""}`} />

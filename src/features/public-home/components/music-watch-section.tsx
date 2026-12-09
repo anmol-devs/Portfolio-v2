@@ -20,7 +20,7 @@ export function MusicWatchSection({
         <SectionHeading id="music-heading" icon={AudioLines} title={title} />
         <p className="mt-2 max-w-[42rem] text-sm leading-6 text-ink-muted sm:text-base">{intro}</p>
 
-        <div className="mt-6 grid gap-7 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="mt-6 grid gap-7 lg:grid-cols-[minmax(0,25rem)_280px] lg:items-center lg:justify-between">
           <MusicPlayerCard playlists={playlists} />
           <div className="justify-self-center lg:justify-self-end">
             <LiveWatchFace />
