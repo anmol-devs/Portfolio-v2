@@ -1,6 +1,7 @@
 import "server-only";
 import { isValidObjectId } from "mongoose";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
+import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
 import { connectDB } from "@/server/db/connection";
 import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import type {
@@ -41,6 +42,8 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
     projectsTitle: settings.sectionCopy.projectsTitle,
     experienceTitle: settings.sectionCopy.experienceTitle,
     githubTitle: settings.sectionCopy.githubTitle,
+    musicTitle: settings.sectionCopy.musicTitle || DEFAULT_MUSIC_TITLE,
+    musicIntro: settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO,
     contactTitle: settings.sectionCopy.contactTitle,
     contactCta: settings.sectionCopy.contactCta,
     footerNote: settings.sectionCopy.footerNote,

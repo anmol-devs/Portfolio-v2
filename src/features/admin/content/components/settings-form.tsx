@@ -81,6 +81,8 @@ export function SettingsForm({ settings }: { settings: SettingsAdminData }) {
           <AdminTextField id="projectsTitle" name="projectsTitle" label="Projects title" defaultValue={settings.projectsTitle} maxLength={60} required />
           <AdminTextField id="experienceTitle" name="experienceTitle" label="Experience title" defaultValue={settings.experienceTitle} maxLength={60} required />
           <AdminTextField id="githubTitle" name="githubTitle" label="GitHub title" defaultValue={settings.githubTitle} maxLength={60} required />
+          <AdminTextField id="musicTitle" name="musicTitle" label="Music title" defaultValue={settings.musicTitle} maxLength={80} required />
+          <AdminTextField id="musicIntro" name="musicIntro" label="Music intro" defaultValue={settings.musicIntro} maxLength={180} required />
           <AdminTextField id="contactTitle" name="contactTitle" label="Contact title" defaultValue={settings.contactTitle} maxLength={60} required />
           <AdminTextField id="contactCta" name="contactCta" label="Contact CTA" defaultValue={settings.contactCta} maxLength={80} required />
           <AdminTextField id="footerNote" name="footerNote" label="Footer note" defaultValue={settings.footerNote} maxLength={120} required />

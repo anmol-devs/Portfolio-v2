@@ -2,7 +2,7 @@ import { Schema, type Document as MongooseDocument } from "mongoose";
 import { getModel } from "@/server/db/model";
 import { isHttpUrl } from "@/server/db/validation";
 
-export type MediaKind = "image" | "document";
+export type MediaKind = "image" | "document" | "audio";
 export type MediaStatus = "active" | "trash";
 
 export interface IMediaAsset extends MongooseDocument {
@@ -15,6 +15,7 @@ export interface IMediaAsset extends MongooseDocument {
   sizeBytes: number;
   width?: number;
   height?: number;
+  durationSeconds?: number;
   altText?: string;
   checksum?: string;
   status: MediaStatus;
@@ -24,11 +25,19 @@ export interface IMediaAsset extends MongooseDocument {
   updatedAt: Date;
 }
 
-const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "image/avif", "application/pdf"];
+const allowedMimeTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "application/pdf",
+  "audio/mpeg",
+  "audio/mp4",
+];
 
 const mediaAssetSchema = new Schema<IMediaAsset>(
   {
-    kind: { type: String, enum: ["image", "document"], required: true, index: true },
+    kind: { type: String, enum: ["image", "document", "audio"], required: true, index: true },
     provider: { type: String, enum: ["vercel-blob"], default: "vercel-blob", required: true },
     storageKey: { type: String, required: true, trim: true },
     url: { type: String, required: true, trim: true, validate: { validator: isHttpUrl, message: "Media URL must be HTTP(S)" } },
@@ -37,6 +46,7 @@ const mediaAssetSchema = new Schema<IMediaAsset>(
     sizeBytes: { type: Number, required: true, min: 1 },
     width: { type: Number, min: 1 },
     height: { type: Number, min: 1 },
+    durationSeconds: { type: Number, min: 0.1 },
     altText: { type: String, trim: true, maxlength: 300 },
     checksum: { type: String, trim: true, maxlength: 128 },
     status: { type: String, enum: ["active", "trash"], default: "active", index: true },

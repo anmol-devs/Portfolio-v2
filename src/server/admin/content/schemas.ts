@@ -54,6 +54,8 @@ export const settingsContentSchema = z.object({
   projectsTitle: z.string().trim().min(1).max(60),
   experienceTitle: z.string().trim().min(1).max(60),
   githubTitle: z.string().trim().min(1).max(60),
+  musicTitle: z.string().trim().min(1).max(80),
+  musicIntro: z.string().trim().min(10).max(180),
   contactTitle: z.string().trim().min(1).max(60),
   contactCta: z.string().trim().min(1).max(80),
   footerNote: z.string().trim().min(1).max(120),

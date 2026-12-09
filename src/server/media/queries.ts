@@ -28,6 +28,7 @@ export async function getMediaForAdmin({ query = "", status = "active" }: { quer
     sizeBytes: asset.sizeBytes,
     width: asset.width,
     height: asset.height,
+    durationSeconds: asset.durationSeconds,
     altText: asset.altText ?? "",
     status: asset.status,
     url: asset.url,

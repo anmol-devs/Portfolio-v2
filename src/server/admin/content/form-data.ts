@@ -55,6 +55,8 @@ export function parseSettingsForm(formData: FormData) {
     projectsTitle: readFormString(formData, "projectsTitle"),
     experienceTitle: readFormString(formData, "experienceTitle"),
     githubTitle: readFormString(formData, "githubTitle"),
+    musicTitle: readFormString(formData, "musicTitle"),
+    musicIntro: readFormString(formData, "musicIntro"),
     contactTitle: readFormString(formData, "contactTitle"),
     contactCta: readFormString(formData, "contactCta"),
     footerNote: readFormString(formData, "footerNote"),

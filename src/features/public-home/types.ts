@@ -61,6 +61,25 @@ export type MediaImageView = {
   alt: string;
 };
 
+export type MusicLanguage = import("@/config/music").MusicLanguage;
+
+export type MusicTrackView = {
+  id: string;
+  title: string;
+  artist: string;
+  language: MusicLanguage;
+  durationSeconds?: number;
+  cover?: MediaImageView;
+  audioUrl?: string;
+  audioMimeType?: string;
+};
+
+export type MusicPlaylistView = {
+  language: MusicLanguage;
+  label: string;
+  tracks: readonly MusicTrackView[];
+};
+
 export type HeroImageView = MediaImageView;
 
 export type HeroView = {
@@ -75,6 +94,8 @@ export type SectionCopyView = {
   projectsTitle: string;
   experienceTitle: string;
   githubTitle: string;
+  musicTitle: string;
+  musicIntro: string;
   contactTitle: string;
   contactCta: string;
   footerNote: string;
@@ -123,6 +144,7 @@ export type HomePageData = {
   projects: readonly ProjectView[];
   experiences: readonly ExperienceView[];
   githubActivity: GitHubActivityView;
+  music: readonly MusicPlaylistView[];
 };
 
 export type AboutPageData = {

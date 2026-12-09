@@ -43,3 +43,12 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 - Production keeps Next.js SSRF protection enabled.
 - Local development allows private-IP image resolution because this machine's network resolves the public Blob hostname through NAT64.
 - Blob media is public-read and delivered from Vercel's CDN.
+
+## Music Intake
+
+- The licensed music library path is `D:\Personal\Projects\Portfolio Media\music`. It was not present on 2026-12-09, so the 15 approved track records were seeded without audio or cover references and public playback is cleanly disabled.
+- Do not download, scrape or redistribute Spotify audio or artwork. Spotify Premium does not authorize a custom player. Only user-supplied licensed MP3/M4A files and cover images may be attached.
+- Recommended layout: `punjabi/` and `hindi/` subfolders, audio named `Title - Artist.mp3` or `.m4a`, with an optional same-name cover in JPEG, PNG, WebP or AVIF. A root `manifest.json` can map exact files with `language`, `title`, `artist`, `audio` and `cover` fields.
+- Dry-run the import with `npm run db:music:seed`; apply it with `npm run db:music:seed:apply`. The command is idempotent, uploads only present licensed files, reuses active MediaAssets by SHA-256 checksum, preserves existing media references and reports every missing file.
+- Audio is limited to MP3/M4A at 25 MB. The browser uploads directly to Vercel Blob and the server verifies the Blob metadata, magic bytes and exact duration before creating the MediaAsset.
+- Music cover and audio references protect their MediaAssets from trash. Deleting a track never deletes its library media.

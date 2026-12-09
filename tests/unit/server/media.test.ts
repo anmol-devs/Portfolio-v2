@@ -44,4 +44,16 @@ describe("media validation", () => {
     });
     expect(key).toBe("portfolio_dev/images/2026/11/hero-photo-abc123.png");
   });
+
+  it("places audio in its own storage folder", () => {
+    const key = buildMediaStorageKey({
+      databaseName: "portfolio_dev",
+      kind: "audio",
+      fileName: "Aphrodite.mp3",
+      extension: "mp3",
+      now: new Date("2026-12-09T00:00:00Z"),
+      id: "abc123",
+    });
+    expect(key).toBe("portfolio_dev/audio/2026/12/aphrodite-abc123.mp3");
+  });
 });

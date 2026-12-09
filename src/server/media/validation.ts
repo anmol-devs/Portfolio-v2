@@ -6,6 +6,9 @@ export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 export const MAX_REQUEST_BYTES = 5 * 1024 * 1024;
 
+export type MediaStorageKind = "image" | "document" | "audio";
+export type MediaStorageExtension = "jpg" | "png" | "webp" | "avif" | "pdf" | "mp3" | "m4a";
+
 export type MediaInspection = {
   kind: "image" | "document";
   mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "application/pdf";
@@ -49,6 +52,16 @@ function safeStem(fileName: string) {
     .slice(0, 80) || "file";
 }
 
+function safeDatabaseName(databaseName: string) {
+  return databaseName.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+}
+
+export function buildAudioStoragePrefix(databaseName: string, now = new Date()) {
+  const year = String(now.getUTCFullYear());
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  return `${safeDatabaseName(databaseName)}/audio/${year}/${month}`;
+}
+
 export function buildMediaStorageKey({
   databaseName,
   kind,
@@ -58,14 +71,14 @@ export function buildMediaStorageKey({
   id,
 }: {
   databaseName: string;
-  kind: MediaInspection["kind"];
+  kind: MediaStorageKind;
   fileName: string;
-  extension: MediaInspection["extension"];
+  extension: MediaStorageExtension;
   now?: Date;
   id: string;
 }) {
-  const safeDatabase = databaseName.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-  const folder = kind === "image" ? "images" : "documents";
+  const safeDatabase = safeDatabaseName(databaseName);
+  const folder = kind === "image" ? "images" : kind === "document" ? "documents" : "audio";
   const year = String(now.getUTCFullYear());
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
   const safeId = id.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);

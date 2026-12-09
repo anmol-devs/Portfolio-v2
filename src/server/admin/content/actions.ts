@@ -119,6 +119,8 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.sectionCopy.projectsTitle = parsed.data.projectsTitle;
   settings.sectionCopy.experienceTitle = parsed.data.experienceTitle;
   settings.sectionCopy.githubTitle = parsed.data.githubTitle;
+  settings.sectionCopy.musicTitle = parsed.data.musicTitle;
+  settings.sectionCopy.musicIntro = parsed.data.musicIntro;
   settings.sectionCopy.contactTitle = parsed.data.contactTitle;
   settings.sectionCopy.contactCta = parsed.data.contactCta;
   settings.sectionCopy.footerNote = parsed.data.footerNote;

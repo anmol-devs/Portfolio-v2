@@ -3,13 +3,16 @@ import type { Types } from "mongoose";
 import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { AboutPage, Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
+import { buildMusicPlaylists } from "@/features/public-home/music-player-logic";
 import type {
   AboutPageData,
   AboutView,
   ExperienceView,
   HeroImageView,
   HomePageData,
+  MusicPlaylistView,
   ProjectView,
   ResumeDocumentView,
   ResumePageData,
@@ -104,6 +107,8 @@ export async function getSiteView(): Promise<SiteView> {
       projectsTitle: settings.sectionCopy.projectsTitle,
       experienceTitle: settings.sectionCopy.experienceTitle,
       githubTitle: settings.sectionCopy.githubTitle,
+      musicTitle: settings.sectionCopy.musicTitle || DEFAULT_MUSIC_TITLE,
+      musicIntro: settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO,
       contactTitle: settings.sectionCopy.contactTitle,
       contactCta: settings.sectionCopy.contactCta,
       footerNote: settings.sectionCopy.footerNote,
@@ -303,12 +308,51 @@ export async function getAboutPageView(): Promise<AboutView> {
   };
 }
 
+export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.music, PORTFOLIO_CACHE_TAGS.media);
+
+  await connectDB();
+
+  const tracks = await MusicTrack.find({ isPublished: true }).sort({ order: 1, createdAt: 1 }).lean();
+  const mediaIds = tracks.flatMap((track) => [track.coverMediaId, track.audioMediaId]).filter(
+    (id): id is Types.ObjectId => Boolean(id),
+  );
+  const media = mediaIds.length
+    ? await MediaAsset.find({ _id: { $in: mediaIds }, status: "active" })
+        .select({ url: 1, width: 1, height: 1, altText: 1, kind: 1, mimeType: 1, durationSeconds: 1 })
+        .lean()
+    : [];
+  const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset]));
+
+  return buildMusicPlaylists(tracks.map((track) => {
+        const coverAsset = track.coverMediaId ? mediaById.get(track.coverMediaId.toString()) : undefined;
+        const audioAsset = track.audioMediaId ? mediaById.get(track.audioMediaId.toString()) : undefined;
+        const cover = resolveMediaImage(mediaById, track.coverMediaId);
+        const audio = audioAsset?.kind === "audio" && audioAsset.url ? audioAsset : undefined;
+
+        return {
+          id: track._id.toString(),
+          title: track.title,
+          artist: track.artist,
+          language: track.language,
+          durationSeconds: track.durationSeconds ?? audio?.durationSeconds ?? undefined,
+          cover: coverAsset?.kind === "image" ? cover : undefined,
+          audioUrl: audio?.url,
+          audioMimeType: audio?.mimeType,
+          order: track.order,
+        };
+      }));
+}
+
 export async function getHomePageData(): Promise<HomePageData> {
-  const [site, projects, techStack, experiences] = await Promise.all([
+  const [site, projects, techStack, experiences, music] = await Promise.all([
     getSiteView(),
     getFeaturedProjectsView(),
     getTechStackView(),
     getExperiencesView(),
+    getMusicPlaylistsView(),
   ]);
 
   const githubUsername =
@@ -323,6 +367,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     techStack,
     experiences,
     githubActivity,
+    music,
   };
 }
 

@@ -69,6 +69,8 @@ async function main() {
       projectsTitle: "Projects",
       experienceTitle: "Experience",
       githubTitle: "GitHub Activity",
+      musicTitle: "Good work needs rhythm.",
+      musicIntro: "Music keeps me in flow; Jaipur time keeps me grounded.",
       contactTitle: "Contact",
       contactCta: "Let's talk",
       footerNote: "Designed & built with intent",

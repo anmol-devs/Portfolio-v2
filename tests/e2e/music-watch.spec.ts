@@ -1,0 +1,219 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+async function openMusicSection(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  await page.locator("[data-music-player]").evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(250);
+}
+
+test("renders the music and watch section after GitHub and before the footer", async ({ page }) => {
+  await page.goto("/");
+  const sectionIds = await page.evaluate(() => [...document.querySelectorAll("main > section")].map((section) => section.id));
+  expect(sectionIds.at(-1)).toBe("music");
+  expect(sectionIds.indexOf("github")).toBeLessThan(sectionIds.indexOf("music"));
+
+  const music = page.locator("#music");
+  await expect(music.getByRole("heading", { name: "Good work needs rhythm." })).toBeVisible();
+  await expect(music.getByText("Music keeps me in flow; Jaipur time keeps me grounded.")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+});
+
+test("starts on the Punjabi Aphrodite track, paused and cleanly disabled without licensed audio", async ({ page }) => {
+  const audioRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/\.(mp3|m4a)(\?|$)/i.test(request.url())) audioRequests.push(request.url());
+  });
+  await openMusicSection(page);
+  const music = page.locator("#music");
+
+  await expect(music.getByText("Aphrodite", { exact: true })).toBeVisible();
+  await expect(music.getByText("Arjan Dhillon", { exact: true })).toBeVisible();
+  await expect(music.getByText("8 tracks")).toBeVisible();
+  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+  await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeDisabled();
+  await expect(music.getByText("Licensed audio not attached yet. Playback is disabled.")).toBeVisible();
+  await expect(music.locator("audio")).not.toHaveAttribute("src", /.+/);
+  expect(audioRequests).toEqual([]);
+});
+
+test("opens the two-language menu from the three-dot control and switches to Hindi", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const trigger = music.getByRole("button", { name: "Choose language playlist" });
+  await trigger.click();
+
+  const menu = music.getByRole("menu", { name: "Language playlist" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(2);
+  await expect(menu.getByRole("menuitemradio", { name: "Punjabi Songs" })).toHaveAttribute("aria-checked", "true");
+  await expect(menu.getByRole("menuitemradio", { name: "Hindi Songs" })).toHaveAttribute("aria-checked", "false");
+  await expect(menu.getByRole("menuitemradio", { name: "Punjabi Songs" })).toBeFocused();
+
+  await menu.getByRole("menuitemradio", { name: "Hindi Songs" }).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(music.locator("h3")).toHaveText("Tu Chahiye");
+  await expect(music.getByText("Pritam, Atif Aslam", { exact: true })).toBeVisible();
+  await expect(music.getByText("7 tracks")).toBeVisible();
+  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+});
+
+test("supports keyboard and outside-click dismissal for the language menu", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const trigger = music.getByRole("button", { name: "Choose language playlist" });
+
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  const menu = music.getByRole("menu", { name: "Language playlist" });
+  await expect(menu.getByRole("menuitemradio", { name: "Punjabi Songs" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitemradio", { name: "Hindi Songs" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(menu.getByRole("menuitemradio", { name: "Punjabi Songs" })).toBeFocused();
+
+  await music.getByRole("heading", { name: "Good work needs rhythm." }).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("moves between tracks and exposes the remaining queue for the active language", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+
+  await music.getByRole("button", { name: "Next track" }).click();
+  await expect(music.locator("h3")).toHaveText("Sohniye");
+  await music.getByRole("button", { name: "Previous track" }).click();
+  await expect(music.locator("h3")).toHaveText("Aphrodite");
+
+  const queueButton = music.getByRole("button", { name: /^Queue/ });
+  await expect(queueButton).toHaveAttribute("aria-expanded", "false");
+  await queueButton.click();
+  await expect(queueButton).toHaveAttribute("aria-expanded", "true");
+  const queue = music.getByRole("list", { name: "Up next" });
+  await expect(queue.getByRole("listitem")).toHaveCount(7);
+  await expect(queue.getByText("Sohniye", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Hijra De Saal", { exact: true })).toBeVisible();
+  await expect(queue.locator("button").first()).toBeDisabled();
+
+  await music.getByRole("button", { name: "Choose language playlist" }).click();
+  await music.getByRole("menuitemradio", { name: "Hindi Songs" }).click();
+  await expect(queueButton).toHaveAttribute("aria-expanded", "true");
+  await expect(queue.getByRole("listitem")).toHaveCount(6);
+  await expect(queue.getByText("Mat Aazma Re", { exact: true })).toBeVisible();
+});
+
+test("persists the heart without a circular background and applies shuffle and repeat states", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const heart = music.getByRole("button", { name: "Like Aphrodite" });
+
+  const heartStyle = await heart.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, borderRadius: style.borderRadius };
+  });
+  expect(heartStyle.background).toBe("rgba(0, 0, 0, 0)");
+
+  await heart.click();
+  const unlike = music.getByRole("button", { name: "Unlike Aphrodite" });
+  await expect(unlike).toHaveAttribute("aria-pressed", "true");
+  const stored = await page.evaluate(() => localStorage.getItem("portfolio:liked-music-tracks"));
+  expect(JSON.parse(stored ?? "[]")).toHaveLength(1);
+
+  await page.reload();
+  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  await expect(music.getByRole("button", { name: "Unlike Aphrodite" })).toHaveAttribute("aria-pressed", "true");
+  await music.getByRole("button", { name: "Unlike Aphrodite" }).click();
+  await expect(music.getByRole("button", { name: "Like Aphrodite" })).toHaveAttribute("aria-pressed", "false");
+
+  const shuffle = music.getByRole("button", { name: "Shuffle off" });
+  await expect(shuffle).toHaveAttribute("aria-pressed", "false");
+  await shuffle.click();
+  await expect(music.getByRole("button", { name: "Shuffle on" })).toHaveAttribute("aria-pressed", "true");
+
+  const repeatOff = music.getByRole("button", { name: /^Repeat off/ });
+  await expect(repeatOff).toHaveAttribute("aria-pressed", "false");
+  await repeatOff.click();
+  await expect(music.getByRole("button", { name: /^Repeat all/ })).toHaveAttribute("aria-pressed", "true");
+  await music.getByRole("button", { name: /^Repeat all/ }).click();
+  await expect(music.getByRole("button", { name: /^Repeat one/ })).toHaveAttribute("aria-pressed", "true");
+  await music.getByRole("button", { name: /^Repeat one/ }).click();
+  await expect(music.getByRole("button", { name: /^Repeat off/ })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("shows live Asia/Kolkata time with a cobalt second hand and updates every second", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  const music = page.locator("#music");
+  await music.scrollIntoViewIfNeeded();
+  const watch = music.getByRole("img", { name: /Current time in Jaipur, India/ });
+  await expect(watch).toBeVisible();
+  await expect(music.getByText("Asia/Kolkata", { exact: true })).toBeVisible();
+  await expect(music.getByText("Jaipur, India", { exact: true })).toBeVisible();
+
+  const time = music.locator("time");
+  await expect(time).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  const first = await time.textContent();
+  await page.waitForTimeout(1500);
+  const second = await time.textContent();
+  expect(second).not.toBe(first);
+  expect(second).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+
+  const secondHandStroke = await watch.locator('line[stroke="var(--focus-highlight)"]').evaluate((node) => getComputedStyle(node).stroke);
+  const colorNumbers = secondHandStroke.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  if (secondHandStroke.startsWith("lab(")) {
+    expect(colorNumbers[2]).toBeLessThan(-20);
+  } else if (secondHandStroke.startsWith("rgb")) {
+    expect(colorNumbers[2]).toBeGreaterThan(colorNumbers[0] + 20);
+  } else {
+    throw new Error(`Unexpected color serialization: ${secondHandStroke}`);
+  }
+});
+
+test("keeps the player left and watch right on desktop, and a no-overflow stack on mobile", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openMusicSection(page);
+  const player = page.locator("[data-music-player]");
+  const watch = page.locator("[data-watch-face]");
+  const playerBox = await player.boundingBox();
+  const watchBox = await watch.boundingBox();
+  expect(playerBox).not.toBeNull();
+  expect(watchBox).not.toBeNull();
+  expect(playerBox!.x + playerBox!.width).toBeLessThan(watchBox!.x);
+
+  for (const width of [1024, 820, 768, 640, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const mobilePlayerBox = await player.boundingBox();
+    const mobileWatchFigure = page.locator("#music figure");
+    const mobileWatchBox = await mobileWatchFigure.boundingBox();
+    expect(mobilePlayerBox).not.toBeNull();
+    expect(mobileWatchBox).not.toBeNull();
+    if (width >= 1024) {
+      expect(mobilePlayerBox!.x + mobilePlayerBox!.width).toBeLessThan(mobileWatchBox!.x);
+    } else {
+      expect(mobileWatchBox!.y).toBeGreaterThan(mobilePlayerBox!.y + mobilePlayerBox!.height);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+  }
+
+  expect(testInfo.project.name).toMatch(/desktop|mobile/);
+});
+
+test("has no serious or critical accessibility violations in the music section", async ({ page }) => {
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  await music.getByRole("button", { name: "Choose language playlist" }).click();
+  const menuResults = await new AxeBuilder({ page }).include("#music").analyze();
+  expect(menuResults.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await music.getByRole("button", { name: /^Queue/ }).click();
+  const queueResults = await new AxeBuilder({ page }).include("#music").analyze();
+  expect(queueResults.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+});

@@ -3,9 +3,11 @@ import { Container } from "@/components/ui/container";
 import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
 import { MediaGrid } from "@/features/admin/media/components/media-grid";
 import { MediaUploadForm } from "@/features/admin/media/components/media-upload-form";
+import { AudioUploadForm } from "@/features/admin/media/components/audio-upload-form";
 import { requireAdmin } from "@/server/auth/access";
 import { isBlobConfigured } from "@/lib/env.server";
 import { getMediaCounts, getMediaForAdmin } from "@/server/media/queries";
+import { getAudioUploadPrefix } from "@/server/media/audio";
 
 export const instant = false;
 
@@ -25,7 +27,7 @@ export default async function AdminMediaPage({
       <AdminPageHeader
         eyebrow="Content management"
         title="Media library."
-        description="Upload validated images and PDFs, manage alt text and references, and move unused assets through reversible trash."
+        description="Upload validated images, PDFs and audio, manage alt text and references, and move unused assets through reversible trash."
       />
 
       {params.error === "in-use" ? (
@@ -35,11 +37,18 @@ export default async function AdminMediaPage({
       ) : null}
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.72fr)_minmax(20rem,0.38fr)]">
-        <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-ink">Upload</h2>
-          <p className="mt-1 text-xs leading-5 text-ink-muted">JPEG, PNG, WebP, AVIF or PDF. Files are limited to 4 MB for reliable server uploads.</p>
-          <div className="mt-5"><MediaUploadForm configured={isBlobConfigured()} /></div>
-        </section>
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-ink">Image and PDF upload</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">JPEG, PNG, WebP, AVIF or PDF. Files are limited to 4 MB for reliable server uploads.</p>
+            <div className="mt-5"><MediaUploadForm configured={isBlobConfigured()} /></div>
+          </section>
+          <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-ink">Audio upload</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">MP3 or M4A up to 25 MB. Large files bypass the server request limit with a direct browser-to-Blob upload.</p>
+            <div className="mt-5"><AudioUploadForm configured={isBlobConfigured()} storagePrefix={getAudioUploadPrefix()} /></div>
+          </section>
+        </div>
         <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-ink">Library</h2>
           <dl className="mt-4 grid grid-cols-2 gap-3">

@@ -21,6 +21,8 @@ export type SettingsAdminData = {
   projectsTitle: string;
   experienceTitle: string;
   githubTitle: string;
+  musicTitle: string;
+  musicIntro: string;
   contactTitle: string;
   contactCta: string;
   footerNote: string;

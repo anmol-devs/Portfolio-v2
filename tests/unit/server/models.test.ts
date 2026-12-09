@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContactMessage, Experience, MediaAsset, Project, SocialLink, TechStackItem } from "@/server/db/models";
+import { ContactMessage, Experience, MediaAsset, MusicTrack, Project, SocialLink, TechStackItem } from "@/server/db/models";
 
 const validProject = {
   slug: "staywise-ai",
@@ -85,6 +85,45 @@ describe("MediaAsset model", () => {
     });
 
     await expect(media.validate()).resolves.toBeUndefined();
+  });
+
+  it("allows audio without alt text or image dimensions", async () => {
+    const media = new MediaAsset({
+      kind: "audio",
+      storageKey: "prod/audio/2026/12/aphrodite.mp3",
+      url: "https://example.com/aphrodite.mp3",
+      fileName: "aphrodite.mp3",
+      mimeType: "audio/mpeg",
+      sizeBytes: 2048,
+      durationSeconds: 180.5,
+    });
+
+    await expect(media.validate()).resolves.toBeUndefined();
+  });
+});
+
+describe("MusicTrack model", () => {
+  it("validates the supplied playlist fields and duplicate protection", async () => {
+    const track = new MusicTrack({
+      title: "Aphrodite",
+      artist: "Arjan Dhillon",
+      language: "punjabi",
+      order: 0,
+      isPublished: true,
+    });
+    await expect(track.validate()).resolves.toBeUndefined();
+
+    expect(MusicTrack.schema.indexes()).toContainEqual([
+      { language: 1, title: 1, artist: 1 },
+      { unique: true },
+    ]);
+
+    const invalid = new MusicTrack({ title: " ", artist: "", language: "english", order: -1 });
+    const error = await invalid.validate().catch((validationError) => validationError);
+    expect(error.errors.title).toBeDefined();
+    expect(error.errors.artist).toBeDefined();
+    expect(error.errors.language).toBeDefined();
+    expect(error.errors.order).toBeDefined();
   });
 });
 

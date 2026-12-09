@@ -77,7 +77,7 @@ About remains available from the footer but is not a dock item. Resume opens a d
 3. Selected Projects
 4. Experience
 5. GitHub Activity
-6. Closing Section (Pending Replacement)
+6. Music & Live Watch
 7. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
@@ -149,6 +149,15 @@ The home page has no separate About or Skills section. Technology names appear o
 - The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
 - The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.
 - The component collapses stats below the chart on narrow screens and never causes page-level horizontal overflow.
+
+## Music & Live Watch
+
+- Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow; Jaipur time keeps me grounded.`
+- Desktop places the music player left and a square live watch face right; mobile stacks the player first and watch below with no horizontal overflow.
+- Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
+- The player keeps artwork, title, artist, heart without a circular background, track-count pill, progress, elapsed/remaining time, shuffle, previous, play/pause, next, tri-state repeat and an expandable queue.
+- Playback uses one metadata-only audio element and loads a source only after playback is requested. Missing licensed audio leaves transport controls, progress and queue selection cleanly disabled.
+- The watch face uses Asia/Kolkata with a cobalt second hand, updates once per second, suspends while the tab is hidden and does not make any network request.
 
 ## Halftone Wordmark Footer
 

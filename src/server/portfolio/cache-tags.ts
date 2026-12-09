@@ -4,6 +4,7 @@ export const PORTFOLIO_CACHE_TAGS = {
   projects: "projects",
   techStack: "tech-stack",
   experience: "experience",
+  music: "music",
   socialLinks: "social-links",
   media: "media",
   githubActivity: "github-activity",
