@@ -33,6 +33,7 @@ import {
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
 import type { MusicLyricLine } from "@/features/public-home/types";
 import { MusicLyricsPreview } from "@/features/public-home/components/music-lyrics-preview";
+import { MusicSpectrumBars } from "@/features/public-home/components/music-spectrum-bars";
 import {
   getLikedMusicServerSnapshot,
   getLikedMusicSnapshot,
@@ -46,8 +47,6 @@ const iconButton = "inline-flex size-11 items-center justify-center rounded-full
 const pressedButton = "bg-white/[0.07] text-ink";
 const EMPTY_TRACKS: readonly MusicTrackView[] = [];
 const QUEUE_PAGE_SIZE = 3;
-const SPECTRUM_BARS = 7;
-const SPECTRUM_BAND_EDGES = [1, 2, 3, 5, 8, 13, 21, 34] as const;
 
 export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlaylistView[] }) {
   const [playlistIndex, setPlaylistIndex] = useState(() => getDefaultPlaylistIndex(playlists));
@@ -72,7 +71,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const spectrumRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const lyricsCacheRef = useRef(new Map<string, MusicLyricLine[]>());
   const lyricsAbortRef = useRef<AbortController | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -120,43 +118,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, [menuOpen]);
-
-  useEffect(() => {
-    const bars = spectrumRefs.current;
-    const resetBars = () => {
-      for (const bar of bars) if (bar) bar.style.height = "3px";
-    };
-    if (!isPlaying || !analyserRef.current) {
-      resetBars();
-      return;
-    }
-
-    const analyser = analyserRef.current;
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    let frame: number | undefined;
-    const draw = () => {
-      analyser.getByteFrequencyData(data);
-      const levels = Array.from({ length: SPECTRUM_BARS }, (_, index) => {
-        const start = SPECTRUM_BAND_EDGES[index] ?? 1;
-        const end = SPECTRUM_BAND_EDGES[index + 1] ?? data.length;
-        let total = 0;
-        for (let bin = start; bin < Math.min(end, data.length); bin += 1) total += data[bin] ?? 0;
-        return total / Math.max(1, Math.min(end, data.length) - start);
-      });
-      const peak = Math.max(1, ...levels);
-      for (let index = 0; index < bars.length; index += 1) {
-        const bar = bars[index];
-        if (!bar) continue;
-        bar.style.height = `${3 + Math.round((levels[index] / peak) ** 0.8 * 15)}px`;
-      }
-      frame = window.requestAnimationFrame(draw);
-    };
-    draw();
-    return () => {
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-      resetBars();
-    };
-  }, [isPlaying]);
 
   useEffect(() => () => {
     lyricsAbortRef.current?.abort();
@@ -267,7 +228,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         }
         const analyser = context.createAnalyser();
         analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.82;
+        analyser.smoothingTimeConstant = 0.72;
         const source = context.createMediaElementSource(audio);
         source.connect(analyser);
         analyser.connect(context.destination);
@@ -424,19 +385,9 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         }}
       />
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-5 shrink-0 items-center gap-[2px]" aria-hidden="true">
-            {Array.from({ length: SPECTRUM_BARS }, (_, index) => (
-              <span
-                key={index}
-                ref={(node) => { spectrumRefs.current[index] = node; }}
-                data-spectrum-bar
-                className="w-[2px] rounded-full bg-success transition-[height] duration-75 ease-out"
-                style={{ height: "3px" }}
-              />
-            ))}
-          </div>
+          <MusicSpectrumBars analyserRef={analyserRef} active={isPlaying} />
           <p aria-hidden="true" className="truncate font-geist text-xs font-medium text-ink opacity-50">{playbackStatus}</p>
           <span className="sr-only" role="status" aria-live="polite">{playbackStatus}</span>
         </div>
@@ -506,11 +457,11 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       </div>
 
       <div className={`mt-3 flex gap-2.5 sm:mt-4 sm:gap-4 ${lyricsOpen ? "items-start sm:items-center" : "items-center"}`}>
-        <div className="relative size-[4.5rem] shrink-0 sm:size-24">
+        <div data-music-cover className="relative size-[4.5rem] shrink-0 sm:size-24">
           <motion.div
             aria-hidden="true"
-            className="absolute inset-2 rounded-2xl bg-focus/20 blur-xl"
-            animate={{ opacity: isPlaying ? 0.85 : 0.3, scale: isPlaying ? 1.06 : 0.94 }}
+            className="absolute inset-3 rounded-2xl bg-focus/10 blur-lg"
+            animate={{ opacity: isPlaying ? 0.48 : 0.18, scale: isPlaying ? 1.02 : 0.96 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           />
           <AnimatePresence initial={false}>
@@ -545,7 +496,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           </AnimatePresence>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
             <div className="min-w-0">
               <AnimatePresence mode="wait" initial={false}>
@@ -596,7 +547,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                 initial={{ opacity: 0, y: 5, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="col-span-2 row-start-2 mt-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0"
+                className="col-span-2 row-start-2 mt-1.5 min-w-0 sm:absolute sm:right-0 sm:top-0 sm:col-auto sm:row-auto sm:mt-0 sm:w-[9.5rem]"
               >
                 <MusicLyricsPreview
                   title={currentTrack?.title ?? "Current track"}

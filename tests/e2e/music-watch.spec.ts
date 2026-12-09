@@ -45,28 +45,40 @@ test("starts paused on Aphrodite, does not prefetch audio, and plays the supplie
   await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeEnabled();
   await expect(music.locator("audio")).not.toHaveAttribute("src", /.+/);
   expect(audioRequests).toEqual([]);
+  const visualizer = music.locator('canvas[data-audio-visualizer="bars"]');
+  await expect(visualizer).toBeVisible();
+  const idleVisualizer = await visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+
+  const header = music.locator("[data-music-player] > div").first();
+  const barsBox = await visualizer.boundingBox();
+  const statusBox = await music.locator('[data-music-player] p[aria-hidden="true"]').first().boundingBox();
+  const heartBox = await music.getByRole("button", { name: /^(Like|Unlike) Aphrodite$/ }).boundingBox();
+  const menuBox = await music.getByRole("button", { name: "Choose language playlist" }).boundingBox();
+  const headerBox = await header.boundingBox();
+  const progressBox = await music.locator("[data-music-player] .music-progress").boundingBox();
+  expect(barsBox).not.toBeNull();
+  expect(statusBox).not.toBeNull();
+  expect(heartBox).not.toBeNull();
+  expect(menuBox).not.toBeNull();
+  expect(headerBox).not.toBeNull();
+  expect(progressBox).not.toBeNull();
+  const centers = [barsBox, statusBox, heartBox, menuBox].map((box) => box!.y + box!.height / 2);
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+  expect(Math.abs(progressBox!.x - headerBox!.x)).toBeLessThan(0.5);
+  expect(Math.abs(progressBox!.x + progressBox!.width - (headerBox!.x + headerBox!.width))).toBeLessThan(0.5);
 
   await music.getByRole("button", { name: "Play", exact: true }).click();
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(music.getByRole("status")).toHaveText("Playing");
   await expect.poll(() => audioRequests.length).toBeGreaterThan(0);
-  await expect.poll(async () => {
-    const heights = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
-    return heights.some((height) => height > 3);
-  }, { timeout: 10_000 }).toBe(true);
-  const activeBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
-  expect(activeBars.some((height) => height > 3)).toBe(true);
-  const barCenterSpread = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => {
-    const centers = bars.map((bar) => { const rect = bar.getBoundingClientRect(); return rect.top + rect.height / 2; });
-    return Math.max(...centers) - Math.min(...centers);
-  });
-  expect(barCenterSpread).toBeLessThan(1);
+  await expect.poll(
+    () => visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL()),
+    { timeout: 10_000 },
+  ).not.toBe(idleVisualizer);
   await music.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   await expect(music.getByRole("status")).toHaveText("Paused");
-  await page.waitForTimeout(150);
-  const pausedBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
-  expect(pausedBars.every((height) => height === 3)).toBe(true);
+  await expect.poll(() => visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())).toBe(idleVisualizer);
 });
 
 test("opens the two-language menu from the three-dot control and switches to Hindi", async ({ page }) => {
@@ -281,6 +293,9 @@ test("keeps desktop dimensions fixed and mobile width stable while lyrics expand
   const music = page.locator("#music");
   const player = page.locator("[data-music-player]");
   const playerBefore = await player.boundingBox();
+  const coverBefore = await music.locator("[data-music-cover]").boundingBox();
+  const titleBefore = await music.locator("[data-music-player] h3").boundingBox();
+  const artistBefore = await music.locator("[data-music-player] h3 + p").boundingBox();
   const showLyrics = music.getByRole("button", { name: "Show lyrics" });
   await expect(showLyrics.locator(".metallic-button")).toBeVisible();
   await showLyrics.click();
@@ -290,25 +305,37 @@ test("keeps desktop dimensions fixed and mobile width stable while lyrics expand
   await expect(showLyrics).toHaveCount(0);
 
   const playerAfter = await player.boundingBox();
+  const coverAfter = await music.locator("[data-music-cover]").boundingBox();
   const panelBox = await panel.boundingBox();
   const titleBox = await music.locator("[data-music-player] h3").boundingBox();
   const artistBox = await music.locator("[data-music-player] h3 + p").boundingBox();
+  const progressBox = await music.locator("[data-music-player] .music-progress").boundingBox();
   expect(playerBefore).not.toBeNull();
   expect(playerAfter).not.toBeNull();
+  expect(coverBefore).not.toBeNull();
+  expect(coverAfter).not.toBeNull();
+  expect(titleBefore).not.toBeNull();
+  expect(artistBefore).not.toBeNull();
   expect(panelBox).not.toBeNull();
   expect(titleBox).not.toBeNull();
   expect(artistBox).not.toBeNull();
+  expect(progressBox).not.toBeNull();
   expect(Math.abs(playerAfter!.width - playerBefore!.width)).toBeLessThan(0.5);
   expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(playerAfter!.x + playerAfter!.width);
   expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(playerAfter!.y + playerAfter!.height);
 
   if (testInfo.project.name === "desktop") {
     expect(Math.abs(playerAfter!.height - playerBefore!.height)).toBeLessThan(0.5);
+    expect(Math.abs((coverAfter!.y - playerAfter!.y) - (coverBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
+    expect(Math.abs((titleBox!.y - playerAfter!.y) - (titleBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
+    expect(Math.abs((artistBox!.y - playerAfter!.y) - (artistBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
     expect(panelBox!.x).toBeGreaterThan(titleBox!.x + 40);
-    expect(panelBox!.y).toBeLessThan(titleBox!.y + 8);
+    expect(Math.abs((panelBox!.y - playerAfter!.y) - (titleBox!.y - playerAfter!.y))).toBeLessThan(0.5);
   } else {
-    expect(playerAfter!.height).toBeGreaterThan(playerBefore!.height + 20);
+    expect(playerAfter!.height).toBeGreaterThan(playerBefore!.height + 4);
+    expect(titleBox!.y - playerAfter!.y).toBeLessThan(titleBefore!.y - playerBefore!.y - 8);
     expect(panelBox!.y).toBeGreaterThan(artistBox!.y + artistBox!.height - 1);
+    expect(progressBox!.y - (panelBox!.y + panelBox!.height)).toBeLessThanOrEqual(16);
   }
 
   const lyricStyles = await panel.evaluate((node) => {

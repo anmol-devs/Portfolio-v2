@@ -25,7 +25,7 @@ export function MusicLyricsPreview({
       role="region"
       tabIndex={-1}
       aria-label={`Timed lyrics for ${title}`}
-      className="relative min-h-[4.25rem] min-w-0 sm:min-h-[5.6rem]"
+      className="relative min-w-0 sm:min-h-[5rem]"
     >
       {loading ? (
         <div role="status" aria-label="Loading lyrics" className="space-y-2 py-1">
