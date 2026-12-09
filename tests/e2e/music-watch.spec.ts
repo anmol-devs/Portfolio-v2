@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function openMusicSection(page: import("@playwright/test").Page) {
   await page.goto("/");
-  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
   await page.locator("[data-music-player]").evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForTimeout(250);
 }
@@ -16,7 +16,7 @@ test("renders the music and watch section after GitHub and before the footer", a
 
   const music = page.locator("#music");
   await expect(music.getByRole("heading", { name: "Good work needs rhythm." })).toBeVisible();
-  await expect(music.getByText("Music keeps me in flow; Jaipur time keeps me grounded.")).toBeVisible();
+  await expect(music.getByText("Music keeps me in flow. Time reminds me of the goal.")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
 });
 
@@ -96,16 +96,36 @@ test("moves between tracks and exposes the remaining queue for the active langua
   await queueButton.click();
   await expect(queueButton).toHaveAttribute("aria-expanded", "true");
   const queue = music.getByRole("list", { name: "Up next" });
-  await expect(queue.getByRole("listitem")).toHaveCount(7);
+  await expect(queue.getByRole("listitem")).toHaveCount(3);
   await expect(queue.getByText("Sohniye", { exact: true })).toBeVisible();
-  await expect(queue.getByText("Hijra De Saal", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Together", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Todi Na", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Botlan", { exact: true })).toHaveCount(0);
   await expect(queue.locator("button").first()).toBeDisabled();
+
+  const queuePage = music.locator("[data-queue-page]");
+  await expect(queuePage).toHaveText("1");
+  await music.getByRole("button", { name: "Next three songs" }).click();
+  await expect(queue.getByRole("listitem")).toHaveCount(3);
+  await expect(queuePage).toHaveText("2");
+  await expect(queue.getByText("Botlan", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Ji Madam", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Tasalli", { exact: true })).toBeVisible();
+  await music.getByRole("button", { name: "Next three songs" }).click();
+  await expect(queue.getByRole("listitem")).toHaveCount(1);
+  await expect(queuePage).toHaveText("3");
+  await expect(queue.getByText("Hijra De Saal", { exact: true })).toBeVisible();
+  await expect(music.getByRole("button", { name: "Next three songs" })).toBeDisabled();
+  await music.getByRole("button", { name: "Previous three songs" }).click();
+  await expect(queue.getByRole("listitem")).toHaveCount(3);
 
   await music.getByRole("button", { name: "Choose language playlist" }).click();
   await music.getByRole("menuitemradio", { name: "Hindi Songs" }).click();
   await expect(queueButton).toHaveAttribute("aria-expanded", "true");
-  await expect(queue.getByRole("listitem")).toHaveCount(6);
+  await expect(queue.getByRole("listitem")).toHaveCount(3);
+  await expect(queuePage).toHaveText("1");
   await expect(queue.getByText("Mat Aazma Re", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Guzarish", { exact: true })).toHaveCount(0);
 });
 
 test("persists the heart without a circular background and applies shuffle and repeat states", async ({ page }) => {
@@ -126,7 +146,7 @@ test("persists the heart without a circular background and applies shuffle and r
   expect(JSON.parse(stored ?? "[]")).toHaveLength(1);
 
   await page.reload();
-  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
   await expect(music.getByRole("button", { name: "Unlike Aphrodite" })).toHaveAttribute("aria-pressed", "true");
   await music.getByRole("button", { name: "Unlike Aphrodite" }).click();
   await expect(music.getByRole("button", { name: "Like Aphrodite" })).toHaveAttribute("aria-pressed", "false");
@@ -148,23 +168,26 @@ test("persists the heart without a circular background and applies shuffle and r
 
 test("shows live Asia/Kolkata time with a cobalt second hand and updates every second", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#music time")).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+  await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
   const music = page.locator("#music");
   await music.scrollIntoViewIfNeeded();
   const watch = music.getByRole("img", { name: /Current time in Jaipur, India/ });
   await expect(watch).toBeVisible();
-  await expect(music.getByText("Asia/Kolkata", { exact: true })).toBeVisible();
-  await expect(music.getByText("Jaipur, India", { exact: true })).toBeVisible();
+  await expect(music.getByText("Asia/Kolkata", { exact: true })).toHaveCount(0);
+  await expect(music.getByText("Jaipur, India", { exact: true })).toHaveCount(0);
 
-  const time = music.locator("time");
-  await expect(time).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
-  const first = await time.textContent();
+  const first = await watch.getAttribute("aria-label");
+  const secondHand = watch.locator('line[stroke="var(--focus-highlight)"]');
+  const firstTransform = await secondHand.getAttribute("transform");
+  await page.waitForTimeout(180);
+  const laterTransform = await secondHand.getAttribute("transform");
+  expect(laterTransform).not.toBe(firstTransform);
   await page.waitForTimeout(1500);
-  const second = await time.textContent();
+  const second = await watch.getAttribute("aria-label");
   expect(second).not.toBe(first);
-  expect(second).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+  expect(second).toMatch(/Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
 
-  const secondHandStroke = await watch.locator('line[stroke="var(--focus-highlight)"]').evaluate((node) => getComputedStyle(node).stroke);
+  const secondHandStroke = await secondHand.evaluate((node) => getComputedStyle(node).stroke);
   const colorNumbers = secondHandStroke.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   if (secondHandStroke.startsWith("lab(")) {
     expect(colorNumbers[2]).toBeLessThan(-20);
@@ -189,6 +212,8 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
   for (const width of [1024, 820, 768, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
+    await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
+    await page.waitForTimeout(200);
     const mobilePlayerBox = await player.boundingBox();
     const mobileWatchFigure = page.locator("#music figure");
     const mobileWatchBox = await mobileWatchFigure.boundingBox();
@@ -199,6 +224,8 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
     } else {
       expect(mobileWatchBox!.y).toBeGreaterThan(mobilePlayerBox!.y + mobilePlayerBox!.height);
     }
+    if (width === 390) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(300);
+    if (width === 320) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(280);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }
 

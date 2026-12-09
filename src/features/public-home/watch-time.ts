@@ -1,4 +1,5 @@
 const KOLKATA_TIME_ZONE = "Asia/Kolkata";
+const KOLKATA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
 export type KolkataTimeParts = {
   hours: number;
@@ -9,6 +10,12 @@ export type KolkataTimeParts = {
   secondAngle: number;
   timeLabel: string;
   isoLabel: string;
+};
+
+export type KolkataHandAngles = {
+  hourAngle: number;
+  minuteAngle: number;
+  secondAngle: number;
 };
 
 export function getKolkataTimeParts(date: Date): KolkataTimeParts {
@@ -35,6 +42,14 @@ export function getKolkataTimeParts(date: Date): KolkataTimeParts {
   };
 }
 
-export function getKolkataTimeZone() {
-  return KOLKATA_TIME_ZONE;
+export function getKolkataHandAngles(date: Date): KolkataHandAngles {
+  const kolkata = new Date(date.getTime() + KOLKATA_OFFSET_MS);
+  const hours = kolkata.getUTCHours() % 12;
+  const minutes = kolkata.getUTCMinutes();
+  const seconds = kolkata.getUTCSeconds() + kolkata.getUTCMilliseconds() / 1000;
+  return {
+    hourAngle: (hours + minutes / 60 + seconds / 3600) * 30,
+    minuteAngle: (minutes + seconds / 60) * 6,
+    secondAngle: seconds * 6,
+  };
 }

@@ -8,6 +8,6 @@ export const MUSIC_LANGUAGE_LABELS: Record<MusicLanguage, string> = {
 };
 
 export const DEFAULT_MUSIC_TITLE = "Good work needs rhythm.";
-export const DEFAULT_MUSIC_INTRO = "Music keeps me in flow; Jaipur time keeps me grounded.";
+export const DEFAULT_MUSIC_INTRO = "Music keeps me in flow. Time reminds me of the goal.";
 
 export const LIKED_MUSIC_STORAGE_KEY = "portfolio:liked-music-tracks";

@@ -66,3 +66,6 @@ next-env.d.ts
 # agent and visual-review artifacts
 /.taste-skill/
 /.impeccable/
+
+# local media source files (serve through the Media Library, never commit)
+/Songs/

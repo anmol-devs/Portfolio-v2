@@ -111,7 +111,7 @@ const sectionCopySchema = new Schema(
     experienceTitle: { type: String, default: "Experience", trim: true, maxlength: 60 },
     githubTitle: { type: String, default: "GitHub Activity", trim: true, maxlength: 60 },
     musicTitle: { type: String, default: "Good work needs rhythm.", trim: true, maxlength: 80 },
-    musicIntro: { type: String, default: "Music keeps me in flow; Jaipur time keeps me grounded.", trim: true, maxlength: 180 },
+    musicIntro: { type: String, default: "Music keeps me in flow. Time reminds me of the goal.", trim: true, maxlength: 180 },
     contactTitle: { type: String, default: "Contact", trim: true, maxlength: 60 },
     contactCta: { type: String, default: "Let's talk", trim: true, maxlength: 80 },
     footerNote: { type: String, default: "Designed & built with intent", trim: true, maxlength: 120 },

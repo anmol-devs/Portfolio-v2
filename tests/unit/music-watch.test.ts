@@ -8,7 +8,7 @@ import {
   nextRepeatMode,
 } from "@/features/public-home/music-player-logic";
 import { formatMusicDuration, formatMusicTimeLabel } from "@/lib/music-duration";
-import { getKolkataTimeParts } from "@/features/public-home/watch-time";
+import { getKolkataHandAngles, getKolkataTimeParts } from "@/features/public-home/watch-time";
 import { MUSIC_TRACK_CATALOG } from "@/server/music/catalog";
 import { planMusicSeed, summarizeMusicSeedPlan, type MusicSourceFile } from "@/server/music/intake";
 import { collectMusicReferenceLabels } from "@/server/media/reference-labels";
@@ -85,6 +85,18 @@ describe("music playlist logic", () => {
     expect(parts.hourAngle).toBe(270);
     expect(parts.minuteAngle).toBe(4.5);
     expect(parts.secondAngle).toBe(270);
+  });
+
+  it("calculates fractional hand angles for a continuous second-hand sweep", () => {
+    const first = getKolkataHandAngles(new Date("2026-12-09T15:30:45.000Z"));
+    expect(first.hourAngle).toBeCloseTo(270.375, 5);
+    expect(first.minuteAngle).toBeCloseTo(4.5, 5);
+    expect(first.secondAngle).toBeCloseTo(270, 5);
+
+    const later = getKolkataHandAngles(new Date("2026-12-09T15:30:45.100Z"));
+    expect(later.hourAngle).toBeCloseTo(270.375833, 5);
+    expect(later.minuteAngle).toBeCloseTo(4.51, 5);
+    expect(later.secondAngle).toBeCloseTo(270.6, 5);
   });
 
   it("positions tracks predictably within a language", () => {

@@ -152,12 +152,12 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Music & Live Watch
 
-- Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow; Jaipur time keeps me grounded.`
-- Desktop places the music player left and a square live watch face right; mobile stacks the player first and watch below with no horizontal overflow.
+- Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow. Time reminds me of the goal.`
+- Desktop places the music player left and a square live watch face right; mobile stacks a roughly 280px player first and the watch below with no horizontal overflow.
 - Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
-- The player keeps artwork, title, artist, heart without a circular background, track-count pill, progress, elapsed/remaining time, shuffle, previous, play/pause, next, tri-state repeat and an expandable queue.
+- The player keeps artwork, title, artist, heart without a circular background, track-count pill, progress, elapsed/remaining time, shuffle, previous, play/pause, next, tri-state repeat and an expandable queue that shows three upcoming songs at a time with chevron paging and a single page number.
 - Playback uses one metadata-only audio element and loads a source only after playback is requested. Missing licensed audio leaves transport controls, progress and queue selection cleanly disabled.
-- The watch face uses Asia/Kolkata with a cobalt second hand, updates once per second, suspends while the tab is hidden and does not make any network request.
+- The captionless watch face uses one thin outer boundary, a rounded-square tick ring, inward large cardinal numerals, Asia/Kolkata with a continuously sweeping cobalt second hand, updates its accessible label once per second, suspends while the tab is hidden and does not make any network request.
 
 ## Halftone Wordmark Footer
 

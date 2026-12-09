@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   ListMusic,
   MoreHorizontal,
@@ -41,10 +43,11 @@ type MotionProfile = { kind: "track" | "language"; direction: 1 | -1 };
 const iconButton = "inline-flex size-11 items-center justify-center rounded-full border border-transparent text-ink-muted transition-[color,background-color,transform] hover:bg-white/[0.055] hover:text-ink active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 const pressedButton = "bg-white/[0.07] text-ink";
 const EMPTY_TRACKS: readonly MusicTrackView[] = [];
+const QUEUE_PAGE_SIZE = 3;
 
 function trackLabel(track: MusicTrackView | undefined, index: number, total: number) {
   if (!track) return "Playlist unavailable";
-  return `Track ${String(index + 1).padStart(2, "0")} of ${String(total).padStart(2, "0")}`;
+  return `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
 }
 
 export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlaylistView[] }) {
@@ -55,6 +58,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");
   const [shuffle, setShuffle] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [queuePage, setQueuePage] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [audioSrc, setAudioSrc] = useState<string | undefined>(undefined);
   const [currentTime, setCurrentTime] = useState(0);
@@ -71,6 +75,9 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const safeTrackIndex = Math.min(trackIndex, Math.max(0, tracks.length - 1));
   const currentTrack = tracks[safeTrackIndex] ?? tracks[0];
   const queueEntries = useMemo(() => getQueueEntries(tracks, safeTrackIndex), [tracks, safeTrackIndex]);
+  const queuePageCount = Math.max(1, Math.ceil(queueEntries.length / QUEUE_PAGE_SIZE));
+  const safeQueuePage = Math.min(queuePage, queuePageCount - 1);
+  const visibleQueueEntries = queueEntries.slice(safeQueuePage * QUEUE_PAGE_SIZE, (safeQueuePage + 1) * QUEUE_PAGE_SIZE);
   const likedIds = useSyncExternalStore(subscribeLikedMusic, getLikedMusicSnapshot, getLikedMusicServerSnapshot);
   const likedSet = useMemo(() => new Set(likedIds), [likedIds]);
   const isLiked = currentTrack ? likedSet.has(currentTrack.id) : false;
@@ -130,6 +137,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     setMotionProfile(profile);
     setPlaylistIndex(nextPlaylistIndex);
     setTrackIndex(nextTrackIndex);
+    setQueuePage(0);
     const nextTrack = playlists[nextPlaylistIndex]?.tracks[nextTrackIndex];
     const canPlay = Boolean(nextTrack?.audioUrl) && !failedTrackIds.includes(nextTrack?.id ?? "");
     setAudioSrc(canPlay && shouldPlay ? nextTrack?.audioUrl : undefined);
@@ -238,6 +246,12 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     items[nextIndex]?.focus();
   };
 
+  const toggleQueue = () => {
+    const nextOpen = !queueOpen;
+    if (nextOpen) setQueuePage(0);
+    setQueueOpen(nextOpen);
+  };
+
   const repeatLabel = repeatMode === "off" ? "Repeat off" : repeatMode === "all" ? "Repeat all" : "Repeat one";
   const makeCoverMotion = (profile: MotionProfile) => ({
     initial: profile.kind === "language"
@@ -253,7 +267,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   });
 
   return (
-    <div data-music-player className="relative overflow-hidden rounded-[1.55rem] border border-line/80 bg-surface p-3.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:p-4">
+    <div data-music-player className="relative mx-auto w-full max-w-[17.5rem] overflow-hidden rounded-[1.5rem] border border-line/80 bg-surface p-2.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:max-w-[26rem] sm:rounded-[1.55rem] sm:p-4 lg:max-w-none">
       <audio
         ref={audioRef}
         src={audioSrc}
@@ -342,8 +356,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-4">
-        <div className="relative size-[5.5rem] shrink-0 sm:size-24">
+      <div className="mt-3 flex items-center gap-2.5 sm:mt-4 sm:gap-4">
+        <div className="relative size-[4.5rem] shrink-0 sm:size-24">
           <motion.div
             aria-hidden="true"
             className="absolute inset-2 rounded-2xl bg-focus/20 blur-xl"
@@ -374,7 +388,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                 </motion.div>
               ) : (
                 <div className="grid size-full place-items-center">
-                  <Music2 aria-hidden="true" className="size-8 text-ink-muted/30" strokeWidth={1.1} />
+                  <Music2 aria-hidden="true" className="size-7 text-ink-muted/30 sm:size-8" strokeWidth={1.1} />
                 </div>
               )}
               <div aria-hidden="true" className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/8" />
@@ -413,7 +427,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-3.5">
+      <div className="mt-3">
         <div
           className="music-progress group relative h-6 w-full"
           data-dragging={dragging}
@@ -446,7 +460,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:gap-2">
+      <div className="mt-2 flex items-center justify-center gap-1 sm:gap-2">
         <button
           type="button"
           aria-label={shuffle ? "Shuffle on" : "Shuffle off"}
@@ -466,7 +480,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           aria-label={isPlaying ? "Pause" : "Play"}
           whileHover={audioAvailable ? { scale: 1.04 } : undefined}
           whileTap={audioAvailable ? { scale: 0.96 } : undefined}
-          className="inline-flex size-12 items-center justify-center rounded-full bg-paper text-paper-ink disabled:cursor-not-allowed disabled:opacity-35"
+          className="inline-flex size-11 items-center justify-center rounded-full bg-paper text-paper-ink disabled:cursor-not-allowed disabled:opacity-35 sm:size-12"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -498,10 +512,10 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
 
       <button
         type="button"
-        onClick={() => setQueueOpen((open) => !open)}
+        onClick={toggleQueue}
         aria-expanded={queueOpen}
         aria-controls="music-queue"
-        className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 border-t border-line/60 pt-3 text-left text-xs text-ink-muted transition-colors hover:text-ink"
+        className="mt-2.5 flex min-h-11 w-full items-center justify-between gap-3 border-t border-line/60 pt-3 text-left text-xs text-ink-muted transition-colors hover:text-ink sm:mt-3"
       >
         <span className="inline-flex items-center gap-2"><ListMusic aria-hidden="true" className="size-4" /> Queue <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[0.55rem]">{queueEntries.length}</span></span>
         <ChevronDown aria-hidden="true" className={`size-4 transition-transform duration-200 ${queueOpen ? "rotate-180" : ""}`} />
@@ -518,11 +532,11 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
             className="overflow-hidden"
           >
             <ul className="mt-1 divide-y divide-line/50" aria-label="Up next">
-              {queueEntries.length ? queueEntries.map(({ index, track }, entryIndex) => {
+              {visibleQueueEntries.length ? visibleQueueEntries.map(({ index, track }, entryIndex) => {
                 const available = Boolean(track.audioUrl) && !failedTrackIds.includes(track.id);
                 return (
                   <motion.li
-                    key={track.id}
+                    key={`${safeQueuePage}-${track.id}`}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.18, delay: entryIndex * 0.04 }}
@@ -547,6 +561,31 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                 <li className="py-4 text-center text-xs text-ink-muted">No remaining tracks in this playlist.</li>
               )}
             </ul>
+            {queuePageCount > 1 ? (
+              <div className="flex items-center justify-between gap-2 border-t border-line/50 py-1">
+                <button
+                  type="button"
+                  disabled={safeQueuePage === 0}
+                  onClick={() => setQueuePage((page) => Math.max(0, page - 1))}
+                  aria-label="Previous three songs"
+                  className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white/[0.055] hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-5" />
+                </button>
+                <span data-queue-page={safeQueuePage + 1} className="font-mono text-[0.6rem] font-medium text-ink">
+                  {safeQueuePage + 1}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeQueuePage >= queuePageCount - 1}
+                  onClick={() => setQueuePage((page) => Math.min(queuePageCount - 1, page + 1))}
+                  aria-label="Next three songs"
+                  className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white/[0.055] hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                >
+                  <ChevronRight aria-hidden="true" className="size-5" />
+                </button>
+              </div>
+            ) : null}
           </motion.div>
         ) : null}
       </AnimatePresence>

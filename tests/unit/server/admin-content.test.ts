@@ -42,7 +42,7 @@ describe("admin content schemas", () => {
       experienceTitle: "Experience",
       githubTitle: "GitHub Activity",
       musicTitle: "Good work needs rhythm.",
-      musicIntro: "Music keeps me in flow; Jaipur time keeps me grounded.",
+      musicIntro: "Music keeps me in flow. Time reminds me of the goal.",
       contactTitle: "Contact",
       contactCta: "Let's talk",
       footerNote: "Designed & built with intent",

@@ -22,7 +22,7 @@ Insert a new section after the GitHub activity section and before the footer.
 Approved copy:
 
 - Heading: **Good work needs rhythm.**
-- Supporting line: **Music keeps me in flow; Jaipur time keeps me grounded.**
+- Supporting line: **Music keeps me in flow. Time reminds me of the goal.**
 
 Layout:
 
@@ -79,7 +79,7 @@ Required player controls and behavior:
 - Adapt the reference’s orange second hand to the site’s cobalt-blue accent; do not reintroduce orange.
 - Time zone: `Asia/Kolkata` (Jaipur/India time).
 - Use `Intl.DateTimeFormat`/`Date` only; no API request.
-- Update once per second and suspend updates while the document is hidden.
+- Sweep the hands continuously with requestAnimationFrame, update the accessible time label once per second, and suspend updates while the document is hidden.
 - Desktop size approximately `280px`; mobile approximately `220px`; preserve exact square proportions.
 
 ## Initial Song Data
@@ -145,7 +145,7 @@ Use validation, unique protection against duplicate `language + title + artist`,
 Extend `SiteSettings.sectionCopy` with:
 
 - `musicTitle` defaulting to `Good work needs rhythm.`
-- `musicIntro` defaulting to `Music keeps me in flow; Jaipur time keeps me grounded.`
+- `musicIntro` defaulting to `Music keeps me in flow. Time reminds me of the goal.`
 
 Fallbacks must work for an existing database document that does not yet contain these fields. Update the settings admin form, schemas, form parsing, and save action.
 
