@@ -153,7 +153,7 @@ The home page has no separate About or Skills section. Technology names appear o
 ## Music & Live Watch
 
 - Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow. Time reminds me of the goal.`
-- Desktop places a roughly 432px music player left and a square live watch face right; mobile stacks a roughly 344px player first and the watch below with no horizontal overflow. The mobile cover-to-text gap stays visibly separated without crowding the title column.
+- Desktop places a roughly 432px music player left and a square live watch face right; mobile stacks a roughly 344px player first and the watch below with no horizontal overflow. The mobile cover-to-text gap uses an 18px separation without crowding the title column.
 - Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
 - The player header uses the reference's seven-pill canvas bars in the green success token, with the reference's exact width, gap, height, alpha and smoothing rules. The bars are driven by the live Web Audio analyser for the current track, rest as flat pills when paused, suspend while off-screen or hidden, and render at up to 3× device pixel ratio. The 50%-opacity Playing/Paused text and the heart/language controls share the same 44px centreline, and the progress rail matches the header's left and right edges.
 - Durations and elapsed/remaining times use Geist. The filled heart is red with a short spring pulse, no rotation, no persistent glow and no circular background. Active shuffle and repeat icons turn green without adding a circular background.

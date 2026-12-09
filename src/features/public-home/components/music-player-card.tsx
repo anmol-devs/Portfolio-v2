@@ -465,7 +465,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className="mt-3 flex items-start gap-3.5 sm:mt-4 sm:items-center sm:gap-4">
+      <div className="mt-3 flex items-start gap-[1.125rem] sm:mt-4 sm:items-center sm:gap-4">
         <div data-music-cover className="relative size-[4.5rem] shrink-0 sm:size-24">
           <motion.div
             aria-hidden="true"
