@@ -44,8 +44,8 @@ const iconButton = "inline-flex size-11 items-center justify-center rounded-full
 const pressedButton = "bg-white/[0.07] text-ink";
 const EMPTY_TRACKS: readonly MusicTrackView[] = [];
 const QUEUE_PAGE_SIZE = 3;
-const SPECTRUM_BARS = 5;
-const SPECTRUM_BAND_EDGES = [1, 3, 6, 10, 15, 24] as const;
+const SPECTRUM_BARS = 7;
+const SPECTRUM_BAND_EDGES = [1, 2, 3, 5, 8, 13, 21, 34] as const;
 
 export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlaylistView[] }) {
   const [playlistIndex, setPlaylistIndex] = useState(() => getDefaultPlaylistIndex(playlists));
@@ -139,7 +139,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       for (let index = 0; index < bars.length; index += 1) {
         const bar = bars[index];
         if (!bar) continue;
-        bar.style.height = `${3 + Math.round((levels[index] / peak) * 15)}px`;
+        bar.style.height = `${3 + Math.round((levels[index] / peak) ** 0.8 * 15)}px`;
       }
       frame = window.requestAnimationFrame(draw);
     };
@@ -202,10 +202,15 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return null;
       try {
-        const context = new AudioContextClass();
+        let context: AudioContext;
+        try {
+          context = new AudioContextClass({ latencyHint: "playback", sampleRate: 44100 });
+        } catch {
+          context = new AudioContextClass({ latencyHint: "playback" });
+        }
         const analyser = context.createAnalyser();
-        analyser.fftSize = 64;
-        analyser.smoothingTimeConstant = 0.78;
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.82;
         const source = context.createMediaElementSource(audio);
         source.connect(analyser);
         analyser.connect(context.destination);
@@ -233,7 +238,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       audio.currentTime = 0;
       setCurrentTime(0);
     }
-    ensureAudioAnalyser();
     setAudioSrc(currentTrack?.audioUrl);
     setPlayRequested(true);
     if (audio && currentTrack?.audioUrl) {
@@ -241,6 +245,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         audio.src = currentTrack.audioUrl;
         audio.load();
       }
+      ensureAudioAnalyser();
       void audio.play().then(() => setIsPlaying(true)).catch(() => {
         setIsPlaying(false);
         setPlayRequested(false);
@@ -364,18 +369,19 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-4 shrink-0 items-end gap-[2px]" aria-hidden="true">
+          <div className="flex h-5 shrink-0 items-center gap-[2px]" aria-hidden="true">
             {Array.from({ length: SPECTRUM_BARS }, (_, index) => (
               <span
                 key={index}
                 ref={(node) => { spectrumRefs.current[index] = node; }}
                 data-spectrum-bar
-                className="w-[3px] rounded-full bg-success transition-[height] duration-75 ease-out"
+                className="w-[2px] rounded-full bg-success transition-[height] duration-75 ease-out"
                 style={{ height: "3px" }}
               />
             ))}
           </div>
-          <p role="status" aria-live="polite" className="truncate font-geist text-xs font-medium text-ink">{playbackStatus}</p>
+          <p aria-hidden="true" className="truncate font-geist text-xs font-medium text-ink opacity-50">{playbackStatus}</p>
+          <span className="sr-only" role="status" aria-live="polite">{playbackStatus}</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <button
@@ -388,11 +394,11 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           >
             <motion.span
               initial={false}
-              animate={isLiked ? { scale: [1, 1.28, 0.92, 1], rotate: [0, -8, 6, 0] } : { scale: 1, rotate: 0 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              animate={isLiked ? { scale: [1, 1.22, 0.96, 1.06, 1] } : { scale: 1 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="flex"
             >
-              <Heart aria-hidden="true" className={`size-[1.15rem] ${isLiked ? "drop-shadow-[0_0_7px_rgba(255,82,97,0.55)]" : ""}`} strokeWidth={1.7} fill={isLiked ? "currentColor" : "none"} />
+              <Heart aria-hidden="true" className="size-[1.15rem] transition-[fill] duration-200" strokeWidth={1.7} fill={isLiked ? "currentColor" : "none"} />
             </motion.span>
           </button>
           <div className="relative">
@@ -541,7 +547,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           aria-label={shuffle ? "Shuffle on" : "Shuffle off"}
           aria-pressed={shuffle}
           onClick={() => setShuffle((value) => !value)}
-          className={`${iconButton} ${shuffle ? pressedButton : ""}`}
+          className={iconButton}
+          style={shuffle ? { color: "var(--success)", backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" } : undefined}
         >
           <Shuffle aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} />
         </button>
@@ -579,7 +586,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           aria-pressed={repeatMode !== "off"}
           data-repeat={repeatMode}
           onClick={() => setRepeatMode((mode) => nextRepeatMode(mode))}
-          className={`${iconButton} ${repeatMode !== "off" ? pressedButton : ""}`}
+          className={iconButton}
+          style={repeatMode !== "off" ? { color: "var(--success)", backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" } : undefined}
         >
           {repeatMode === "one" ? <Repeat1 aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} /> : <Repeat aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} />}
         </button>

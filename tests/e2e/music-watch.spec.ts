@@ -30,7 +30,8 @@ test("starts paused on Aphrodite, does not prefetch audio, and plays the supplie
 
   await expect(music.getByText("Aphrodite", { exact: true })).toBeVisible();
   await expect(music.getByText("Arjan Dhillon", { exact: true })).toBeVisible();
-  await expect(music.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(music.getByRole("status")).toHaveText("Paused");
+  await expect(music.locator('p[aria-hidden="true"]').filter({ hasText: "Paused" })).toHaveCSS("opacity", "0.5");
   await expect(music.getByText(/\d+ tracks/)).toHaveCount(0);
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
   await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeEnabled();
@@ -39,14 +40,19 @@ test("starts paused on Aphrodite, does not prefetch audio, and plays the supplie
 
   await music.getByRole("button", { name: "Play", exact: true }).click();
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(music.getByText("Playing", { exact: true })).toBeVisible();
+  await expect(music.getByRole("status")).toHaveText("Playing");
   await expect.poll(() => audioRequests.length).toBeGreaterThan(0);
   await page.waitForTimeout(700);
   const activeBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
   expect(activeBars.some((height) => height > 3)).toBe(true);
+  const barCenterSpread = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => {
+    const centers = bars.map((bar) => { const rect = bar.getBoundingClientRect(); return rect.top + rect.height / 2; });
+    return Math.max(...centers) - Math.min(...centers);
+  });
+  expect(barCenterSpread).toBeLessThan(1);
   await music.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-  await expect(music.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(music.getByRole("status")).toHaveText("Paused");
   await page.waitForTimeout(150);
   const pausedBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
   expect(pausedBars.every((height) => height === 3)).toBe(true);
@@ -171,12 +177,16 @@ test("persists the heart without a circular background and applies shuffle and r
   const shuffle = music.getByRole("button", { name: "Shuffle off" });
   await expect(shuffle).toHaveAttribute("aria-pressed", "false");
   await shuffle.click();
-  await expect(music.getByRole("button", { name: "Shuffle on" })).toHaveAttribute("aria-pressed", "true");
+  const shuffleOn = music.getByRole("button", { name: "Shuffle on" });
+  await expect(shuffleOn).toHaveAttribute("aria-pressed", "true");
+  await expect(shuffleOn).toHaveAttribute("style", /var\(--success\)/);
 
   const repeatOff = music.getByRole("button", { name: /^Repeat off/ });
   await expect(repeatOff).toHaveAttribute("aria-pressed", "false");
   await repeatOff.click();
-  await expect(music.getByRole("button", { name: /^Repeat all/ })).toHaveAttribute("aria-pressed", "true");
+  const repeatAll = music.getByRole("button", { name: /^Repeat all/ });
+  await expect(repeatAll).toHaveAttribute("aria-pressed", "true");
+  await expect(repeatAll).toHaveAttribute("style", /var\(--success\)/);
   await music.getByRole("button", { name: /^Repeat all/ }).click();
   await expect(music.getByRole("button", { name: /^Repeat one/ })).toHaveAttribute("aria-pressed", "true");
   await music.getByRole("button", { name: /^Repeat one/ }).click();

@@ -54,6 +54,8 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 - Current layout: `Punjabi Songs/` and `Hindi Songs/` subfolders. Audio may be MP3 or M4A; a same-stem or title-matching sidecar cover may be JPEG, PNG, WebP or AVIF.
 - Preview with `npm run db:music:seed`; apply with `npm run db:music:seed:apply`. The command is idempotent, reuses active MediaAssets by SHA-256 checksum, preserves existing media references and reports new, matched, missing and unpublished tracks.
 - Audio optimization uses an ffmpeg stream copy with metadata and embedded artwork removed, so the audio stream is never re-encoded or quality-reduced. This import reduced 74.3 MB of source audio to 60.7 MB while preserving the original audio streams.
+- Decoded PCM verification matches the supplied masters exactly. Most supplied MP3 masters are approximately 119–144 kbps; Aphrodite is 320 kbps. Further audible quality improvements require higher-bitrate source masters, not re-encoding the current files.
+- Stored track durations were audited against every supplied MP3 with a maximum difference of 0.000 seconds. The importer and admin audio uploader both read duration from the audio file itself; no duration is hardcoded.
 - Covers are center-cropped to 1000 × 1000 and encoded as WebP at quality 92 for delivery. Originals remain only in the ignored `Songs/` folder.
 - The direct Media Library audio uploader remains available for later admin replacements. Audio is limited to MP3/M4A at 25 MB and is verified before the MediaAsset is created.
 - Music cover and audio references protect their MediaAssets from trash. Deleting a track never deletes its library media.
