@@ -30,19 +30,26 @@ test("starts paused on Aphrodite, does not prefetch audio, and plays the supplie
 
   await expect(music.getByText("Aphrodite", { exact: true })).toBeVisible();
   await expect(music.getByText("Arjan Dhillon", { exact: true })).toBeVisible();
-  await expect(music.getByText("8 tracks")).toBeVisible();
+  await expect(music.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(music.getByText(/\d+ tracks/)).toHaveCount(0);
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
   await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeEnabled();
-  await expect(music.getByText("Paused.", { exact: true })).toBeVisible();
   await expect(music.locator("audio")).not.toHaveAttribute("src", /.+/);
   expect(audioRequests).toEqual([]);
 
   await music.getByRole("button", { name: "Play", exact: true }).click();
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(music.getByText("Playing in your browser.", { exact: true })).toBeVisible();
+  await expect(music.getByText("Playing", { exact: true })).toBeVisible();
   await expect.poll(() => audioRequests.length).toBeGreaterThan(0);
+  await page.waitForTimeout(700);
+  const activeBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
+  expect(activeBars.some((height) => height > 3)).toBe(true);
   await music.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await expect(music.getByText("Paused", { exact: true })).toBeVisible();
+  await page.waitForTimeout(150);
+  const pausedBars = await music.locator("[data-spectrum-bar]").evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.height)));
+  expect(pausedBars.every((height) => height === 3)).toBe(true);
 });
 
 test("opens the two-language menu from the three-dot control and switches to Hindi", async ({ page }) => {
@@ -62,7 +69,6 @@ test("opens the two-language menu from the three-dot control and switches to Hin
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(music.locator("h3")).toHaveText("Tu Chahiye");
   await expect(music.getByText("Pritam, Atif Aslam", { exact: true })).toBeVisible();
-  await expect(music.getByText("7 tracks")).toBeVisible();
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
 });
 
@@ -139,6 +145,7 @@ test("persists the heart without a circular background and applies shuffle and r
   await openMusicSection(page);
   const music = page.locator("#music");
   const heart = music.getByRole("button", { name: "Like Aphrodite" });
+  const heartColorBefore = await heart.locator("svg").evaluate((node) => getComputedStyle(node).color);
 
   const heartStyle = await heart.evaluate((node) => {
     const style = getComputedStyle(node);
@@ -149,6 +156,9 @@ test("persists the heart without a circular background and applies shuffle and r
   await heart.click();
   const unlike = music.getByRole("button", { name: "Unlike Aphrodite" });
   await expect(unlike).toHaveAttribute("aria-pressed", "true");
+  const likedHeartStyle = await unlike.locator("svg").evaluate((node) => ({ color: getComputedStyle(node).color, fill: getComputedStyle(node).fill }));
+  expect(likedHeartStyle.color).not.toBe(heartColorBefore);
+  expect(likedHeartStyle.fill).toBe(likedHeartStyle.color);
   const stored = await page.evaluate(() => localStorage.getItem("portfolio:liked-music-tracks"));
   expect(JSON.parse(stored ?? "[]")).toHaveLength(1);
 
@@ -248,6 +258,7 @@ test("has no serious or critical accessibility violations in the music section",
   await page.keyboard.press("Escape");
 
   await music.getByRole("button", { name: /^Queue/ }).click();
+  await page.waitForTimeout(500);
   const queueResults = await new AxeBuilder({ page }).include("#music").analyze();
   expect(queueResults.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 });

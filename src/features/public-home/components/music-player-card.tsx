@@ -44,11 +44,8 @@ const iconButton = "inline-flex size-11 items-center justify-center rounded-full
 const pressedButton = "bg-white/[0.07] text-ink";
 const EMPTY_TRACKS: readonly MusicTrackView[] = [];
 const QUEUE_PAGE_SIZE = 3;
-
-function trackLabel(track: MusicTrackView | undefined, index: number, total: number) {
-  if (!track) return "Playlist unavailable";
-  return `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
-}
+const SPECTRUM_BARS = 5;
+const SPECTRUM_BAND_EDGES = [1, 3, 6, 10, 15, 24] as const;
 
 export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlaylistView[] }) {
   const [playlistIndex, setPlaylistIndex] = useState(() => getDefaultPlaylistIndex(playlists));
@@ -67,6 +64,10 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const [failedTrackIds, setFailedTrackIds] = useState<string[]>([]);
   const [motionProfile, setMotionProfile] = useState<MotionProfile>({ kind: "track", direction: 1 });
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const spectrumRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -113,6 +114,50 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   }, [menuOpen]);
 
   useEffect(() => {
+    const bars = spectrumRefs.current;
+    const resetBars = () => {
+      for (const bar of bars) if (bar) bar.style.height = "3px";
+    };
+    if (!isPlaying || !analyserRef.current) {
+      resetBars();
+      return;
+    }
+
+    const analyser = analyserRef.current;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    let frame: number | undefined;
+    const draw = () => {
+      analyser.getByteFrequencyData(data);
+      const levels = Array.from({ length: SPECTRUM_BARS }, (_, index) => {
+        const start = SPECTRUM_BAND_EDGES[index] ?? 1;
+        const end = SPECTRUM_BAND_EDGES[index + 1] ?? data.length;
+        let total = 0;
+        for (let bin = start; bin < Math.min(end, data.length); bin += 1) total += data[bin] ?? 0;
+        return total / Math.max(1, Math.min(end, data.length) - start);
+      });
+      const peak = Math.max(1, ...levels);
+      for (let index = 0; index < bars.length; index += 1) {
+        const bar = bars[index];
+        if (!bar) continue;
+        bar.style.height = `${3 + Math.round((levels[index] / peak) * 15)}px`;
+      }
+      frame = window.requestAnimationFrame(draw);
+    };
+    draw();
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      resetBars();
+    };
+  }, [isPlaying]);
+
+  useEffect(() => () => {
+    void audioContextRef.current?.close().catch(() => undefined);
+    audioContextRef.current = null;
+    analyserRef.current = null;
+    mediaSourceRef.current = null;
+  }, []);
+
+  useEffect(() => {
     if (!menuOpen) return;
     menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
   }, [menuOpen]);
@@ -149,6 +194,32 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     writeLikedMusic(next);
   };
 
+  const ensureAudioAnalyser = () => {
+    const audio = audioRef.current;
+    if (!audio) return null;
+    if (!audioContextRef.current) {
+      const AudioContextClass = window.AudioContext
+        ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try {
+        const context = new AudioContextClass();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.78;
+        const source = context.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(context.destination);
+        audioContextRef.current = context;
+        analyserRef.current = analyser;
+        mediaSourceRef.current = source;
+      } catch {
+        return null;
+      }
+    }
+    void audioContextRef.current.resume().catch(() => undefined);
+    return analyserRef.current;
+  };
+
   const togglePlayback = () => {
     if (!audioAvailable) return;
     const audio = audioRef.current;
@@ -162,6 +233,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       audio.currentTime = 0;
       setCurrentTime(0);
     }
+    ensureAudioAnalyser();
     setAudioSrc(currentTrack?.audioUrl);
     setPlayRequested(true);
     if (audio && currentTrack?.audioUrl) {
@@ -251,6 +323,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   };
 
   const repeatLabel = repeatMode === "off" ? "Repeat off" : repeatMode === "all" ? "Repeat all" : "Repeat one";
+  const playbackStatus = !currentTrack?.audioUrl || failedTrackIds.includes(currentTrack.id) ? "Unavailable" : isPlaying ? "Playing" : "Paused";
   const makeCoverMotion = (profile: MotionProfile) => ({
     initial: profile.kind === "language"
       ? { opacity: 0, x: profile.direction * 14, filter: "blur(6px)" }
@@ -269,6 +342,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       <audio
         ref={audioRef}
         src={audioSrc}
+        crossOrigin="anonymous"
         preload="metadata"
         onLoadedMetadata={(event) => {
           const nextDuration = event.currentTarget.duration;
@@ -289,23 +363,37 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       />
 
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-[0.56rem] uppercase tracking-[0.15em] text-ink-muted">Now playing</p>
-          <p className="mt-1 text-xs font-medium text-ink">{trackLabel(currentTrack, safeTrackIndex, tracks.length)}</p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-4 shrink-0 items-end gap-[2px]" aria-hidden="true">
+            {Array.from({ length: SPECTRUM_BARS }, (_, index) => (
+              <span
+                key={index}
+                ref={(node) => { spectrumRefs.current[index] = node; }}
+                data-spectrum-bar
+                className="w-[3px] rounded-full bg-success transition-[height] duration-75 ease-out"
+                style={{ height: "3px" }}
+              />
+            ))}
+          </div>
+          <p role="status" aria-live="polite" className="truncate font-geist text-xs font-medium text-ink">{playbackStatus}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <span className="mr-1 rounded-full border border-line px-2.5 py-1 font-mono text-[0.55rem] uppercase tracking-[0.09em] text-ink-muted">
-            {tracks.length} tracks
-          </span>
           <button
             type="button"
             onClick={toggleLike}
             disabled={!currentTrack}
             aria-label={isLiked ? `Unlike ${currentTrack?.title ?? "track"}` : `Like ${currentTrack?.title ?? "track"}`}
             aria-pressed={isLiked}
-            className="inline-flex size-11 items-center justify-center border-0 bg-transparent p-0 text-ink-muted transition-[color,transform] hover:text-ink active:scale-90 disabled:opacity-30"
+            className={`inline-flex size-11 items-center justify-center border-0 bg-transparent p-0 transition-[color,transform] active:scale-90 disabled:opacity-30 ${isLiked ? "text-[#ff5261]" : "text-ink-muted hover:text-ink"}`}
           >
-            <Heart aria-hidden="true" className="size-[1.15rem]" strokeWidth={1.7} fill={isLiked ? "currentColor" : "none"} />
+            <motion.span
+              initial={false}
+              animate={isLiked ? { scale: [1, 1.28, 0.92, 1], rotate: [0, -8, 6, 0] } : { scale: 1, rotate: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="flex"
+            >
+              <Heart aria-hidden="true" className={`size-[1.15rem] ${isLiked ? "drop-shadow-[0_0_7px_rgba(255,82,97,0.55)]" : ""}`} strokeWidth={1.7} fill={isLiked ? "currentColor" : "none"} />
+            </motion.span>
           </button>
           <div className="relative">
             <button
@@ -411,17 +499,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
               <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
             </motion.div>
           </AnimatePresence>
-          <p role="status" aria-live="polite" className={`mt-1.5 text-[0.68rem] leading-4 sm:text-xs ${failedTrackIds.includes(currentTrack?.id ?? "") || !currentTrack?.audioUrl ? "text-accent" : "text-ink-muted"}`}>
-            {!currentTrack
-              ? "This playlist has no published tracks."
-              : failedTrackIds.includes(currentTrack.id)
-                ? "Audio unavailable. Attach a licensed file in the media library."
-                : !currentTrack.audioUrl
-                  ? "Licensed audio not attached yet. Playback is disabled."
-                  : isPlaying
-                    ? "Playing in your browser."
-                    : "Paused."}
-          </p>
         </div>
       </div>
 
@@ -452,7 +529,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
             className="absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed"
           />
         </div>
-        <div className="-mt-1 flex items-center justify-between font-mono text-[0.6rem] tabular-nums text-ink-muted">
+        <div className="-mt-1 flex items-center justify-between font-geist text-[0.68rem] tabular-nums text-ink-muted">
           <span>{elapsedLabel}</span>
           <span>-{remainingLabel}</span>
         </div>
@@ -547,9 +624,9 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-medium text-ink">{track.title}</span>
-                        <span className="mt-0.5 block truncate text-[0.68rem] text-ink/70">{track.artist}</span>
+                        <span className="mt-0.5 block truncate text-[0.68rem] text-ink/80">{track.artist}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[0.58rem] text-ink/70">
+                      <span className="shrink-0 font-geist text-[0.62rem] text-ink/80">
                         {available ? formatMusicDuration(track.durationSeconds) ?? "—:—" : "Unavailable"}
                       </span>
                     </button>

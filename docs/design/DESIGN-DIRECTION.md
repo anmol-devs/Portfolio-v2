@@ -155,7 +155,9 @@ The home page has no separate About or Skills section. Technology names appear o
 - Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow. Time reminds me of the goal.`
 - Desktop places the music player left and a square live watch face right; mobile stacks a roughly 280px player first and the watch below with no horizontal overflow.
 - Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
-- The player keeps artwork, title, artist, heart without a circular background, track-count pill, progress, elapsed/remaining time, shuffle, previous, play/pause, next, tri-state repeat and an expandable queue that shows three upcoming songs at a time with chevron paging and a single page number.
+- The player header uses live green frequency bars driven by the Web Audio analyser, with Playing/Paused alongside them. It omits the former Now Playing/track-count labels and keeps the heart and language menu at the right.
+- Durations and elapsed/remaining times use Geist. The filled heart is red with a restrained pop, rotation and glow animation while retaining no circular background.
+- The player keeps artwork, title, artist, progress, shuffle, previous, play/pause, next, tri-state repeat and an expandable queue that shows three upcoming songs at a time with chevron paging and a single page number.
 - Playback uses one metadata-only audio element and loads a source only after playback is requested. The imported catalogue now supplies optimized cover art and audio for every published track; any later missing attachment still leaves transport controls, progress and queue selection cleanly disabled.
 - The captionless watch face uses one thin outer boundary, a rounded-square tick ring, inward large cardinal numerals, Asia/Kolkata with a continuously sweeping cobalt second hand, updates its accessible label once per second, suspends while the tab is hidden and does not make any network request.
 
