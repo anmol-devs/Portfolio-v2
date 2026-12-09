@@ -73,6 +73,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const lyricsCacheRef = useRef(new Map<string, MusicLyricLine[]>());
   const lyricsAbortRef = useRef<AbortController | null>(null);
+  const lyricsTriggerRef = useRef<HTMLButtonElement>(null);
+  const lyricsWasOpenRef = useRef(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -133,9 +135,10 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   }, [menuOpen]);
 
   useEffect(() => {
-    if (!lyricsOpen) return;
     const frame = requestAnimationFrame(() => {
-      document.getElementById("music-lyrics-panel")?.focus({ preventScroll: true });
+      if (lyricsOpen) document.getElementById("music-lyrics-panel")?.focus({ preventScroll: true });
+      else if (lyricsWasOpenRef.current) lyricsTriggerRef.current?.focus({ preventScroll: true });
+      lyricsWasOpenRef.current = lyricsOpen;
     });
     return () => cancelAnimationFrame(frame);
   }, [lyricsOpen]);
@@ -178,7 +181,13 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   };
 
   const toggleLyrics = () => {
-    if (!currentTrack?.hasLyrics || lyricsOpen) return;
+    if (!currentTrack?.hasLyrics) return;
+    if (lyricsOpen) {
+      lyricsAbortRef.current?.abort();
+      lyricsAbortRef.current = null;
+      setLyricsOpen(false);
+      return;
+    }
 
     setLyricsOpen(true);
     const trackId = currentTrack.id;
@@ -361,7 +370,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   });
 
   return (
-    <div data-music-player className="relative mx-auto w-full max-w-[17.5rem] overflow-hidden rounded-[1.5rem] border border-line/80 bg-surface p-2.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:max-w-[26rem] sm:rounded-[1.55rem] sm:p-4 lg:max-w-none">
+    <div data-music-player className="relative mx-auto w-full max-w-[21.5rem] overflow-hidden rounded-[1.5rem] border border-line/80 bg-surface p-2.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:max-w-[27rem] sm:rounded-[1.55rem] sm:p-4 lg:max-w-none">
       <audio
         ref={audioRef}
         src={audioSrc}
@@ -456,7 +465,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
         </div>
       </div>
 
-      <div className={`mt-3 flex gap-2.5 sm:mt-4 sm:gap-4 ${lyricsOpen ? "items-start sm:items-center" : "items-center"}`}>
+      <div className="mt-3 flex items-start gap-3.5 sm:mt-4 sm:items-center sm:gap-4">
         <div data-music-cover className="relative size-[4.5rem] shrink-0 sm:size-24">
           <motion.div
             aria-hidden="true"
@@ -496,8 +505,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           </AnimatePresence>
         </div>
 
-        <div className="relative min-w-0 flex-1">
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+        <div className={`relative min-w-0 flex-1 transition-[padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sm:pt-0 ${lyricsOpen ? "pt-0" : "pt-3.5"}`}>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_4.6rem] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_10.5rem]">
             <div className="min-w-0">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -521,6 +530,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
               <AnimatePresence initial={false} mode="wait">
                 {hasLyrics && !lyricsOpen ? (
                   <motion.button
+                    ref={lyricsTriggerRef}
                     key="lyrics-trigger"
                     type="button"
                     onClick={toggleLyrics}
@@ -530,7 +540,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                     initial={{ opacity: 0, scale: 0.94, y: 1 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.82, y: -1, filter: "blur(6px)" }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.24, ease: [0.4, 0, 0.2, 1] }}
                     className="metallic-button-trigger inline-flex min-h-11 min-w-[4.6rem] items-center justify-center rounded-full"
                   >
                     <span aria-hidden="true" className="metallic-button flex h-8 min-w-[4.6rem] items-center justify-center px-3">
@@ -542,23 +552,37 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
               </AnimatePresence>
             </div>
 
-            {hasLyrics && lyricsOpen ? (
-              <motion.div
-                initial={{ opacity: 0, y: 5, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="col-span-2 row-start-2 mt-1.5 min-w-0 sm:absolute sm:right-0 sm:top-0 sm:col-auto sm:row-auto sm:mt-0 sm:w-[9.5rem]"
-              >
-                <MusicLyricsPreview
-                  title={currentTrack?.title ?? "Current track"}
-                  lines={lyricsLines}
-                  currentTime={currentTime}
-                  loading={lyricsStatus === "loading"}
-                  error={lyricsStatus === "error"}
-                />
-              </motion.div>
-            ) : null}
           </div>
+
+          {hasLyrics ? (
+            <div
+              aria-hidden={!lyricsOpen}
+              data-music-lyrics-state={lyricsOpen ? "open" : "closed"}
+              className={`grid min-w-0 transition-[grid-template-rows,opacity,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sm:absolute sm:right-0 sm:top-[calc(50%-2.5rem)] sm:w-[10.5rem] ${lyricsOpen ? "translate-y-0 grid-rows-[1fr] opacity-100" : "pointer-events-none translate-y-1 grid-rows-[0fr] opacity-0"}`}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="pt-1.5 sm:pt-0">
+                  <div className="relative">
+                    <MusicLyricsPreview
+                      title={currentTrack?.title ?? "Current track"}
+                      lines={lyricsLines}
+                      currentTime={currentTime}
+                      loading={lyricsStatus === "loading"}
+                      error={lyricsStatus === "error"}
+                    />
+                    {lyricsOpen ? (
+                      <button
+                        type="button"
+                        onClick={toggleLyrics}
+                        aria-label="Hide lyrics"
+                        className="absolute inset-0 z-10 rounded-xl"
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -602,7 +626,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           aria-pressed={shuffle}
           onClick={() => setShuffle((value) => !value)}
           className={iconButton}
-          style={shuffle ? { color: "var(--success)", backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" } : undefined}
+          style={shuffle ? { color: "var(--success)" } : undefined}
         >
           <Shuffle aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} />
         </button>
@@ -641,7 +665,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           data-repeat={repeatMode}
           onClick={() => setRepeatMode((mode) => nextRepeatMode(mode))}
           className={iconButton}
-          style={repeatMode !== "off" ? { color: "var(--success)", backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" } : undefined}
+          style={repeatMode !== "off" ? { color: "var(--success)" } : undefined}
         >
           {repeatMode === "one" ? <Repeat1 aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} /> : <Repeat aria-hidden="true" className="size-[1.05rem]" strokeWidth={1.8} />}
         </button>

@@ -203,6 +203,7 @@ test("persists the heart without a circular background and applies shuffle and r
   const shuffleOn = music.getByRole("button", { name: "Shuffle on" });
   await expect(shuffleOn).toHaveAttribute("aria-pressed", "true");
   await expect(shuffleOn).toHaveAttribute("style", /var\(--success\)/);
+  expect(await shuffleOn.getAttribute("style")).not.toContain("background-color");
 
   const repeatOff = music.getByRole("button", { name: /^Repeat off/ });
   await expect(repeatOff).toHaveAttribute("aria-pressed", "false");
@@ -210,6 +211,7 @@ test("persists the heart without a circular background and applies shuffle and r
   const repeatAll = music.getByRole("button", { name: /^Repeat all/ });
   await expect(repeatAll).toHaveAttribute("aria-pressed", "true");
   await expect(repeatAll).toHaveAttribute("style", /var\(--success\)/);
+  expect(await repeatAll.getAttribute("style")).not.toContain("background-color");
   await music.getByRole("button", { name: /^Repeat all/ }).click();
   await expect(music.getByRole("button", { name: /^Repeat one/ })).toHaveAttribute("aria-pressed", "true");
   await music.getByRole("button", { name: /^Repeat one/ }).click();
@@ -273,13 +275,24 @@ test("loads lyrics only on demand and keeps the preview in sync with the audio t
   await expect(panel.locator("p").nth(1)).toHaveText("ਇੱਕ ਕੁੜੀ ਇੱਕ ਕੁੜੀ ਦਿਲ ਠੱਗਦੀ");
   expect(lyricRequests).toHaveLength(1);
 
+  await music.getByRole("button", { name: "Hide lyrics" }).click();
+  const lyricsRegion = page.locator("[data-music-lyrics-state]");
+  await expect(lyricsRegion).toHaveAttribute("data-music-lyrics-state", "closed");
+  await expect(lyricsRegion).toHaveAttribute("aria-hidden", "true");
+  await expect(music.getByRole("button", { name: "Show lyrics" })).toBeVisible();
+  await expect(music.getByRole("button", { name: "Show lyrics" })).toBeFocused();
+  await music.getByRole("button", { name: "Show lyrics" }).click();
+  await expect(lyricsRegion).toHaveAttribute("data-music-lyrics-state", "open");
+  await expect(panel).toBeVisible();
+  expect(lyricRequests).toHaveLength(1);
+
   await seekMusicToFraction(page, 31 / 148.506);
   await expect(panel.locator("p").first()).toHaveText("ਸਿਆਲਾਂ ਦੀ ਸਲੇਟੀ ਆਂਗੂ ਸਾਨੂੰ ਫੱਬਦੀ");
   await expect(panel.locator("p").nth(1)).toHaveText("ਬਾਹਲੀ ਸੋਹਣੀ ਲੱਗਦੀ");
 
   await music.getByRole("button", { name: "Next track" }).click();
   await expect(music.locator("h3")).toHaveText("Sohniye");
-  await expect(panel).toHaveCount(0);
+  await expect(lyricsRegion).toHaveAttribute("data-music-lyrics-state", "closed");
   await music.getByRole("button", { name: "Previous track" }).click();
   await expect(music.locator("h3")).toHaveText("Aphrodite");
   await music.getByRole("button", { name: "Show lyrics" }).click();
@@ -326,12 +339,33 @@ test("keeps desktop dimensions fixed and mobile width stable while lyrics expand
 
   if (testInfo.project.name === "desktop") {
     expect(Math.abs(playerAfter!.height - playerBefore!.height)).toBeLessThan(0.5);
-    expect(Math.abs((coverAfter!.y - playerAfter!.y) - (coverBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
-    expect(Math.abs((titleBox!.y - playerAfter!.y) - (titleBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
-    expect(Math.abs((artistBox!.y - playerAfter!.y) - (artistBefore!.y - playerBefore!.y))).toBeLessThan(0.5);
+    expect(playerAfter!.width).toBeGreaterThanOrEqual(430);
+    expect(Math.abs((coverAfter!.y - playerAfter!.y) - (coverBefore!.y - playerBefore!.y))).toBeLessThan(1);
+    expect(Math.abs((titleBox!.y - playerAfter!.y) - (titleBefore!.y - playerBefore!.y))).toBeLessThan(1);
+    expect(Math.abs((artistBox!.y - playerAfter!.y) - (artistBefore!.y - playerBefore!.y))).toBeLessThan(1);
     expect(panelBox!.x).toBeGreaterThan(titleBox!.x + 40);
-    expect(Math.abs((panelBox!.y - playerAfter!.y) - (titleBox!.y - playerAfter!.y))).toBeLessThan(0.5);
+    const lyricAlignment = await music.evaluate(() => {
+      const rangeRect = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+      };
+      const titleRect = rangeRect("[data-music-player] h3");
+      const artistRect = rangeRect("[data-music-player] h3 + p");
+      const currentRect = rangeRect("[data-music-lyric-current]");
+      const nextRect = rangeRect("[data-music-lyric-next]");
+      if (!titleRect || !artistRect || !currentRect || !nextRect) return null;
+      return {
+        textCenter: (titleRect.top + artistRect.bottom) / 2,
+        lyricCenter: (currentRect.top + nextRect.bottom) / 2,
+      };
+    });
+    expect(lyricAlignment).not.toBeNull();
+    expect(Math.abs(lyricAlignment!.lyricCenter - lyricAlignment!.textCenter)).toBeLessThan(2);
   } else {
+    expect(playerAfter!.width).toBeGreaterThanOrEqual(342);
     expect(playerAfter!.height).toBeGreaterThan(playerBefore!.height + 4);
     expect(titleBox!.y - playerAfter!.y).toBeLessThan(titleBefore!.y - playerBefore!.y - 8);
     expect(panelBox!.y).toBeGreaterThan(artistBox!.y + artistBox!.height - 1);
@@ -394,8 +428,9 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
     } else {
       expect(mobileWatchBox!.y).toBeGreaterThan(mobilePlayerBox!.y + mobilePlayerBox!.height);
     }
-    if (width === 390) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(300);
-    if (width === 320) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(280);
+    if (width === 390) expect(mobilePlayerBox!.width).toBeGreaterThanOrEqual(342);
+    if (width === 390) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(346);
+    if (width === 320) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }
 

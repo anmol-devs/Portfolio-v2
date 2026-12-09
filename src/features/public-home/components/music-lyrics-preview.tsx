@@ -25,16 +25,15 @@ export function MusicLyricsPreview({
       role="region"
       tabIndex={-1}
       aria-label={`Timed lyrics for ${title}`}
-      className="relative min-w-0 sm:min-h-[5rem]"
+      className="relative min-w-0 sm:flex sm:min-h-[5rem] sm:flex-col sm:justify-center"
     >
       {loading ? (
-        <div role="status" aria-label="Loading lyrics" className="space-y-2 py-1">
+        <div role="status" aria-label="Loading lyrics" className="h-9 w-full sm:h-auto">
           <span className="block h-2.5 w-11/12 animate-pulse rounded-full bg-white/10" />
-          <span className="block h-2.5 w-8/12 animate-pulse rounded-full bg-white/8" />
-          <span className="mt-3 block h-2 w-9/12 animate-pulse rounded-full bg-white/6" />
+          <span className="mt-2 block h-2 w-8/12 animate-pulse rounded-full bg-white/8" />
         </div>
       ) : error ? (
-        <p role="status" className="py-1 text-[0.68rem] leading-4 text-ink/80">Lyrics unavailable.</p>
+        <p role="status" className="min-h-9 text-[0.68rem] leading-4 text-ink/80 sm:min-h-0">Lyrics unavailable.</p>
       ) : preview.current ? (
         <AnimatePresence initial={false} mode="wait">
           <motion.div
