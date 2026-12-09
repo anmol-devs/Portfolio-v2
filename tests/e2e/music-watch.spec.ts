@@ -20,7 +20,7 @@ test("renders the music and watch section after GitHub and before the footer", a
   await expect(page.getByRole("contentinfo")).toBeVisible();
 });
 
-test("starts on the Punjabi Aphrodite track, paused and cleanly disabled without licensed audio", async ({ page }) => {
+test("starts paused on Aphrodite, does not prefetch audio, and plays the supplied track on demand", async ({ page }) => {
   const audioRequests: string[] = [];
   page.on("request", (request) => {
     if (/\.(mp3|m4a)(\?|$)/i.test(request.url())) audioRequests.push(request.url());
@@ -31,11 +31,18 @@ test("starts on the Punjabi Aphrodite track, paused and cleanly disabled without
   await expect(music.getByText("Aphrodite", { exact: true })).toBeVisible();
   await expect(music.getByText("Arjan Dhillon", { exact: true })).toBeVisible();
   await expect(music.getByText("8 tracks")).toBeVisible();
-  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
-  await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeDisabled();
-  await expect(music.getByText("Licensed audio not attached yet. Playback is disabled.")).toBeVisible();
+  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
+  await expect(music.getByRole("slider", { name: "Seek within Aphrodite" })).toBeEnabled();
+  await expect(music.getByText("Paused.", { exact: true })).toBeVisible();
   await expect(music.locator("audio")).not.toHaveAttribute("src", /.+/);
   expect(audioRequests).toEqual([]);
+
+  await music.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(music.getByText("Playing in your browser.", { exact: true })).toBeVisible();
+  await expect.poll(() => audioRequests.length).toBeGreaterThan(0);
+  await music.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 });
 
 test("opens the two-language menu from the three-dot control and switches to Hindi", async ({ page }) => {
@@ -56,7 +63,7 @@ test("opens the two-language menu from the three-dot control and switches to Hin
   await expect(music.locator("h3")).toHaveText("Tu Chahiye");
   await expect(music.getByText("Pritam, Atif Aslam", { exact: true })).toBeVisible();
   await expect(music.getByText("7 tracks")).toBeVisible();
-  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+  await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
 });
 
 test("supports keyboard and outside-click dismissal for the language menu", async ({ page }) => {
@@ -101,7 +108,7 @@ test("moves between tracks and exposes the remaining queue for the active langua
   await expect(queue.getByText("Together", { exact: true })).toBeVisible();
   await expect(queue.getByText("Todi Na", { exact: true })).toBeVisible();
   await expect(queue.getByText("Botlan", { exact: true })).toHaveCount(0);
-  await expect(queue.locator("button").first()).toBeDisabled();
+  await expect(queue.locator("button").first()).toBeEnabled();
 
   const queuePage = music.locator("[data-queue-page]");
   await expect(queuePage).toHaveText("1");
@@ -114,7 +121,7 @@ test("moves between tracks and exposes the remaining queue for the active langua
   await music.getByRole("button", { name: "Next three songs" }).click();
   await expect(queue.getByRole("listitem")).toHaveCount(1);
   await expect(queuePage).toHaveText("3");
-  await expect(queue.getByText("Hijra De Saal", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Hijra De Saal x Fallin Apart", { exact: true })).toBeVisible();
   await expect(music.getByRole("button", { name: "Next three songs" })).toBeDisabled();
   await music.getByRole("button", { name: "Previous three songs" }).click();
   await expect(queue.getByRole("listitem")).toHaveCount(3);

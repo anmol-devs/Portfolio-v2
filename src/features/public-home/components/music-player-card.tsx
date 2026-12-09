@@ -97,7 +97,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
     promise?.then(() => setIsPlaying(true)).catch(() => {
       setIsPlaying(false);
       setPlayRequested(false);
-      setFailedTrackIds((current) => current.includes(currentTrack.id) ? current : [...current, currentTrack.id]);
     });
   }, [audioAvailable, audioSrc, currentTrack?.audioUrl, currentTrack?.id, playRequested]);
 
@@ -173,7 +172,6 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
       void audio.play().then(() => setIsPlaying(true)).catch(() => {
         setIsPlaying(false);
         setPlayRequested(false);
-        setFailedTrackIds((current) => current.includes(currentTrack.id) ? current : [...current, currentTrack.id]);
       });
     }
   };
@@ -549,9 +547,9 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-medium text-ink">{track.title}</span>
-                        <span className="mt-0.5 block truncate text-[0.68rem] text-ink-muted">{track.artist}</span>
+                        <span className="mt-0.5 block truncate text-[0.68rem] text-ink/70">{track.artist}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[0.58rem] text-ink-muted">
+                      <span className="shrink-0 font-mono text-[0.58rem] text-ink/70">
                         {available ? formatMusicDuration(track.durationSeconds) ?? "—:—" : "Unavailable"}
                       </span>
                     </button>

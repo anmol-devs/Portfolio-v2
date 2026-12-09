@@ -46,9 +46,14 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 
 ## Music Intake
 
-- The licensed music library path is `D:\Personal\Projects\Portfolio Media\music`. It was not present on 2026-12-09, so the 15 approved track records were seeded without audio or cover references and public playback is cleanly disabled.
+- The supplied licensed library is `Songs/` in the repository root. It remains local-only and is ignored by Git; never commit its audio or artwork.
+- The import is folder-driven and contains no hardcoded song list. Folder names determine language, filenames determine display titles, stored artists/order are preserved for matched tracks, new files fill missing slots, and unmatched old records are unpublished rather than deleted.
+- The supplied library currently contains 15 audio files and 15 covers. `Barbaad` was added from its filename-derived title and artist, `Hijra De Saal x Fallin Apart` was applied from the supplied variant filename, and the unmatched `Hamari Adhuri Kahani` record was unpublished.
+- All 15 published tracks now resolve to active optimized audio and cover MediaAssets. The public CSP explicitly permits Vercel Blob media playback.
 - Do not download, scrape or redistribute Spotify audio or artwork. Spotify Premium does not authorize a custom player. Only user-supplied licensed MP3/M4A files and cover images may be attached.
-- Recommended layout: `punjabi/` and `hindi/` subfolders, audio named `Title - Artist.mp3` or `.m4a`, with an optional same-name cover in JPEG, PNG, WebP or AVIF. A root `manifest.json` can map exact files with `language`, `title`, `artist`, `audio` and `cover` fields.
-- Dry-run the import with `npm run db:music:seed`; apply it with `npm run db:music:seed:apply`. The command is idempotent, uploads only present licensed files, reuses active MediaAssets by SHA-256 checksum, preserves existing media references and reports every missing file.
-- Audio is limited to MP3/M4A at 25 MB. The browser uploads directly to Vercel Blob and the server verifies the Blob metadata, magic bytes and exact duration before creating the MediaAsset.
+- Current layout: `Punjabi Songs/` and `Hindi Songs/` subfolders. Audio may be MP3 or M4A; a same-stem or title-matching sidecar cover may be JPEG, PNG, WebP or AVIF.
+- Preview with `npm run db:music:seed`; apply with `npm run db:music:seed:apply`. The command is idempotent, reuses active MediaAssets by SHA-256 checksum, preserves existing media references and reports new, matched, missing and unpublished tracks.
+- Audio optimization uses an ffmpeg stream copy with metadata and embedded artwork removed, so the audio stream is never re-encoded or quality-reduced. This import reduced 74.3 MB of source audio to 60.7 MB while preserving the original audio streams.
+- Covers are center-cropped to 1000 × 1000 and encoded as WebP at quality 92 for delivery. Originals remain only in the ignored `Songs/` folder.
+- The direct Media Library audio uploader remains available for later admin replacements. Audio is limited to MP3/M4A at 25 MB and is verified before the MediaAsset is created.
 - Music cover and audio references protect their MediaAssets from trash. Deleting a track never deletes its library media.

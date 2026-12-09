@@ -14,6 +14,7 @@ The admin panel handles sensitive authentication state and already requires dyna
 
 - Public pages use a static CSP that allows only self-hosted scripts plus the framework's required inline bootstrap, with no `unsafe-eval` in production and no remote script origins.
 - Admin pages use a per-request nonce with `strict-dynamic` for scripts.
+- Image, media and connection access to Vercel Blob is explicitly allow-listed so database-backed covers and audio can stream without broadening other origins.
 - Inline styles remain allowed because the current Next.js styling pipeline injects them; this does not relax script execution.
 - CSP reports are rate limited and sanitized before logging.
 

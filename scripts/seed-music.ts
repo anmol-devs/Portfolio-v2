@@ -1,24 +1,28 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { put, del } from "@vercel/blob";
+import sharp from "sharp";
+import { del, put } from "@vercel/blob";
 import { MediaAsset, MusicTrack } from "../src/server/db/models/index.js";
-import { MUSIC_TRACK_CATALOG } from "../src/server/music/catalog.js";
 import {
-  planMusicSeed,
-  summarizeMusicSeedPlan,
-  type MusicManifestEntry,
+  deriveMusicLibrary,
+  findMissingExistingTracks,
+  summarizeMusicLibrary,
+  type ExistingMusicTrack,
   type MusicSourceFile,
-} from "../src/server/music/intake.js";
+} from "../src/server/music/library.js";
+import { inspectAudioFile, type AudioInspection } from "../src/server/media/audio-file.js";
 import { buildMediaStorageKey, inspectMediaFile } from "../src/server/media/validation.js";
-import { inspectAudioFile } from "../src/server/media/audio-file.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
 
-const DEFAULT_MUSIC_ROOT = "D:\\Personal\\Projects\\Portfolio Media\\music";
+const DEFAULT_MUSIC_ROOT = path.resolve(process.cwd(), "Songs");
+const COVER_SIZE = 1000;
+const COVER_QUALITY = 92;
 
 function requireEnv(name: string) {
   const value = process.env[name]?.trim();
@@ -45,43 +49,79 @@ async function walkFiles(root: string, current = root): Promise<MusicSourceFile[
   return files;
 }
 
-async function readManifest(root: string): Promise<MusicManifestEntry[]> {
-  const manifestPath = path.join(root, "manifest.json");
-  try {
-    await stat(manifestPath);
-  } catch {
-    return [];
-  }
-  const parsed = JSON.parse(await readFile(manifestPath, "utf8")) as unknown;
-  const entries = Array.isArray(parsed)
-    ? parsed
-    : typeof parsed === "object" && parsed !== null && "tracks" in parsed && Array.isArray(parsed.tracks)
-      ? parsed.tracks
-      : [];
-  return entries.flatMap((entry): MusicManifestEntry[] => {
-    if (typeof entry !== "object" || entry === null) return [];
-    const candidate = entry as Record<string, unknown>;
-    if (
-      (candidate.language !== "punjabi" && candidate.language !== "hindi") ||
-      typeof candidate.title !== "string" ||
-      typeof candidate.artist !== "string"
-    ) {
-      return [];
+type AudioOptimization = {
+  buffer: Buffer;
+  inspection: AudioInspection;
+  optimized: boolean;
+  originalBytes: number;
+};
+
+async function optimizeAudio(file: MusicSourceFile, tempDirectory: string): Promise<AudioOptimization> {
+  const original = await readFile(file.absolutePath);
+  const extension = path.extname(file.relativePath) || ".mp3";
+  const outputPath = path.join(tempDirectory, `${randomUUID()}${extension}`);
+  const ffmpeg = process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+  const result = spawnSync(ffmpeg, [
+    "-v", "error", "-y",
+    "-i", file.absolutePath,
+    "-map", "0:a:0",
+    "-c:a", "copy",
+    "-map_metadata", "-1",
+    "-map_chapters", "-1",
+    "-id3v2_version", "0",
+    "-write_id3v1", "0",
+    outputPath,
+  ], { windowsHide: true });
+
+  if (!result.error && result.status === 0) {
+    try {
+      const optimizedBuffer = await readFile(outputPath);
+      if (optimizedBuffer.byteLength > 0) {
+        const inspection = await inspectAudioFile({ buffer: optimizedBuffer, fileName: path.basename(file.absolutePath) });
+        return { buffer: optimizedBuffer, inspection, optimized: true, originalBytes: original.byteLength };
+      }
+    } catch {
+      // Fall back to the untouched source if the optimized stream cannot be validated.
+    } finally {
+      await rm(outputPath, { force: true }).catch(() => undefined);
     }
-    return [{
-      language: candidate.language,
-      title: candidate.title,
-      artist: candidate.artist,
-      audio: typeof candidate.audio === "string" ? candidate.audio : undefined,
-      cover: typeof candidate.cover === "string" ? candidate.cover : undefined,
-    }];
-  });
+  } else {
+    await rm(outputPath, { force: true }).catch(() => undefined);
+  }
+
+  return {
+    buffer: original,
+    inspection: await inspectAudioFile({ buffer: original, fileName: path.basename(file.absolutePath) }),
+    optimized: false,
+    originalBytes: original.byteLength,
+  };
+}
+
+async function optimizeCover(file: MusicSourceFile) {
+  const original = await readFile(file.absolutePath);
+  const buffer = await sharp(original, { failOn: "error", limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize(COVER_SIZE, COVER_SIZE, { fit: "cover", position: "centre" })
+    .webp({ quality: COVER_QUALITY, effort: 6, smartSubsample: true })
+    .toBuffer();
+  const fileName = `${path.parse(file.relativePath).name}.webp`;
+  const inspection = await inspectMediaFile({ buffer, fileName });
+  if (inspection.kind !== "image") throw new Error(`${file.relativePath}: optimized cover is not an image`);
+  return { buffer, inspection, originalBytes: original.byteLength };
 }
 
 async function main() {
   const apply = process.argv.includes("--apply");
   const allowProduction = process.argv.includes("--allow-production");
-  const musicRoot = process.env.PORTFOLIO_MUSIC_DIR?.trim() || process.env.MUSIC_SOURCE_DIR?.trim() || DEFAULT_MUSIC_ROOT;
+  const musicRoot = path.resolve(
+    process.env.PORTFOLIO_MUSIC_DIR?.trim() || process.env.MUSIC_SOURCE_DIR?.trim() || DEFAULT_MUSIC_ROOT,
+  );
+  const uri = requireEnv("MONGODB_URI");
+  const dbName = requireEnv("MONGODB_DB_NAME");
+  if (apply && dbName === "portfolio_prod" && !allowProduction) {
+    throw new Error("Refusing to modify portfolio_prod without --allow-production");
+  }
+
   let files: MusicSourceFile[] = [];
   let sourceAvailable = true;
   try {
@@ -89,15 +129,45 @@ async function main() {
   } catch {
     sourceAvailable = false;
   }
-  const manifest = sourceAvailable ? await readManifest(musicRoot) : [];
-  const plan = planMusicSeed(MUSIC_TRACK_CATALOG, files, manifest);
-  const summary = summarizeMusicSeedPlan(plan);
+  if (apply && files.length === 0) throw new Error(`No media files found in ${musicRoot}`);
 
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (apply && !token) throw new Error("BLOB_READ_WRITE_TOKEN is required to import optimized media");
+
+  await mongoose.connect(uri, { dbName, autoIndex: true, serverSelectionTimeoutMS: 15_000 });
+  const documents = await MusicTrack.find()
+    .select({ title: 1, artist: 1, language: 1, order: 1, isPublished: 1 })
+    .lean();
+  const existingTracks: ExistingMusicTrack[] = documents.map((track) => ({
+    id: track._id.toString(),
+    title: track.title,
+    artist: track.artist,
+    language: track.language,
+    order: track.order,
+    isPublished: track.isPublished,
+  }));
+
+  const entries = deriveMusicLibrary(files, existingTracks);
+  const missingTracks = findMissingExistingTracks(entries, existingTracks);
+  const summary = summarizeMusicLibrary(entries, existingTracks);
   const report: Record<string, unknown> = {
     mode: apply ? "applied" : "dry-run",
     sourceDirectory: musicRoot,
     sourceAvailable,
+    audioOptimization: "ffmpeg stream copy (no re-encode) with metadata/artwork stripped",
+    coverOptimization: `sharp ${COVER_SIZE}x${COVER_SIZE} WebP quality ${COVER_QUALITY}`,
     summary,
+    tracks: entries.map((entry) => ({
+      language: entry.language,
+      title: entry.title,
+      artist: entry.artist,
+      order: entry.order,
+      audio: entry.audioFile.relativePath,
+      cover: entry.coverFile?.relativePath ?? null,
+      existing: Boolean(entry.existingTrack),
+      issues: entry.issues,
+    })),
+    unpublishedTracks: missingTracks.map((track) => ({ title: track.title, artist: track.artist, language: track.language })),
   };
 
   if (!apply) {
@@ -105,37 +175,29 @@ async function main() {
     return;
   }
 
-  const uri = requireEnv("MONGODB_URI");
-  const dbName = requireEnv("MONGODB_DB_NAME");
-  if (dbName === "portfolio_prod" && !allowProduction) {
-    throw new Error("Refusing to seed portfolio_prod without --allow-production");
-  }
-  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
-
-  await mongoose.connect(uri, { dbName, autoIndex: true, serverSelectionTimeoutMS: 15_000 });
-
+  const tempRoot = path.resolve(".artifacts/music-import");
+  await mkdir(tempRoot, { recursive: true });
+  const tempDirectory = await mkdtemp(path.join(tempRoot, "run-"));
   let uploadedAudio = 0;
   let uploadedCovers = 0;
   let reusedAudio = 0;
   let reusedCovers = 0;
-  let skippedUploads = 0;
+  let originalAudioBytes = 0;
+  let optimizedAudioBytes = 0;
   const warnings: string[] = [];
 
-  async function uploadAudio(file: MusicSourceFile, title: string) {
-    const buffer = await readFile(file.absolutePath);
-    const inspection = await inspectAudioFile({ buffer, fileName: path.basename(file.absolutePath) });
-    if (!inspection.durationSeconds) warnings.push(`${title}: audio duration could not be read from ${file.relativePath}`);
+  async function ensureAudioAsset(file: MusicSourceFile, title: string) {
+    const optimized = await optimizeAudio(file, tempDirectory);
+    if (!optimized.optimized) warnings.push(`${title}: audio optimization was skipped; serving the validated source`);
+    originalAudioBytes += optimized.originalBytes;
+    optimizedAudioBytes += optimized.buffer.byteLength;
+    const { inspection } = optimized;
     const existing = await MediaAsset.findOne({ kind: "audio", status: "active", checksum: inspection.checksum })
       .select({ _id: 1, durationSeconds: 1 })
       .lean();
     if (existing) {
       reusedAudio += 1;
-      return { id: existing._id, durationSeconds: inspection.durationSeconds ?? existing.durationSeconds };
-    }
-    if (!token) {
-      skippedUploads += 1;
-      warnings.push(`${title}: audio file found but BLOB_READ_WRITE_TOKEN is not configured`);
-      return undefined;
+      return { id: existing._id, durationSeconds: inspection.durationSeconds ?? existing.durationSeconds, inspection };
     }
     const storageKey = buildMediaStorageKey({
       databaseName: dbName,
@@ -144,9 +206,9 @@ async function main() {
       extension: inspection.extension,
       id: randomUUID().replaceAll("-", "").slice(0, 20),
     });
-    const blob = await put(storageKey, buffer, {
+    const blob = await put(storageKey, optimized.buffer, {
       access: "public",
-      token,
+      token: token!,
       contentType: inspection.mimeType,
       addRandomSuffix: false,
       allowOverwrite: false,
@@ -164,44 +226,36 @@ async function main() {
         durationSeconds: inspection.durationSeconds,
         checksum: inspection.checksum,
         status: "active",
-        createdBy: "music-seed",
+        createdBy: "music-import",
       });
       uploadedAudio += 1;
-      return { id: media._id, durationSeconds: inspection.durationSeconds };
+      return { id: media._id, durationSeconds: media.durationSeconds, inspection };
     } catch (error) {
-      await del(blob.url, { token }).catch(() => undefined);
+      await del(blob.url, { token: token! }).catch(() => undefined);
       throw error;
     }
   }
 
-  async function uploadCover(file: MusicSourceFile, title: string, artist: string) {
-    const buffer = await readFile(file.absolutePath);
-    const inspection = await inspectMediaFile({ buffer, fileName: path.basename(file.absolutePath) });
-    if (inspection.kind !== "image") throw new Error(`${title}: cover file is not a supported image`);
-    const checksum = inspection.checksum;
-    const existing = await MediaAsset.findOne({ kind: "image", status: "active", checksum })
+  async function ensureCoverAsset(file: MusicSourceFile, title: string, artist: string) {
+    const optimized = await optimizeCover(file);
+    const existing = await MediaAsset.findOne({ kind: "image", status: "active", checksum: optimized.inspection.checksum })
       .select({ _id: 1 })
       .lean();
     if (existing) {
       reusedCovers += 1;
       return existing._id;
     }
-    if (!token) {
-      skippedUploads += 1;
-      warnings.push(`${title}: cover file found but BLOB_READ_WRITE_TOKEN is not configured`);
-      return undefined;
-    }
     const storageKey = buildMediaStorageKey({
       databaseName: dbName,
       kind: "image",
-      fileName: inspection.fileName,
-      extension: inspection.extension,
+      fileName: optimized.inspection.fileName,
+      extension: optimized.inspection.extension,
       id: randomUUID().replaceAll("-", "").slice(0, 20),
     });
-    const blob = await put(storageKey, buffer, {
+    const blob = await put(storageKey, optimized.buffer, {
       access: "public",
-      token,
-      contentType: inspection.mimeType,
+      token: token!,
+      contentType: optimized.inspection.mimeType,
       addRandomSuffix: false,
       allowOverwrite: false,
       cacheControlMaxAge: 60 * 60 * 24 * 30,
@@ -212,51 +266,53 @@ async function main() {
         provider: "vercel-blob",
         storageKey: blob.pathname,
         url: blob.url,
-        fileName: inspection.fileName,
-        mimeType: inspection.mimeType,
-        sizeBytes: inspection.sizeBytes,
-        width: inspection.width,
-        height: inspection.height,
+        fileName: optimized.inspection.fileName,
+        mimeType: optimized.inspection.mimeType,
+        sizeBytes: optimized.inspection.sizeBytes,
+        width: optimized.inspection.width,
+        height: optimized.inspection.height,
         altText: `Cover artwork for ${title} by ${artist}`,
-        checksum,
+        checksum: optimized.inspection.checksum,
         status: "active",
-        createdBy: "music-seed",
+        createdBy: "music-import",
       });
       uploadedCovers += 1;
       return media._id;
     } catch (error) {
-      await del(blob.url, { token }).catch(() => undefined);
+      await del(blob.url, { token: token! }).catch(() => undefined);
       throw error;
     }
   }
 
-  for (const entry of plan) {
-    const { track, audioFile, coverFile } = entry;
-    const update: Record<string, unknown> = {
-      title: track.title,
-      artist: track.artist,
-      language: track.language,
-      order: track.order,
-      isPublished: true,
-    };
+  try {
+    for (const track of missingTracks) {
+      await MusicTrack.updateOne({ _id: track.id }, { $set: { isPublished: false } });
+    }
 
-    if (audioFile) {
-      const audio = await uploadAudio(audioFile, track.title);
-      if (audio) {
-        update.audioMediaId = audio.id;
-        if (audio.durationSeconds) update.durationSeconds = audio.durationSeconds;
+    for (const entry of entries) {
+      const audio = await ensureAudioAsset(entry.audioFile, entry.title);
+      const coverId = entry.coverFile
+        ? await ensureCoverAsset(entry.coverFile, entry.title, entry.artist)
+        : undefined;
+      const update: Record<string, unknown> = {
+        title: entry.title,
+        artist: entry.artist,
+        language: entry.language,
+        order: entry.order,
+        audioMediaId: audio.id,
+        durationSeconds: audio.durationSeconds,
+        isPublished: true,
+      };
+      if (coverId) update.coverMediaId = coverId;
+
+      if (entry.existingTrack) {
+        await MusicTrack.updateOne({ _id: entry.existingTrack.id }, { $set: update }, { runValidators: true });
+      } else {
+        await MusicTrack.create(update);
       }
     }
-    if (coverFile) {
-      const coverId = await uploadCover(coverFile, track.title, track.artist);
-      if (coverId) update.coverMediaId = coverId;
-    }
-
-    await MusicTrack.findOneAndUpdate(
-      { language: track.language, title: track.title, artist: track.artist },
-      { $set: update },
-      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
-    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);
   }
 
   report.applied = {
@@ -264,9 +320,10 @@ async function main() {
     uploadedCovers,
     reusedAudio,
     reusedCovers,
-    skippedUploads,
-    missingAudio: summary.missingAudio.length,
-    missingCovers: summary.missingCovers.length,
+    originalAudioBytes,
+    optimizedAudioBytes,
+    audioBytesSaved: Math.max(0, originalAudioBytes - optimizedAudioBytes),
+    unpublishedTracks: missingTracks.length,
   };
   report.warnings = warnings;
   console.log(JSON.stringify(report, null, 2));

@@ -9,8 +9,13 @@ import {
 } from "@/features/public-home/music-player-logic";
 import { formatMusicDuration, formatMusicTimeLabel } from "@/lib/music-duration";
 import { getKolkataHandAngles, getKolkataTimeParts } from "@/features/public-home/watch-time";
-import { MUSIC_TRACK_CATALOG } from "@/server/music/catalog";
-import { planMusicSeed, summarizeMusicSeedPlan, type MusicSourceFile } from "@/server/music/intake";
+import {
+  deriveMusicLibrary,
+  findMissingExistingTracks,
+  summarizeMusicLibrary,
+  type ExistingMusicTrack,
+  type MusicSourceFile,
+} from "@/server/music/library";
 import { collectMusicReferenceLabels } from "@/server/media/reference-labels";
 import { planTrackPosition } from "@/server/admin/music/schemas";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
@@ -120,27 +125,43 @@ describe("music playlist logic", () => {
 
 describe("music seed intake", () => {
   const files: MusicSourceFile[] = [
-    { absolutePath: "C:/music/punjabi/Aphrodite - Arjan Dhillon.mp3", relativePath: "punjabi/Aphrodite - Arjan Dhillon.mp3", extension: ".mp3" },
-    { absolutePath: "C:/music/punjabi/Aphrodite - Arjan Dhillon.webp", relativePath: "punjabi/Aphrodite - Arjan Dhillon.webp", extension: ".webp" },
+    { absolutePath: "C:/music/Punjabi Songs/Fixture Song (by Artist One).mp3", relativePath: "Punjabi Songs/Fixture Song (by Artist One).mp3", extension: ".mp3" },
+    { absolutePath: "C:/music/Punjabi Songs/Fixture Song image.jpg", relativePath: "Punjabi Songs/Fixture Song image.jpg", extension: ".jpg" },
+    { absolutePath: "C:/music/Hindi Songs/TASALLI.mp3", relativePath: "Hindi Songs/TASALLI.mp3", extension: ".mp3" },
+    { absolutePath: "C:/music/Hindi Songs/TASALLI.jpg", relativePath: "Hindi Songs/TASALLI.jpg", extension: ".jpg" },
   ];
 
-  it("reports all 15 supplied tracks as missing audio when the media folder is absent", () => {
-    const plan = planMusicSeed(MUSIC_TRACK_CATALOG, []);
-    const summary = summarizeMusicSeedPlan(plan);
-    expect(plan).toHaveLength(15);
-    expect(summary.audioFound).toBe(0);
-    expect(summary.missingAudio).toHaveLength(15);
-    expect(summary.missingAudio[0]).toBe("Aphrodite — Arjan Dhillon");
+  it("derives language, names, artists and sidecar covers from filenames", () => {
+    const entries = deriveMusicLibrary(files, []);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ language: "punjabi", title: "Fixture Song", artist: "Artist One", order: 0 });
+    expect(entries[0].coverFile?.relativePath).toBe("Punjabi Songs/Fixture Song image.jpg");
+    expect(entries[1]).toMatchObject({ language: "hindi", title: "Tasalli", artist: "Unknown artist", order: 0 });
+    expect(entries[1].coverFile?.relativePath).toBe("Hindi Songs/TASALLI.jpg");
   });
 
-  it("matches licensed sidecar files and is deterministic across repeated runs", () => {
-    const first = planMusicSeed(MUSIC_TRACK_CATALOG, files);
-    const second = planMusicSeed(MUSIC_TRACK_CATALOG, files);
-    expect(first[0].audioFile?.relativePath).toBe("punjabi/Aphrodite - Arjan Dhillon.mp3");
-    expect(first[0].coverFile?.relativePath).toBe("punjabi/Aphrodite - Arjan Dhillon.webp");
-    expect(second.map((entry) => [entry.track.title, entry.audioFile?.relativePath, entry.coverFile?.relativePath])).toEqual(
-      first.map((entry) => [entry.track.title, entry.audioFile?.relativePath, entry.coverFile?.relativePath]),
-    );
+  it("matches variants, preserves stored artists, and fills a missing playlist slot", () => {
+    const existingTracks: ExistingMusicTrack[] = [
+      { id: "existing-fixture", title: "Fixture Song", artist: "Stored Artist", language: "punjabi", order: 4, isPublished: true },
+      { id: "missing-slot", title: "Unmatched Song", artist: "Stored Artist", language: "hindi", order: 0, isPublished: true },
+    ];
+    const entries = deriveMusicLibrary([
+      { absolutePath: "C:/music/Punjabi Songs/Fixture Song x Another Version.mp3", relativePath: "Punjabi Songs/Fixture Song x Another Version.mp3", extension: ".mp3" },
+      { absolutePath: "C:/music/Hindi Songs/New Different Song (by New Artist).mp3", relativePath: "Hindi Songs/New Different Song (by New Artist).mp3", extension: ".mp3" },
+    ], existingTracks);
+
+    expect(entries[0]).toMatchObject({ title: "Fixture Song x Another Version", artist: "Stored Artist", order: 4 });
+    expect(entries[0].existingTrack?.id).toBe("existing-fixture");
+    expect(entries[1]).toMatchObject({ title: "New Different Song", artist: "New Artist", order: 0 });
+    expect(entries[1].existingTrack).toBeUndefined();
+    expect(findMissingExistingTracks(entries, existingTracks).map((track) => track.id)).toEqual(["missing-slot"]);
+  });
+
+  it("is deterministic and reports missing existing tracks", () => {
+    const first = deriveMusicLibrary(files, []);
+    const second = deriveMusicLibrary(files, []);
+    expect(second.map((entry) => [entry.title, entry.order])).toEqual(first.map((entry) => [entry.title, entry.order]));
+    expect(summarizeMusicLibrary(first, []).missingExistingTracks).toEqual([]);
   });
 });
 
