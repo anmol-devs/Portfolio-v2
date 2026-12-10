@@ -101,6 +101,29 @@ test("opens the two-language menu from the three-dot control and switches to Hin
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
 });
 
+test("keeps the visualizer moving when Web Audio analysis is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "AudioContext", { configurable: true, value: undefined });
+    Object.defineProperty(window, "webkitAudioContext", { configurable: true, value: undefined });
+  });
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  const visualizer = music.locator('canvas[data-audio-visualizer="bars"]');
+  const idleVisualizer = await visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+
+  await music.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(visualizer).toHaveAttribute("data-visualizer-source", "fallback", { timeout: 10_000 });
+  await expect.poll(
+    () => visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL()),
+    { timeout: 10_000 },
+  ).not.toBe(idleVisualizer);
+
+  await music.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(visualizer).toHaveAttribute("data-visualizer-source", "idle");
+  await expect.poll(() => visualizer.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())).toBe(idleVisualizer);
+});
+
 test("automatically starts the next track when the current track ends", async ({ page }) => {
   test.slow();
   await openMusicSection(page);
