@@ -579,6 +579,7 @@ test("reports service health", async ({ request }) => {
 });
 
 test("renders the new shared footer after GitHub activity", async ({ page }) => {
+  test.slow();
   await page.goto("/");
 
   await expect(page.locator("section#contact")).toHaveCount(0);
@@ -597,16 +598,32 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await expect(footer.getByRole("link", { name: "Book a 15-minute call" })).toHaveAttribute("href", "/contact");
   await expect(footer.getByText("Made with passion and love")).toBeVisible();
   await expect(footer.getByRole("link")).toHaveCount(2);
-  await expect(footer.locator("canvas")).toHaveCount(0);
   await footer.scrollIntoViewIfNeeded();
   const signature = footer.getByRole("img", { name: "Anmol signature" });
   await expect(signature).toHaveAttribute("data-visible", "true");
-  const signatureAnimation = await signature.locator(".signature-mark__letter").first().evaluate((node) => {
-    const style = getComputedStyle(node);
-    return { name: style.animationName, duration: style.animationDuration };
+  await expect.poll(() => signature.evaluate((canvas) => canvas.dataset.signatureState), { timeout: 12_000 }).toBe("complete");
+  const paintedPixels = await signature.evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    const context = canvas.getContext("2d");
+    const data = context?.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (!data) return 0;
+    let painted = 0;
+    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) painted += 1;
+    return painted;
   });
-  expect(signatureAnimation.name).toBe("signature-letter-write");
-  expect(signatureAnimation.duration).toBe("0.72s");
+  expect(paintedPixels).toBeGreaterThan(1000);
+  await expect.poll(() => signature.evaluate((canvas) => canvas.dataset.signatureState), { timeout: 8000 }).not.toBe("complete");
+});
+
+test("shows the finished signature immediately for reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  const signature = footer.getByRole("img", { name: "Anmol signature" });
+  await expect(signature).toHaveAttribute("data-signature-state", "complete");
+  await page.waitForTimeout(2800);
+  await expect(signature).toHaveAttribute("data-signature-state", "complete");
 });
 
 test("renders the shared footer across public pages", async ({ page }) => {

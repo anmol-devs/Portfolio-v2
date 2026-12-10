@@ -1,7 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { previewProfile } from "@/features/public-home/data/preview-content";
+
+vi.mock("@/components/layout/signature-mark", () => ({
+  SignatureMark: () => <div role="img" aria-label="Anmol signature" />,
+}));
 
 describe("SiteFooter", () => {
   it("renders availability, email, booking, and the closing note", () => {
