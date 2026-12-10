@@ -1,75 +1,39 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import {
+  ANMOL_SIGNATURE_STROKES,
   prepareSignature,
   SIGNATURE_CONFIG,
-  type PreparedSignatureStroke,
+  SIGNATURE_GLYPH,
+  signaturePathData,
 } from "@/lib/signature-engine";
 
 const SIGNATURE = prepareSignature();
-
-function drawInkStroke(
-  context: CanvasRenderingContext2D,
-  stroke: PreparedSignatureStroke,
-  from: number,
-  to: number,
-  scale: number,
-  offsetX: number,
-  offsetY: number,
-) {
-  context.fillStyle = SIGNATURE_CONFIG.inkColor;
-
-  for (let index = from; index < to; index += 1) {
-    const point = stroke.points[index];
-    const x = point.x * scale + offsetX;
-    const y = point.y * scale + offsetY;
-    const radius = Math.max(0.35, (point.width / 2) * scale);
-
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
-
-    if (index === 0) continue;
-
-    const previous = stroke.points[index - 1];
-    const previousX = previous.x * scale + offsetX;
-    const previousY = previous.y * scale + offsetY;
-    const previousRadius = Math.max(0.35, (previous.width / 2) * scale);
-    const deltaX = x - previousX;
-    const deltaY = y - previousY;
-    const distance = Math.hypot(deltaX, deltaY);
-    if (distance < 0.01) continue;
-
-    const normalX = -deltaY / distance;
-    const normalY = deltaX / distance;
-
-    context.beginPath();
-    context.moveTo(previousX + normalX * previousRadius, previousY + normalY * previousRadius);
-    context.lineTo(x + normalX * radius, y + normalY * radius);
-    context.lineTo(x - normalX * radius, y - normalY * radius);
-    context.lineTo(previousX - normalX * previousRadius, previousY - normalY * previousRadius);
-    context.closePath();
-    context.fill();
-  }
-}
+const LAST_STROKE_INDEX = ANMOL_SIGNATURE_STROKES.length - 1;
+const FLOURISH_PATH = signaturePathData(ANMOL_SIGNATURE_STROKES[LAST_STROKE_INDEX]);
+const REVEAL_RECT_WIDTH = 1200;
+const REVEAL_START_X = -REVEAL_RECT_WIDTH;
+const REVEAL_END_X = -158;
 
 export function SignatureMark() {
   const shellRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const glyphRef = useRef<SVGGElement>(null);
+  const revealRef = useRef<SVGRectElement>(null);
+  const maskId = `signature-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   useEffect(() => {
     const shell = shellRef.current;
-    const canvas = canvasRef.current;
-    if (!shell || !canvas) return;
-
-    const context = canvas.getContext("2d");
-    if (!context) return;
+    const svg = svgRef.current;
+    const glyph = glyphRef.current;
+    const reveal = revealRef.current;
+    if (!shell || !svg || !glyph || !reveal) return;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reducedMotion = reducedMotionQuery.matches;
-    const drawn = SIGNATURE.strokes.map(() => 0);
     let inView = false;
+    let fontsReady = false;
     let started = false;
     let drawing = false;
     let complete = false;
@@ -78,74 +42,35 @@ export function SignatureMark() {
     let frame = 0;
     let introTimer = 0;
     let loopTimer = 0;
+    let fontTimer = 0;
     let fadeAnimation: Animation | null = null;
-    let devicePixelRatio = 1;
-    let scale = 1;
-    let offsetX = 0;
-    let offsetY = 0;
 
     const publishState = (state: "idle" | "writing" | "complete" | "paused") => {
-      canvas.dataset.signatureState = state;
+      svg.dataset.signatureState = state;
     };
 
-    const fitCanvas = () => {
-      const bounds = canvas.getBoundingClientRect();
-      if (bounds.width <= 0 || bounds.height <= 0) return;
-
-      const width = bounds.width;
-      const height = bounds.height;
-      devicePixelRatio = Math.min(SIGNATURE_CONFIG.maxDevicePixelRatio, window.devicePixelRatio || 1);
-      canvas.width = Math.max(1, Math.round(width * devicePixelRatio));
-      canvas.height = Math.max(1, Math.round(height * devicePixelRatio));
-
-      const horizontalPadding = Math.max(16, width * 0.06);
-      const verticalPadding = Math.max(12, height * 0.08);
-      const signatureWidth = Math.max(1, SIGNATURE.bounds.maxX - SIGNATURE.bounds.minX);
-      const signatureHeight = Math.max(1, SIGNATURE.bounds.maxY - SIGNATURE.bounds.minY);
-      scale = Math.min(
-        (width - 2 * horizontalPadding) / signatureWidth,
-        (height - 2 * verticalPadding) / signatureHeight,
-      );
-      offsetX = (width - signatureWidth * scale) / 2 - SIGNATURE.bounds.minX * scale;
-      offsetY = (height - signatureHeight * scale) / 2 - SIGNATURE.bounds.minY * scale;
+    const setRevealProgress = (progress: number) => {
+      const clamped = Math.min(1, Math.max(0, progress));
+      reveal.setAttribute("x", String(REVEAL_START_X + (REVEAL_END_X - REVEAL_START_X) * clamped));
     };
 
-    const clear = () => {
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.clearRect(0, 0, canvas.width, canvas.height);
+    const closeMask = () => {
+      glyph.dataset.maskState = "closed";
+      glyph.setAttribute("mask", `url(#${maskId})`);
     };
 
-    const drawVisibleInk = () => {
-      clear();
-      context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-      for (let index = 0; index < SIGNATURE.strokes.length; index += 1) {
-        drawInkStroke(context, SIGNATURE.strokes[index], 0, drawn[index], scale, offsetX, offsetY);
-      }
-    };
-
-    const drawNewInk = () => {
-      context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-      for (let index = 0; index < SIGNATURE.strokes.length; index += 1) {
-        const stroke = SIGNATURE.strokes[index];
-        const inkTime = (elapsedMs - stroke.startMs) * SIGNATURE_CONFIG.speed;
-        if (inkTime <= 0) continue;
-        let end = drawn[index];
-        while (end < stroke.points.length && stroke.points[end].time <= inkTime) end += 1;
-        if (end > drawn[index]) {
-          drawInkStroke(context, stroke, drawn[index], end, scale, offsetX, offsetY);
-          drawn[index] = end;
-        }
-      }
+    const openMask = () => {
+      glyph.dataset.maskState = "open";
+      glyph.removeAttribute("mask");
     };
 
     const drawComplete = () => {
-      clear();
-      context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-      for (let index = 0; index < SIGNATURE.strokes.length; index += 1) {
-        const stroke = SIGNATURE.strokes[index];
-        drawInkStroke(context, stroke, 0, stroke.points.length, scale, offsetX, offsetY);
-        drawn[index] = stroke.points.length;
-      }
+      setRevealProgress(1);
+      openMask();
+    };
+
+    const updateInk = (elapsed: number) => {
+      setRevealProgress(elapsed / SIGNATURE.durationMs);
     };
 
     const scheduleLoop = () => {
@@ -158,10 +83,10 @@ export function SignatureMark() {
       if (!inView || document.hidden) return;
       fadeAnimation?.cancel();
       fadeAnimation = null;
-      canvas.style.opacity = "1";
-      canvas.style.filter = "none";
-      clear();
-      drawn.fill(0);
+      svg.style.opacity = "1";
+      svg.style.filter = "none";
+      setRevealProgress(0);
+      closeMask();
       elapsedMs = 0;
       complete = false;
       startDrawing();
@@ -169,12 +94,12 @@ export function SignatureMark() {
 
     const fadeAndReplay = () => {
       if (!inView || document.hidden) return;
-      if (typeof canvas.animate !== "function") {
+      if (typeof svg.animate !== "function") {
         resetAndReplay();
         return;
       }
 
-      fadeAnimation = canvas.animate(
+      fadeAnimation = svg.animate(
         [
           { opacity: 1, filter: "blur(0px)" },
           { opacity: 0, filter: "blur(2px)" },
@@ -187,6 +112,7 @@ export function SignatureMark() {
     const finish = () => {
       drawing = false;
       complete = true;
+      drawComplete();
       publishState("complete");
       scheduleLoop();
     };
@@ -196,7 +122,7 @@ export function SignatureMark() {
       const delta = lastFrame ? Math.min(50, Math.max(0, now - lastFrame)) : 1000 / 60;
       lastFrame = now;
       elapsedMs = Math.min(SIGNATURE.durationMs, elapsedMs + delta);
-      drawNewInk();
+      updateInk(elapsedMs);
       if (elapsedMs >= SIGNATURE.durationMs) finish();
       else frame = window.requestAnimationFrame(tick);
     };
@@ -211,6 +137,8 @@ export function SignatureMark() {
     };
 
     const begin = () => {
+      if (!fontsReady) return;
+
       if (reducedMotion) {
         drawComplete();
         complete = true;
@@ -237,18 +165,18 @@ export function SignatureMark() {
       window.clearTimeout(loopTimer);
       fadeAnimation?.cancel();
       fadeAnimation = null;
-      canvas.style.opacity = "1";
-      canvas.style.filter = "none";
+      svg.style.opacity = "1";
+      svg.style.filter = "none";
       publishState(complete ? "complete" : "paused");
     };
 
-    fitCanvas();
-    drawVisibleInk();
+    setRevealProgress(0);
+    closeMask();
     publishState("idle");
 
     if (reducedMotion) {
       shell.dataset.visible = "true";
-      canvas.dataset.visible = "true";
+      svg.dataset.visible = "true";
       drawComplete();
       complete = true;
       publishState("complete");
@@ -261,20 +189,13 @@ export function SignatureMark() {
 
       if (inView) {
         shell.dataset.visible = "true";
-        canvas.dataset.visible = "true";
+        svg.dataset.visible = "true";
         begin();
       } else {
         pause();
       }
     }, { threshold: 0.25 });
     observer.observe(shell);
-
-    const resizeObserver = new ResizeObserver(() => {
-      fitCanvas();
-      if (complete) drawComplete();
-      else drawVisibleInk();
-    });
-    resizeObserver.observe(canvas);
 
     const handleVisibility = () => {
       if (document.hidden) pause();
@@ -285,26 +206,48 @@ export function SignatureMark() {
     const handleReducedMotion = () => {
       if (!reducedMotionQuery.matches) return;
       pause();
-      fitCanvas();
       drawComplete();
       complete = true;
       shell.dataset.visible = "true";
-      canvas.dataset.visible = "true";
+      svg.dataset.visible = "true";
       publishState("complete");
     };
     reducedMotionQuery.addEventListener("change", handleReducedMotion);
 
+    const textElement = glyph.querySelector("text");
+    const fontReadyTimeout = new Promise<void>((resolve) => {
+      fontTimer = window.setTimeout(resolve, 1800);
+    });
+    const loadFont = async () => {
+      try {
+        if (document.fonts && textElement) {
+          const family = getComputedStyle(textElement).fontFamily;
+          if (family) await document.fonts.load(`400 1em ${family}`, SIGNATURE_GLYPH.text);
+          await document.fonts.ready;
+        }
+        await Promise.race([document.fonts?.ready ?? Promise.resolve(), fontReadyTimeout]);
+      } catch {
+        await fontReadyTimeout;
+      } finally {
+        window.clearTimeout(fontTimer);
+        fontsReady = true;
+        svg.dataset.fontReady = "true";
+        if (inView) begin();
+      }
+    };
+    void loadFont();
+
     return () => {
       observer.disconnect();
-      resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedMotionQuery.removeEventListener("change", handleReducedMotion);
       window.clearTimeout(introTimer);
       window.clearTimeout(loopTimer);
+      window.clearTimeout(fontTimer);
       window.cancelAnimationFrame(frame);
       fadeAnimation?.cancel();
     };
-  }, []);
+  }, [maskId]);
 
   return (
     <div
@@ -318,13 +261,57 @@ export function SignatureMark() {
         "--signature-intro-translate": `${SIGNATURE_CONFIG.introTranslateMs}ms`,
       } as CSSProperties}
     >
-      <canvas
-        ref={canvasRef}
+      <svg
+        ref={svgRef}
         role="img"
         aria-label="Anmol signature"
         data-visible="false"
-        className="signature-mark-canvas"
-      />
+        data-font-ready="false"
+        className="signature-mark-svg"
+        viewBox={`0 0 ${SIGNATURE_GLYPH.viewBox.width} ${SIGNATURE_GLYPH.viewBox.height}`}
+        preserveAspectRatio="xMidYMid meet"
+        shapeRendering="geometricPrecision"
+      >
+        <defs>
+          <linearGradient id={`${maskId}-reveal`} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="white" />
+            <stop offset="0.92" stopColor="white" />
+            <stop offset="1" stopColor="black" />
+          </linearGradient>
+          <mask
+            id={maskId}
+            x="0"
+            y="0"
+            width={SIGNATURE_GLYPH.viewBox.width}
+            height={SIGNATURE_GLYPH.viewBox.height}
+            maskUnits="userSpaceOnUse"
+          >
+            <rect width={SIGNATURE_GLYPH.viewBox.width} height={SIGNATURE_GLYPH.viewBox.height} fill="black" />
+            <rect
+              ref={revealRef}
+              data-signature-reveal
+              x={REVEAL_START_X}
+              y="-100"
+              width={REVEAL_RECT_WIDTH}
+              height="505"
+              fill={`url(#${maskId}-reveal)`}
+              transform="skewX(-4)"
+            />
+          </mask>
+        </defs>
+        <g ref={glyphRef} data-signature-glyph data-mask-state="closed" mask={`url(#${maskId})`}>
+          <text
+            x={SIGNATURE_GLYPH.x}
+            y={SIGNATURE_GLYPH.y}
+            fontSize={SIGNATURE_GLYPH.fontSize}
+            aria-hidden="true"
+            className="signature-mark-text"
+          >
+            {SIGNATURE_GLYPH.text}
+          </text>
+          <path d={FLOURISH_PATH} data-signature-flourish fill="none" className="signature-mark-flourish" />
+        </g>
+      </svg>
     </div>
   );
 }

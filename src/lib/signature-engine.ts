@@ -43,6 +43,14 @@ export const SIGNATURE_CONFIG = {
   maxWidthRem: 25,
 } as const;
 
+export const SIGNATURE_GLYPH = {
+  text: "Anmol",
+  viewBox: { width: 946, height: 305 },
+  x: 80 / 2.1,
+  y: 502 / 2.1,
+  fontSize: 700 / 2.1,
+} as const;
+
 export const ANMOL_SIGNATURE_STROKES = (signatureStrokes as number[][][])
   .map((stroke) => stroke.map(([x, y]) => ({ x, y })));
 
@@ -100,6 +108,33 @@ function smoothStroke(points: readonly SignatureSourcePoint[]) {
 
   smoothed.push({ ...points[points.length - 1] });
   return smoothed;
+}
+
+function formatPathCoordinate(value: number) {
+  return value.toFixed(2);
+}
+
+export function signaturePathData(points: readonly SignatureSourcePoint[]) {
+  if (points.length === 0) return "";
+
+  const commands = [`M ${formatPathCoordinate(points[0].x)} ${formatPathCoordinate(points[0].y)}`];
+
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[Math.max(0, index - 1)];
+    const current = points[index];
+    const next = points[index + 1];
+    const following = points[Math.min(points.length - 1, index + 2)];
+    const controlOneX = current.x + (next.x - previous.x) / 6;
+    const controlOneY = current.y + (next.y - previous.y) / 6;
+    const controlTwoX = next.x - (following.x - current.x) / 6;
+    const controlTwoY = next.y - (following.y - current.y) / 6;
+
+    commands.push(
+      `C ${formatPathCoordinate(controlOneX)} ${formatPathCoordinate(controlOneY)} ${formatPathCoordinate(controlTwoX)} ${formatPathCoordinate(controlTwoY)} ${formatPathCoordinate(next.x)} ${formatPathCoordinate(next.y)}`,
+    );
+  }
+
+  return commands.join(" ");
 }
 
 function buildInkStroke(points: readonly SignatureSourcePoint[], thickness: number): SignatureInkPoint[] {

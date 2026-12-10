@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   ANMOL_SIGNATURE_STROKES,
   SIGNATURE_CONFIG,
+  SIGNATURE_GLYPH,
   fountainPenWidth,
   prepareSignature,
+  signaturePathData,
 } from "@/lib/signature-engine";
 
 describe("signature engine", () => {
@@ -49,5 +51,14 @@ describe("signature engine", () => {
 
     expect(rising).not.toBeCloseTo(falling);
     expect(tightTurn).not.toBeCloseTo(rising);
+  });
+
+  it("keeps the exact signature copy and builds a smooth pen path", () => {
+    const path = signaturePathData(ANMOL_SIGNATURE_STROKES[0]);
+
+    expect(SIGNATURE_GLYPH.text).toBe("Anmol");
+    expect(SIGNATURE_GLYPH.viewBox).toEqual({ width: 946, height: 305 });
+    expect(path.startsWith("M ")).toBe(true);
+    expect(path.match(/C /g)?.length).toBeGreaterThan(3);
   });
 });

@@ -601,18 +601,26 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await footer.scrollIntoViewIfNeeded();
   const signature = footer.getByRole("img", { name: "Anmol signature" });
   await expect(signature).toHaveAttribute("data-visible", "true");
-  await expect.poll(() => signature.evaluate((canvas) => canvas.dataset.signatureState), { timeout: 12_000 }).toBe("complete");
-  const paintedPixels = await signature.evaluate((node) => {
-    const canvas = node as HTMLCanvasElement;
-    const context = canvas.getContext("2d");
-    const data = context?.getImageData(0, 0, canvas.width, canvas.height).data;
-    if (!data) return 0;
-    let painted = 0;
-    for (let index = 3; index < data.length; index += 4) if (data[index] > 0) painted += 1;
-    return painted;
+  await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
+  const glyph = signature.locator("[data-signature-glyph]");
+  const glyphText = glyph.locator("text");
+  await expect(glyph).toHaveAttribute("data-mask-state", "open");
+  await expect(glyphText).toHaveText("Anmol");
+  const glyphBox = await glyphText.boundingBox();
+  expect(glyphBox).not.toBeNull();
+  expect(glyphBox!.width).toBeGreaterThan(250);
+  expect(glyphBox!.height).toBeGreaterThan(60);
+  const inkStyles = await glyphText.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { fill: style.fill, family: style.fontFamily };
   });
-  expect(paintedPixels).toBeGreaterThan(1000);
-  await expect.poll(() => signature.evaluate((canvas) => canvas.dataset.signatureState), { timeout: 8000 }).not.toBe("complete");
+  expect(inkStyles.fill).toBe("rgb(228, 232, 242)");
+  expect(inkStyles.family.toLowerCase()).toContain("allura");
+  const reveal = signature.locator("[data-signature-reveal]");
+  await expect(reveal).toHaveCount(1);
+  expect(Number(await reveal.getAttribute("x"))).toBeCloseTo(-158, 0);
+  await expect(signature.locator("[data-signature-flourish]")).toHaveCount(1);
+  await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
 });
 
 test("shows the finished signature immediately for reduced motion", async ({ page }) => {
@@ -622,6 +630,7 @@ test("shows the finished signature immediately for reduced motion", async ({ pag
   await footer.scrollIntoViewIfNeeded();
   const signature = footer.getByRole("img", { name: "Anmol signature" });
   await expect(signature).toHaveAttribute("data-signature-state", "complete");
+  await expect(signature.locator("[data-signature-glyph]")).toHaveAttribute("data-mask-state", "open");
   await page.waitForTimeout(2800);
   await expect(signature).toHaveAttribute("data-signature-state", "complete");
 });

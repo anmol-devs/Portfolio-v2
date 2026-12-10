@@ -168,8 +168,8 @@ The home page has no separate About or Skills section. Technology names appear o
 
 - The footer is shared by every public page and uses the same 50rem maximum width and horizontal padding as the homepage content column.
 - A centered availability line reads `Open to work, internship or freelance.`, with `Open to work,` in full ink and the availability muted.
-- Above it, the larger `Anmol` signature is rendered frameless on a `2.35:1` canvas from a fixed Allura-derived centerline path. The ink uses `#E4E8F2`, fountain-pen thickness `1.05`, speed `0.75`, and the reference's curvature-sensitive variable-width stroke model.
-- Autoplay begins when the footer enters view after the `520ms` intro fade/translate. The traced strokes draw sequentially in about `3.7s`; after completion the ink waits `2.4s`, fades with a `260ms` blur, and rewrites while visible. Reduced-motion visitors receive the finished signature with no loop.
+- Above it, the larger `Anmol` signature is rendered frameless on a `2.35:1` stage using the real Allura glyph and underline flourish in `#E4E8F2`, so the finished name stays fully legible. One soft-edged reveal advances from the first letter to the end without backtracking, filling every character in a single continuous pass.
+- Autoplay begins when the footer enters view after the `520ms` intro fade/translate. The reveal completes in about `3.7s`; after completion the signature waits `2.4s`, fades with a `260ms` blur, and rewrites while visible. Reduced-motion visitors receive the finished signature with no loop.
 - The database-backed email, `Book a 15-minute call` and `Made with passion and love` sit on one centred horizontal row with generous spacing on desktop. Narrow screens stack them responsively because the three full labels cannot fit legibly at phone width. The booking link opens the default booking tab on `/contact`.
 - The footer retains safe-area and fixed-dock bottom clearance at every viewport.
 - The previous copyright bar, social links, halftone canvas wordmark and its dedicated font are removed.
