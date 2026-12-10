@@ -8,7 +8,8 @@ describe("SiteFooter", () => {
     render(<SiteFooter profile={previewProfile} />);
 
     const footer = screen.getByRole("contentinfo");
-    expect(footer).toHaveTextContent("Open to work: internship or freelance.");
+    expect(footer).toHaveTextContent("Open to work, internship or freelance.");
+    expect(within(footer).getByRole("img", { name: "Anmol signature" })).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: previewProfile.email })).toHaveAttribute(
       "href",
       `mailto:${previewProfile.email}`,

@@ -707,6 +707,36 @@
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
+  .signature-mark {
+    display: inline-block;
+    min-height: 4.5rem;
+    color: var(--ink);
+    font-family: var(--font-signature), cursive;
+    font-size: clamp(3.25rem, 7vw, 4.75rem);
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: 0.01em;
+  }
+
+  .signature-mark__ink {
+    display: inline-block;
+    opacity: 0.28;
+    clip-path: inset(-18% 100% -18% 0);
+    transform: translateZ(0);
+  }
+
+  .signature-mark[data-visible="true"] .signature-mark__ink {
+    animation: signature-write 2400ms cubic-bezier(0.33, 0, 0.2, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signature-mark__ink {
+      opacity: 1;
+      clip-path: none;
+      animation: none !important;
+    }
+  }
+
   .lets-work-reveal {
     animation: lets-work-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -858,6 +888,22 @@
   to {
     opacity: 0;
     transform: scale(2.4);
+  }
+}
+
+@keyframes signature-write {
+  0% {
+    opacity: 0.28;
+    clip-path: inset(-18% 100% -18% 0);
+  }
+
+  14% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    clip-path: inset(-18% 0 -18% 0);
   }
 }
 

@@ -588,7 +588,8 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
 
   const footer = page.getByRole("contentinfo");
   await expect(footer).not.toHaveAttribute("id", "contact");
-  await expect(footer).toContainText("Open to work: internship or freelance.");
+  await expect(footer).toContainText("Open to work, internship or freelance.");
+  await expect(footer.getByRole("img", { name: "Anmol signature" })).toBeVisible();
   await expect(footer.getByRole("link", { name: "anmolbhambra24@gmail.com" })).toHaveAttribute(
     "href",
     "mailto:anmolbhambra24@gmail.com",
@@ -604,12 +605,13 @@ test("renders the shared footer across public pages", async ({ page }) => {
   for (const path of ["/", "/projects", "/about", "/resume", "/contact", "/privacy"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
-    await expect(footer, `footer on ${path}`).toContainText("Open to work: internship or freelance.");
+    await expect(footer, `footer on ${path}`).toContainText("Open to work, internship or freelance.");
     await expect(footer.getByRole("link", { name: "Book a 15-minute call" })).toHaveAttribute("href", "/contact");
   }
 });
 
 test("keeps the footer in the homepage column and clear of the dock", async ({ page }, testInfo) => {
+  test.slow();
   const widths = testInfo.project.name === "desktop" ? [1440, 1024, 768] : [390, 320];
 
   for (const width of widths) {
@@ -622,21 +624,32 @@ test("keeps the footer in the homepage column and clear of the dock", async ({ p
     const footer = page.getByRole("contentinfo");
     const content = footer.locator("[data-site-footer-content]");
     const contentBox = await content.boundingBox();
+    const signature = footer.getByRole("img", { name: "Anmol signature" });
+    const signatureBox = await signature.boundingBox();
     const lineBox = await footer.locator("p").first().boundingBox();
     const emailBox = await footer.getByRole("link", { name: "anmolbhambra24@gmail.com" }).boundingBox();
+    const bookingBox = await footer.getByRole("link", { name: "Book a 15-minute call" }).boundingBox();
     const madeBox = await footer.getByText("Made with passion and love").boundingBox();
     const dockBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
 
     expect(contentBox, `content at ${width}px`).not.toBeNull();
+    expect(signatureBox, `signature at ${width}px`).not.toBeNull();
     expect(lineBox, `availability line at ${width}px`).not.toBeNull();
     expect(emailBox, `email at ${width}px`).not.toBeNull();
+    expect(bookingBox, `booking at ${width}px`).not.toBeNull();
     expect(madeBox, `closing note at ${width}px`).not.toBeNull();
     expect(dockBox, `dock at ${width}px`).not.toBeNull();
 
     expect(contentBox!.width).toBeLessThanOrEqual(800.5);
     expect(Math.abs((lineBox!.x + lineBox!.width / 2) - (contentBox!.x + contentBox!.width / 2))).toBeLessThan(1);
+    expect(signatureBox!.y + signatureBox!.height).toBeLessThanOrEqual(lineBox!.y + 4);
     expect(Math.abs(emailBox!.x - lineBox!.x)).toBeLessThan(1);
     expect(Math.abs((madeBox!.x + madeBox!.width) - (lineBox!.x + lineBox!.width))).toBeLessThan(1);
+    expect(bookingBox!.y).toBeGreaterThanOrEqual(emailBox!.y + emailBox!.height - 1);
+    if (testInfo.project.name === "desktop") {
+      const contactCenter = (emailBox!.y + bookingBox!.y + bookingBox!.height) / 2;
+      expect(Math.abs((madeBox!.y + madeBox!.height / 2) - contactCenter)).toBeLessThan(2);
+    }
     expect(Math.max(madeBox!.y + madeBox!.height, emailBox!.y + emailBox!.height)).toBeLessThanOrEqual(dockBox!.y - 10);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }

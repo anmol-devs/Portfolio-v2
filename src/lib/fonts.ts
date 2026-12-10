@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
+import { Allura, Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
 
 export const geist = Geist({
   subsets: ["latin"],
@@ -24,5 +24,12 @@ export const display = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   variable: "--font-instrument-serif",
+  display: "swap",
+});
+
+export const signature = Allura({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-signature",
   display: "swap",
 });
