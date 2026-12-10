@@ -15,8 +15,7 @@ export function SiteFooter({ profile }: { profile: ProfileView }) {
           <span className="text-ink">Open to work,</span> internship or freelance.
         </p>
 
-        <div className="mt-5 flex flex-col gap-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col items-start">
+        <div className="mx-auto mt-5 flex w-full max-w-full flex-col items-center gap-2.5 sm:mt-6 sm:w-fit sm:flex-row sm:items-center sm:justify-center sm:gap-8">
             <a
               href={`mailto:${profile.email}`}
               className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
@@ -31,9 +30,8 @@ export function SiteFooter({ profile }: { profile: ProfileView }) {
               <CalendarDays aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.6} />
               <span>Book a 15-minute call</span>
             </Link>
-          </div>
 
-          <p className="inline-flex items-center gap-1.5 self-end text-sm text-ink-muted sm:self-auto">
+          <p className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-muted">
             Made with passion and love
             <Heart
               aria-hidden="true"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 export function SignatureMark({ text = "Anmol" }: { text?: string }) {
   const markRef = useRef<HTMLSpanElement>(null);
@@ -32,7 +32,17 @@ export function SignatureMark({ text = "Anmol" }: { text?: string }) {
       data-visible={visible ? "true" : "false"}
       className="signature-mark"
     >
-      <span aria-hidden="true" data-signature-ink className="signature-mark__ink">{text}</span>
+      <span aria-hidden="true" data-signature-ink className="signature-mark__word">
+        {Array.from(text).map((letter, index) => (
+          <span
+            key={`${letter}-${index}`}
+            className="signature-mark__letter"
+            style={{ "--signature-delay": `${index * 0.34}s` } as CSSProperties}
+          >
+            {letter}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

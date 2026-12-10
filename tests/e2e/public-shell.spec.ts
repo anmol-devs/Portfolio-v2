@@ -598,6 +598,15 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await expect(footer.getByText("Made with passion and love")).toBeVisible();
   await expect(footer.getByRole("link")).toHaveCount(2);
   await expect(footer.locator("canvas")).toHaveCount(0);
+  await footer.scrollIntoViewIfNeeded();
+  const signature = footer.getByRole("img", { name: "Anmol signature" });
+  await expect(signature).toHaveAttribute("data-visible", "true");
+  const signatureAnimation = await signature.locator(".signature-mark__letter").first().evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { name: style.animationName, duration: style.animationDuration };
+  });
+  expect(signatureAnimation.name).toBe("signature-letter-write");
+  expect(signatureAnimation.duration).toBe("0.72s");
 });
 
 test("renders the shared footer across public pages", async ({ page }) => {
@@ -643,12 +652,11 @@ test("keeps the footer in the homepage column and clear of the dock", async ({ p
     expect(contentBox!.width).toBeLessThanOrEqual(800.5);
     expect(Math.abs((lineBox!.x + lineBox!.width / 2) - (contentBox!.x + contentBox!.width / 2))).toBeLessThan(1);
     expect(signatureBox!.y + signatureBox!.height).toBeLessThanOrEqual(lineBox!.y + 4);
-    expect(Math.abs(emailBox!.x - lineBox!.x)).toBeLessThan(1);
-    expect(Math.abs((madeBox!.x + madeBox!.width) - (lineBox!.x + lineBox!.width))).toBeLessThan(1);
-    expect(bookingBox!.y).toBeGreaterThanOrEqual(emailBox!.y + emailBox!.height - 1);
     if (testInfo.project.name === "desktop") {
-      const contactCenter = (emailBox!.y + bookingBox!.y + bookingBox!.height) / 2;
-      expect(Math.abs((madeBox!.y + madeBox!.height / 2) - contactCenter)).toBeLessThan(2);
+      const rowCenters = [emailBox, bookingBox, madeBox].map((box) => box!.y + box!.height / 2);
+      expect(Math.max(...rowCenters) - Math.min(...rowCenters)).toBeLessThan(1);
+      expect(bookingBox!.x - (emailBox!.x + emailBox!.width)).toBeGreaterThanOrEqual(16);
+      expect(madeBox!.x - (bookingBox!.x + bookingBox!.width)).toBeGreaterThanOrEqual(16);
     }
     expect(Math.max(madeBox!.y + madeBox!.height, emailBox!.y + emailBox!.height)).toBeLessThanOrEqual(dockBox!.y - 10);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);

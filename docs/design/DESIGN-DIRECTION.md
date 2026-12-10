@@ -168,9 +168,9 @@ The home page has no separate About or Skills section. Technology names appear o
 
 - The footer is shared by every public page and uses the same 50rem maximum width and horizontal padding as the homepage content column.
 - A centered availability line reads `Open to work, internship or freelance.`, with `Open to work,` in full ink and the availability muted.
-- Above it, `Anmol` is set in a dedicated signature script and revealed once on viewport entry with a smooth 2.4-second left-to-right writing mask.
-- The lower row stacks the database-backed email above `Book a 15-minute call` on the left; the booking link opens the default booking tab on `/contact`. On desktop, `Made with passion and love` and its rose heart are vertically centred against that two-line contact group.
-- Mobile stacks the contact actions and closing note. The footer retains safe-area and fixed-dock bottom clearance.
+- Above it, the larger `Anmol` signature uses a dedicated script and reveals once on viewport entry through connected letter-by-letter writing masks, staggered across the name at a slow-to-medium cadence.
+- The database-backed email, `Book a 15-minute call` and `Made with passion and love` sit on one centred horizontal row with generous spacing on desktop. Narrow screens stack them responsively because the three full labels cannot fit legibly at phone width. The booking link opens the default booking tab on `/contact`.
+- The footer retains safe-area and fixed-dock bottom clearance at every viewport.
 - The previous copyright bar, social links, halftone canvas wordmark and its dedicated font are removed.
 
 ## GitHub Activity
