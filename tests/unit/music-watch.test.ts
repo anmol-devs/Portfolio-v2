@@ -75,7 +75,7 @@ describe("music playlist logic", () => {
     expect(nextRepeatMode("off")).toBe("all");
     expect(nextRepeatMode("all")).toBe("one");
     expect(nextRepeatMode("one")).toBe("off");
-    expect(getEndedAction({ currentIndex: 2, length: 3, repeatMode: "off", shuffle: false })).toEqual({ type: "stop" });
+    expect(getEndedAction({ currentIndex: 2, length: 3, repeatMode: "off", shuffle: false })).toEqual({ type: "next", index: 0 });
     expect(getEndedAction({ currentIndex: 2, length: 3, repeatMode: "all", shuffle: false })).toEqual({ type: "next", index: 0 });
     expect(getEndedAction({ currentIndex: 2, length: 3, repeatMode: "one", shuffle: false })).toEqual({ type: "restart" });
   });

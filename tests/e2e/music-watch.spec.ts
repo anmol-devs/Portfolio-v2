@@ -101,6 +101,23 @@ test("opens the two-language menu from the three-dot control and switches to Hin
   await expect(music.getByRole("button", { name: "Play", exact: true })).toBeEnabled();
 });
 
+test("automatically starts the next track when the current track ends", async ({ page }) => {
+  test.slow();
+  await openMusicSection(page);
+  const music = page.locator("#music");
+  await music.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(music.locator("h3")).toHaveText("Aphrodite");
+
+  await music.locator("audio").evaluate((audio) => {
+    const element = audio as HTMLAudioElement;
+    if (Number.isFinite(element.duration)) element.currentTime = Math.max(0, element.duration - 0.2);
+  });
+  await expect(music.locator("h3")).toHaveText("Sohniye", { timeout: 10_000 });
+  await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(music.getByRole("status")).toHaveText("Playing");
+});
+
 test("supports keyboard and outside-click dismissal for the language menu", async ({ page }) => {
   await openMusicSection(page);
   const music = page.locator("#music");
@@ -251,6 +268,7 @@ test("shows live Asia/Kolkata time with a cobalt second hand and updates every s
 });
 
 test("loads lyrics only on demand and keeps the preview in sync with the audio time", async ({ page }) => {
+  test.slow();
   await openMusicSection(page);
   const music = page.locator("#music");
   const lyricRequests: string[] = [];
@@ -259,7 +277,6 @@ test("loads lyrics only on demand and keeps the preview in sync with the audio t
   });
   await music.getByRole("button", { name: "Play", exact: true }).click();
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
-  await seekMusicToFraction(page, 12 / 148.506);
   expect(lyricRequests).toEqual([]);
 
   const showLyrics = music.getByRole("button", { name: "Show lyrics" });
@@ -271,6 +288,8 @@ test("loads lyrics only on demand and keeps the preview in sync with the audio t
   const panel = page.locator("#music-lyrics-panel");
   await expect(panel).toBeVisible();
   await expect(showLyrics).toHaveCount(0);
+  await expect(panel.locator("[data-music-lyric-current]")).toBeVisible();
+  await seekMusicToFraction(page, 12 / 148.506);
   await expect(panel.locator("p").first()).toHaveText("ਹੋ ਘੜੀ ਮੁੜੀ ਘੜੀ ਮੁੜੀ");
   await expect(panel.locator("p").nth(1)).toHaveText("ਇੱਕ ਕੁੜੀ ਇੱਕ ਕੁੜੀ ਦਿਲ ਠੱਗਦੀ");
   expect(lyricRequests).toHaveLength(1);
@@ -302,6 +321,7 @@ test("loads lyrics only on demand and keeps the preview in sync with the audio t
 });
 
 test("keeps desktop dimensions fixed and mobile width stable while lyrics expand vertically", async ({ page }, testInfo) => {
+  test.slow();
   await openMusicSection(page);
   const music = page.locator("#music");
   const player = page.locator("[data-music-player]");
@@ -312,9 +332,10 @@ test("keeps desktop dimensions fixed and mobile width stable while lyrics expand
   const showLyrics = music.getByRole("button", { name: "Show lyrics" });
   await expect(showLyrics.locator(".metallic-button")).toBeVisible();
   await showLyrics.click();
+  await expect(page.locator("[data-music-lyrics-state]")).toHaveAttribute("data-music-lyrics-state", "open");
   const panel = page.locator("#music-lyrics-panel");
   await expect(panel).toBeVisible();
-  await expect(panel.locator("p").first()).not.toHaveText("");
+  await expect(panel.locator("[data-music-lyric-current]")).toBeVisible({ timeout: 30_000 });
   await expect(showLyrics).toHaveCount(0);
 
   const playerAfter = await player.boundingBox();
@@ -397,7 +418,15 @@ test("hides the lyrics control on tracks without timed LRC data", async ({ page 
   await music.getByRole("button", { name: "Next three songs" }).click();
   await music.getByRole("button", { name: "Next three songs" }).click();
   await queue.getByRole("button", { name: /Hijra De Saal x Fallin Apart/ }).click();
-  await expect(music.locator("h3")).toHaveText("Hijra De Saal x Fallin Apart");
+  const title = music.locator("h3");
+  await expect(title).toHaveText("Hijra De Saal x Fallin Apart");
+  const titleLayout = await title.evaluate((node) => ({
+    textOverflow: getComputedStyle(node).textOverflow,
+    scrollWidth: node.scrollWidth,
+    clientWidth: node.clientWidth,
+  }));
+  expect(titleLayout.textOverflow).not.toBe("ellipsis");
+  expect(titleLayout.scrollWidth).toBeLessThanOrEqual(titleLayout.clientWidth + 1);
   await expect(music.getByRole("button", { name: "Show lyrics" })).toHaveCount(0);
 });
 

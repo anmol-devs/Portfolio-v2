@@ -505,8 +505,8 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
           </AnimatePresence>
         </div>
 
-        <div className={`relative min-w-0 flex-1 transition-[padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sm:pt-0 ${lyricsOpen ? "pt-0" : "pt-3.5"}`}>
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_4.6rem] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_10.5rem]">
+        <div className={`relative min-w-0 flex-1 transition-[padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] will-change-[padding] sm:pt-0 ${lyricsOpen ? "pt-0" : "pt-3.5"}`}>
+          <div className={`grid min-w-0 items-start gap-x-3 ${hasLyrics ? "grid-cols-[minmax(0,1fr)_4.6rem] sm:grid-cols-[minmax(0,1fr)_10.5rem]" : "grid-cols-1"}`}>
             <div className="min-w-0">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -520,13 +520,13 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                     : { opacity: 0, y: motionProfile.direction * -6 }}
                   transition={{ duration: motionProfile.kind === "language" ? 0.35 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <h3 className="truncate text-base font-semibold tracking-[-0.02em] text-ink sm:text-lg">{currentTrack?.title ?? "No track selected"}</h3>
+                  <h3 className={`text-base font-semibold tracking-[-0.02em] text-ink sm:text-lg ${hasLyrics ? "truncate" : "break-words"}`}>{currentTrack?.title ?? "No track selected"}</h3>
                   <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{currentTrack?.artist ?? "Add tracks in the admin"}</p>
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            <div className="col-start-2 row-start-1 min-w-0 justify-self-end">
+            {hasLyrics ? <div className="col-start-2 row-start-1 min-w-0 justify-self-end">
               <AnimatePresence initial={false} mode="wait">
                 {hasLyrics && !lyricsOpen ? (
                   <motion.button
@@ -550,7 +550,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
                   </motion.button>
                 ) : null}
               </AnimatePresence>
-            </div>
+            </div> : null}
 
           </div>
 
@@ -558,7 +558,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
             <div
               aria-hidden={!lyricsOpen}
               data-music-lyrics-state={lyricsOpen ? "open" : "closed"}
-              className={`grid min-w-0 transition-[grid-template-rows,opacity,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sm:absolute sm:right-0 sm:top-[calc(50%-2.5rem)] sm:w-[10.5rem] ${lyricsOpen ? "translate-y-0 grid-rows-[1fr] opacity-100" : "pointer-events-none translate-y-1 grid-rows-[0fr] opacity-0"}`}
+              className={`grid min-w-0 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] will-change-[grid-template-rows,opacity] sm:absolute sm:right-0 sm:top-[calc(50%-2.5rem)] sm:w-[10.5rem] ${lyricsOpen ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"}`}
             >
               <div className="min-h-0 overflow-hidden">
                 <div className="pt-1.5 sm:pt-0">

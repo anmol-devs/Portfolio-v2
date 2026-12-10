@@ -87,7 +87,6 @@ export function getEndedAction({
 }): { type: "restart" } | { type: "stop" } | { type: "next"; index: number } {
   if (repeatMode === "one") return { type: "restart" };
   if (length <= 1) return repeatMode === "all" ? { type: "restart" } : { type: "stop" };
-  if (repeatMode === "off" && !shuffle && currentIndex === length - 1) return { type: "stop" };
   return {
     type: "next",
     index: getAdjacentTrackIndex({ currentIndex, length, direction: "next", shuffle, random }),
