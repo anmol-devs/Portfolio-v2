@@ -1,36 +1,45 @@
-import { HalftoneWordmarkFooter } from "@/components/layout/halftone-wordmark-footer";
-import { SocialLinks } from "@/features/public-home/components/social-links";
+import Link from "next/link";
+import { CalendarDays, Heart, Mail } from "lucide-react";
+import { PublicContainer } from "@/components/ui/public-container";
 import type { ProfileView } from "@/features/public-home/types";
 
-const COPYRIGHT_YEAR = 2026;
-
-export function SiteFooter({
-  profile,
-  wordmark,
-  fontFamily,
-}: {
-  profile: ProfileView;
-  wordmark: string;
-  fontFamily: string;
-}) {
+export function SiteFooter({ profile }: { profile: ProfileView }) {
   return (
-    <footer aria-label="Site footer" className="site-footer">
-      <div className="mx-auto w-[calc(100%_-_2rem)] max-w-[71rem] border-t border-line/70 py-4 sm:py-5 lg:max-w-[62rem]">
-        <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto]">
-          <p className="flex items-center justify-between gap-3 font-geist text-[0.67rem] uppercase leading-5 tracking-[0.14em] text-ink-muted sm:justify-start sm:gap-0">
-            <span className="text-ink/85">© <time dateTime={String(COPYRIGHT_YEAR)}>{COPYRIGHT_YEAR}</time> ANMOL S</span>
-            <span aria-hidden="true" className="hidden text-line sm:mx-2 sm:inline">/</span>
-            <span className="text-right sm:text-left">All rights reserved.</span>
-          </p>
-          <SocialLinks links={profile.socials} className="justify-self-center sm:-mr-2 sm:justify-self-end" />
-        </div>
-      </div>
+    <footer aria-label="Site footer" className="site-footer pt-10 sm:pt-12">
+      <PublicContainer data-site-footer-content>
+        <p className="text-center text-lg font-medium leading-7 tracking-[-0.02em] text-ink-muted sm:text-xl">
+          <span className="text-ink">Open to work:</span> internship or freelance.
+        </p>
 
-      <HalftoneWordmarkFooter
-        wordmark={wordmark}
-        fontFamily={fontFamily}
-        className="lg:mx-auto lg:w-[calc(100%_-_2rem)] lg:max-w-[62rem]"
-      />
+        <div className="mt-5 flex flex-col gap-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-6">
+            <a
+              href={`mailto:${profile.email}`}
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
+            >
+              <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.6} />
+              <span>{profile.email}</span>
+            </a>
+            <Link
+              href="/contact"
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
+            >
+              <CalendarDays aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.6} />
+              <span>Book a 15-minute call</span>
+            </Link>
+          </div>
+
+          <p className="inline-flex items-center gap-1.5 self-end text-sm text-ink-muted sm:self-auto">
+            Made with passion and love
+            <Heart
+              aria-hidden="true"
+              className="size-4 shrink-0 text-[#ff6b81]"
+              fill="currentColor"
+              strokeWidth={1.5}
+            />
+          </p>
+        </div>
+      </PublicContainer>
     </footer>
   );
 }

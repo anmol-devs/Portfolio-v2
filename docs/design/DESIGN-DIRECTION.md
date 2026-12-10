@@ -164,14 +164,13 @@ The home page has no separate About or Skills section. Technology names appear o
 - The artwork glow stays restrained: a small blue bloom at low opacity, with no large halo around the active cover.
 - The captionless watch face uses one thin outer boundary, a rounded-square tick ring, inward large cardinal numerals, Asia/Kolkata with a continuously sweeping cobalt second hand, updates its accessible label once per second, suspends while the tab is hidden and does not make any network request.
 
-## Halftone Wordmark Footer
+## Footer
 
-- A slim footer meta bar sits below the closing CTA: copyright and rights copy on the left and the existing social links on the right. On mobile the copyright sits left, rights copy sits right without a separator, and social icons center on the next row. It uses a single top rule, compact vertical padding and aligns closely to the wordmark's outer width.
-- A canvas wordmark follows the meta bar. Mobile keeps the full-bleed treatment; from the desktop breakpoint it is centered within a 62rem cap so the visible artwork aligns with the 50rem homepage column. The artwork occupies 80% of that canvas, and the container height eases from 13rem on mobile to 20vw with an 18rem desktop cap.
-- The wordmark reads `anmol`, uses Inter Tight 800 and is rendered as a six-pixel halftone grid with 20% bottom crop.
-- Dots rest in a warm off-white `#f2f0ea`; pointer displacement warms only the moving dots from warm white to blue `#4f8cff` over a 28px falloff. The canvas repaints with the site's `--canvas` background so the footer blends seamlessly with the page.
-- Dots use the reference spring model around an 80px pointer radius, with a 900ms radial shock wave on click and restrained print grain.
-- No studio label, link columns, back-to-top button or other footer UI is included. The footer reserves a safe-area-aware 5.5rem bottom clearance so the fixed dock never covers the artwork or meta row.
+- The footer is shared by every public page and uses the same 50rem maximum width and horizontal padding as the homepage content column.
+- A centered availability line reads `Open to work: internship or freelance.`, with `Open to work:` in full ink and the availability muted.
+- The lower row places the database-backed email and `Book a 15-minute call` on the left; the booking link opens the default booking tab on `/contact`. The right side closes with `Made with passion and love` and a small rose heart.
+- Mobile stacks the two contact actions and right-aligns the closing note. The footer retains safe-area and fixed-dock bottom clearance.
+- The previous copyright bar, social links, halftone canvas wordmark and its dedicated font are removed.
 
 ## GitHub Activity
 

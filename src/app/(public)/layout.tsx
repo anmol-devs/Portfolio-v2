@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { BottomDock } from "@/components/layout/bottom-dock";
 import { PublicHeader } from "@/components/layout/public-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { wordmarkFont } from "@/lib/fonts";
 import { getSiteView } from "@/server/portfolio/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +26,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const site = await getSiteView();
-  const wordmark = site.profile.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "anmol";
 
   return (
     <>
@@ -37,11 +35,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>
-      <SiteFooter
-        profile={site.profile}
-        wordmark={wordmark}
-        fontFamily={wordmarkFont.style.fontFamily}
-      />
+      <SiteFooter profile={site.profile} />
     </>
   );
 }
