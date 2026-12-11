@@ -615,12 +615,16 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
     return { fill: style.fill, family: style.fontFamily };
   });
   expect(inkStyles.fill).toBe("rgb(228, 232, 242)");
-  expect(inkStyles.family.toLowerCase()).toContain("allura");
-  const reveal = signature.locator("[data-signature-reveal]");
-  await expect(reveal).toHaveCount(1);
-  expect(Number(await reveal.getAttribute("x"))).toBeCloseTo(-158, 0);
-  await expect(signature.locator("[data-signature-flourish]")).toHaveCount(1);
+  expect(inkStyles.family.toLowerCase()).toContain("signature");
+  expect(await glyphText.evaluate(async (node) => document.fonts.check(`390px ${getComputedStyle(node).fontFamily}`, "Anmol"))).toBe(true);
+  const pens = signature.locator("[data-signature-pen]");
+  await expect(pens).toHaveCount(5);
+  for (const pen of await pens.all()) {
+    await expect(pen).toHaveAttribute("stroke-dashoffset", "0");
+  }
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
+  await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
+  await expect(glyph).toHaveAttribute("data-mask-state", "open");
 });
 
 test("shows the finished signature immediately for reduced motion", async ({ page }) => {

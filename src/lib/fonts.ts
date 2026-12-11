@@ -1,4 +1,5 @@
-import { Allura, Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 
 export const geist = Geist({
   subsets: ["latin"],
@@ -27,10 +28,11 @@ export const display = Instrument_Serif({
   display: "swap",
 });
 
-export const allura = Allura({
-  subsets: ["latin"],
+export const signature = localFont({
+  src: "../app/fonts/hamburg-signature.regular.otf",
   weight: "400",
-  variable: "--font-allura",
-  display: "swap",
+  style: "normal",
+  variable: "--font-signature",
+  display: "block",
   preload: false,
 });

@@ -1,64 +1,51 @@
 import { describe, expect, it } from "vitest";
 import {
-  ANMOL_SIGNATURE_STROKES,
-  SIGNATURE_CONFIG,
-  SIGNATURE_GLYPH,
-  fountainPenWidth,
-  prepareSignature,
-  signaturePathData,
+  SIGNATURE,
+  buildSignatureTimeline,
+  easeSignatureProgress,
+  getGlyphProgress,
 } from "@/lib/signature-engine";
 
 describe("signature engine", () => {
-  it("uses the supplied ReactBits configuration", () => {
-    expect(SIGNATURE_CONFIG).toMatchObject({
-      inkColor: "#E4E8F2",
-      thickness: 1.05,
-      speed: 0.75,
-      aspectRatio: 2.35,
-      introDelayMs: 520,
-      loopPauseMs: 2400,
-      loopFadeMs: 260,
-    });
+  it("loads a font-driven signature configuration", () => {
+    expect(SIGNATURE.text).toBe("Anmol");
+    expect(SIGNATURE.fontFamily).toBe("var(--font-signature)");
+    expect(SIGNATURE.viewBox).toEqual({ width: 1800, height: 766 });
+    expect(SIGNATURE.glyphs.map((glyph) => glyph.char).join("")).toBe("Anmol");
+    expect(SIGNATURE.glyphs.every((glyph) => glyph.d.startsWith("M "))).toBe(true);
+    expect(SIGNATURE.maskStrokeWidth).toBeGreaterThan(0);
   });
 
-  it("builds monotonic, sequential fountain strokes", () => {
-    const signature = prepareSignature();
+  it("builds a sequential timeline with a short natural overlap", () => {
+    const timeline = buildSignatureTimeline();
 
-    expect(ANMOL_SIGNATURE_STROKES.length).toBeGreaterThan(10);
-    expect(signature.strokes.length).toBe(ANMOL_SIGNATURE_STROKES.length);
-    expect(signature.durationMs).toBeGreaterThan(3400);
-    expect(signature.durationMs).toBeLessThan(3900);
-    expect(signature.strokes[0].startMs).toBe(0);
-
-    for (let index = 0; index < signature.strokes.length; index += 1) {
-      const stroke = signature.strokes[index];
-      expect(stroke.points.length).toBeGreaterThan(1);
-      for (let point = 1; point < stroke.points.length; point += 1) {
-        expect(stroke.points[point].time).toBeGreaterThanOrEqual(stroke.points[point - 1].time);
-        expect(stroke.points[point].width).toBeGreaterThan(0);
-      }
-      if (index > 0) {
-        const previous = signature.strokes[index - 1];
-        expect(stroke.startMs - (previous.startMs + previous.durationMs)).toBeCloseTo(SIGNATURE_CONFIG.strokeGapMs, 5);
-      }
+    expect(timeline).toHaveLength(SIGNATURE.glyphs.length);
+    expect(timeline[0].startMs).toBe(0);
+    for (let index = 1; index < timeline.length; index += 1) {
+      expect(timeline[index].startMs).toBe(
+        timeline[index - 1].endMs - SIGNATURE.timing.overlapMs,
+      );
+      expect(timeline[index].endMs).toBeGreaterThan(timeline[index].startMs);
+      expect(timeline[index].startMs).toBeGreaterThan(timeline[index - 1].startMs);
     }
   });
 
-  it("changes fountain width with direction and curvature", () => {
-    const rising = fountainPenWidth({ thickness: 10, angle: -0.4, curvature: 0.8, pressure: 0.55 });
-    const falling = fountainPenWidth({ thickness: 10, angle: 1.2, curvature: 0.8, pressure: 0.55 });
-    const tightTurn = fountainPenWidth({ thickness: 10, angle: -0.4, curvature: 0.2, pressure: 0.55 });
-
-    expect(rising).not.toBeCloseTo(falling);
-    expect(tightTurn).not.toBeCloseTo(rising);
+  it("uses a smooth pen-speed curve without overshoot", () => {
+    expect(easeSignatureProgress(-1)).toBe(0);
+    expect(easeSignatureProgress(0)).toBe(0);
+    expect(easeSignatureProgress(0.5)).toBeCloseTo(0.5, 5);
+    expect(easeSignatureProgress(1)).toBe(1);
+    expect(easeSignatureProgress(2)).toBe(1);
+    expect(easeSignatureProgress(0.1)).toBeLessThan(0.1);
+    expect(easeSignatureProgress(0.9)).toBeGreaterThan(0.9);
   });
 
-  it("keeps the exact signature copy and builds a smooth pen path", () => {
-    const path = signaturePathData(ANMOL_SIGNATURE_STROKES[0]);
+  it("maps global time to per-glyph progress", () => {
+    const timeline = buildSignatureTimeline();
+    const entry = timeline[1];
 
-    expect(SIGNATURE_GLYPH.text).toBe("Anmol");
-    expect(SIGNATURE_GLYPH.viewBox).toEqual({ width: 946, height: 305 });
-    expect(path.startsWith("M ")).toBe(true);
-    expect(path.match(/C /g)?.length).toBeGreaterThan(3);
+    expect(getGlyphProgress(entry.startMs - 1, entry)).toBe(0);
+    expect(getGlyphProgress(entry.startMs + entry.durationMs / 2, entry)).toBeCloseTo(0.5, 5);
+    expect(getGlyphProgress(entry.endMs + 1, entry)).toBe(1);
   });
 });

@@ -731,28 +731,17 @@
     user-select: none;
   }
 
-  .signature-mark-glyph,
-  .signature-mark-flourish {
+  .signature-mark-glyph {
     opacity: 0;
     transition: opacity 180ms ease;
   }
 
-  .signature-mark-svg[data-font-ready="true"] .signature-mark-glyph,
-  .signature-mark-svg[data-font-ready="true"] .signature-mark-flourish {
+  .signature-mark-svg[data-font-ready="true"] .signature-mark-glyph {
     opacity: 1;
   }
 
   .signature-mark-text {
-    font-family: var(--font-allura), cursive;
-    font-weight: 400;
     fill: #e4e8f2;
-  }
-
-  .signature-mark-flourish {
-    stroke: #e4e8f2;
-    stroke-width: 2.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -762,8 +751,7 @@
       transition: none;
     }
 
-    .signature-mark-glyph,
-    .signature-mark-flourish {
+    .signature-mark-glyph {
       transition: none;
     }
   }
