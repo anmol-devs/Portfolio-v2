@@ -1,5 +1,5 @@
 import signatureConfig from "@/config/hamburg-signature.json";
-import signatureOutline from "@/config/hamburg-outline.json";
+import signatureGlyphOutlines from "@/config/hamburg-outline-glyphs.json";
 
 export type SignatureSegment = {
   char: string;
@@ -18,6 +18,7 @@ export type SignatureConfig = {
   maskStrokeWidth: number;
   path: string;
   outline: string;
+  glyphOutlines: string[];
   segments: SignatureSegment[];
   timing: {
     holdMs: number;
@@ -40,7 +41,8 @@ export type SignatureTimelineEntry = SignatureSegment & {
 
 export const SIGNATURE: SignatureConfig = {
   ...(signatureConfig as Omit<SignatureConfig, "outline">),
-  outline: signatureOutline.d,
+  outline: signatureGlyphOutlines.join(" "),
+  glyphOutlines: signatureGlyphOutlines,
 };
 
 function clamp01(value: number) {
@@ -52,11 +54,16 @@ export function easeSignatureProgress(progress: number) {
   return 0.16 * value + 0.84 * (0.5 - 0.5 * Math.cos(Math.PI * value));
 }
 
-export function getSignatureCoverageOpacity(progress: number) {
-  const value = clamp01(progress);
-  const settleStart = 0.985;
-  if (value <= settleStart) return 0;
-  const local = clamp01((value - settleStart) / (1 - settleStart));
+export function getSignatureGlyphCoverageOpacity(
+  elapsedMs: number,
+  startMs: number,
+  endMs: number,
+  settleMs = 90,
+) {
+  const settleStart = Math.max(startMs, endMs - settleMs);
+  if (elapsedMs <= settleStart) return 0;
+  if (elapsedMs >= endMs) return 1;
+  const local = clamp01((elapsedMs - settleStart) / Math.max(1, endMs - settleStart));
   return local * local * (3 - 2 * local);
 }
 

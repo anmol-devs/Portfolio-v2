@@ -621,7 +621,9 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await expect(pens).toHaveCount(1);
   await expect(pens).toHaveAttribute("stroke-dashoffset", "0");
   await expect(pens).toHaveAttribute("opacity", "1");
-  await expect(signature.locator("[data-signature-coverage]")).toHaveAttribute("opacity", "1");
+  const coverage = signature.locator("[data-signature-coverage]");
+  await expect(coverage).toHaveCount(5);
+  await expect.poll(() => coverage.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("opacity") === "1"))).toBe(true);
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
   await expect(glyph).toHaveAttribute("data-mask-state", "open");

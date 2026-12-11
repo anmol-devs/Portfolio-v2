@@ -3,7 +3,7 @@ import {
   SIGNATURE,
   buildSignatureTimeline,
   easeSignatureProgress,
-  getSignatureCoverageOpacity,
+  getSignatureGlyphCoverageOpacity,
   getSignatureProgress,
 } from "@/lib/signature-engine";
 
@@ -14,6 +14,9 @@ describe("signature engine", () => {
     expect(SIGNATURE.viewBox).toEqual({ width: 1800, height: 766 });
     expect(SIGNATURE.outline.startsWith("M")).toBe(true);
     expect(SIGNATURE.outline.length).toBeGreaterThan(1000);
+    expect(SIGNATURE.glyphOutlines).toHaveLength(SIGNATURE.segments.length);
+    expect(SIGNATURE.glyphOutlines.every((path) => path.startsWith("M"))).toBe(true);
+    expect(SIGNATURE.glyphOutlines.join(" ")).toBe(SIGNATURE.outline);
     expect(SIGNATURE.path.startsWith("M ")).toBe(true);
     expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
     expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
@@ -46,12 +49,12 @@ describe("signature engine", () => {
   });
 
   it("settles onto the exact outline without changing finished frames", () => {
-    expect(getSignatureCoverageOpacity(-1)).toBe(0);
-    expect(getSignatureCoverageOpacity(0.98)).toBe(0);
-    expect(getSignatureCoverageOpacity(0.9925)).toBeGreaterThan(0);
-    expect(getSignatureCoverageOpacity(0.9925)).toBeLessThan(1);
-    expect(getSignatureCoverageOpacity(1)).toBe(1);
-    expect(getSignatureCoverageOpacity(2)).toBe(1);
+    expect(getSignatureGlyphCoverageOpacity(0, 0, 1_000)).toBe(0);
+    expect(getSignatureGlyphCoverageOpacity(910, 0, 1_000)).toBe(0);
+    expect(getSignatureGlyphCoverageOpacity(955, 0, 1_000)).toBeGreaterThan(0);
+    expect(getSignatureGlyphCoverageOpacity(955, 0, 1_000)).toBeLessThan(1);
+    expect(getSignatureGlyphCoverageOpacity(1_000, 0, 1_000)).toBe(1);
+    expect(getSignatureGlyphCoverageOpacity(2_000, 0, 1_000)).toBe(1);
   });
 
   it("maps global time to normalized writing-path progress", () => {
