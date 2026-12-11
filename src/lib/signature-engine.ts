@@ -1,4 +1,5 @@
 import signatureConfig from "@/config/hamburg-signature.json";
+import signatureOutline from "@/config/hamburg-outline.json";
 
 export type SignatureSegment = {
   char: string;
@@ -16,6 +17,7 @@ export type SignatureConfig = {
   textY: number;
   maskStrokeWidth: number;
   path: string;
+  outline: string;
   segments: SignatureSegment[];
   timing: {
     holdMs: number;
@@ -36,7 +38,10 @@ export type SignatureTimelineEntry = SignatureSegment & {
   endMs: number;
 };
 
-export const SIGNATURE = signatureConfig as SignatureConfig;
+export const SIGNATURE: SignatureConfig = {
+  ...(signatureConfig as Omit<SignatureConfig, "outline">),
+  outline: signatureOutline.d,
+};
 
 function clamp01(value: number) {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
@@ -45,6 +50,14 @@ function clamp01(value: number) {
 export function easeSignatureProgress(progress: number) {
   const value = clamp01(progress);
   return 0.16 * value + 0.84 * (0.5 - 0.5 * Math.cos(Math.PI * value));
+}
+
+export function getSignatureCoverageOpacity(progress: number) {
+  const value = clamp01(progress);
+  const settleStart = 0.985;
+  if (value <= settleStart) return 0;
+  const local = clamp01((value - settleStart) / (1 - settleStart));
+  return local * local * (3 - 2 * local);
 }
 
 export function buildSignatureTimeline(config: SignatureConfig = SIGNATURE): SignatureTimelineEntry[] {

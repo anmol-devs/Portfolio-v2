@@ -731,19 +731,6 @@
     user-select: none;
   }
 
-  .signature-mark-glyph {
-    opacity: 0;
-    transition: opacity 180ms ease;
-  }
-
-  .signature-mark-svg[data-font-ready="true"] .signature-mark-glyph {
-    opacity: 1;
-  }
-
-  .signature-mark-text {
-    fill: #e4e8f2;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .signature-mark-shell {
       opacity: 1;
@@ -751,9 +738,6 @@
       transition: none;
     }
 
-    .signature-mark-glyph {
-      transition: none;
-    }
   }
 
   .lets-work-reveal {

@@ -1,5 +1,4 @@
 import { Geist, Geist_Mono, Instrument_Serif, Poppins } from "next/font/google";
-import localFont from "next/font/local";
 
 export const geist = Geist({
   subsets: ["latin"],
@@ -26,13 +25,4 @@ export const display = Instrument_Serif({
   style: ["normal", "italic"],
   variable: "--font-instrument-serif",
   display: "swap",
-});
-
-export const signature = localFont({
-  src: "../app/fonts/hamburg-signature.regular.otf",
-  weight: "400",
-  style: "normal",
-  variable: "--font-signature",
-  display: "block",
-  preload: false,
 });

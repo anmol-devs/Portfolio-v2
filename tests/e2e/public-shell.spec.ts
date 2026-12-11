@@ -603,24 +603,25 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await expect(signature).toHaveAttribute("data-visible", "true");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
   const glyph = signature.locator("[data-signature-glyph]");
-  const glyphText = glyph.locator("text");
+  const glyphOutline = glyph.locator("[data-signature-outline]");
   await expect(glyph).toHaveAttribute("data-mask-state", "open");
-  await expect(glyphText).toHaveText("Anmol");
-  const glyphBox = await glyphText.boundingBox();
+  await expect(glyph).toHaveAttribute("mask", /url\(#/);
+  await expect(glyphOutline).toHaveCount(1);
+  const glyphBox = await glyphOutline.boundingBox();
   expect(glyphBox).not.toBeNull();
   expect(glyphBox!.width).toBeGreaterThan(250);
   expect(glyphBox!.height).toBeGreaterThan(60);
-  const inkStyles = await glyphText.evaluate((node) => {
+  const inkStyles = await glyphOutline.evaluate((node) => {
     const style = getComputedStyle(node);
-    return { fill: style.fill, family: style.fontFamily };
+    return { fill: style.fill, path: node.getAttribute("d") ?? "" };
   });
   expect(inkStyles.fill).toBe("rgb(228, 232, 242)");
-  expect(inkStyles.family.toLowerCase()).toContain("signature");
-  expect(await glyphText.evaluate(async (node) => document.fonts.check(`390px ${getComputedStyle(node).fontFamily}`, "Anmol"))).toBe(true);
+  expect(inkStyles.path.length).toBeGreaterThan(1000);
   const pens = signature.locator("[data-signature-pen]");
   await expect(pens).toHaveCount(1);
   await expect(pens).toHaveAttribute("stroke-dashoffset", "0");
   await expect(pens).toHaveAttribute("opacity", "1");
+  await expect(signature.locator("[data-signature-coverage]")).toHaveAttribute("opacity", "1");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
   await expect(glyph).toHaveAttribute("data-mask-state", "open");

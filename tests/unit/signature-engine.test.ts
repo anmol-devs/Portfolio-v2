@@ -3,6 +3,7 @@ import {
   SIGNATURE,
   buildSignatureTimeline,
   easeSignatureProgress,
+  getSignatureCoverageOpacity,
   getSignatureProgress,
 } from "@/lib/signature-engine";
 
@@ -11,6 +12,8 @@ describe("signature engine", () => {
     expect(SIGNATURE.text).toBe("Anmol");
     expect(SIGNATURE.fontFamily).toBe("var(--font-signature)");
     expect(SIGNATURE.viewBox).toEqual({ width: 1800, height: 766 });
+    expect(SIGNATURE.outline.startsWith("M")).toBe(true);
+    expect(SIGNATURE.outline.length).toBeGreaterThan(1000);
     expect(SIGNATURE.path.startsWith("M ")).toBe(true);
     expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
     expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
@@ -40,6 +43,15 @@ describe("signature engine", () => {
     expect(easeSignatureProgress(2)).toBe(1);
     expect(easeSignatureProgress(0.1)).toBeLessThan(0.1);
     expect(easeSignatureProgress(0.9)).toBeGreaterThan(0.9);
+  });
+
+  it("settles onto the exact outline without changing finished frames", () => {
+    expect(getSignatureCoverageOpacity(-1)).toBe(0);
+    expect(getSignatureCoverageOpacity(0.98)).toBe(0);
+    expect(getSignatureCoverageOpacity(0.9925)).toBeGreaterThan(0);
+    expect(getSignatureCoverageOpacity(0.9925)).toBeLessThan(1);
+    expect(getSignatureCoverageOpacity(1)).toBe(1);
+    expect(getSignatureCoverageOpacity(2)).toBe(1);
   });
 
   it("maps global time to normalized writing-path progress", () => {
