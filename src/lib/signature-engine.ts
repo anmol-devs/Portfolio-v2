@@ -1,10 +1,18 @@
 import signatureConfig from "@/config/hamburg-signature.json";
 import signatureGlyphOutlines from "@/config/hamburg-outline-glyphs.json";
+import signatureBrushCaps from "@/config/hamburg-brush-caps.json";
 
 export type SignatureSegment = {
   char: string;
   endProgress: number;
   durationMs: number;
+};
+
+export type SignatureBrushCap = {
+  x: number;
+  y: number;
+  r: number;
+  progress: number;
 };
 
 export type SignatureConfig = {
@@ -19,6 +27,7 @@ export type SignatureConfig = {
   path: string;
   outline: string;
   glyphOutlines: string[];
+  brushCaps: SignatureBrushCap[];
   segments: SignatureSegment[];
   timing: {
     holdMs: number;
@@ -43,6 +52,7 @@ export const SIGNATURE: SignatureConfig = {
   ...(signatureConfig as Omit<SignatureConfig, "outline">),
   outline: signatureGlyphOutlines.join(" "),
   glyphOutlines: signatureGlyphOutlines,
+  brushCaps: signatureBrushCaps,
 };
 
 function clamp01(value: number) {
@@ -54,16 +64,15 @@ export function easeSignatureProgress(progress: number) {
   return 0.16 * value + 0.84 * (0.5 - 0.5 * Math.cos(Math.PI * value));
 }
 
-export function getSignatureGlyphCoverageOpacity(
-  elapsedMs: number,
-  startMs: number,
-  endMs: number,
-  settleMs = 90,
-) {
-  const settleStart = Math.max(startMs, endMs - settleMs);
-  if (elapsedMs <= settleStart) return 0;
-  if (elapsedMs >= endMs) return 1;
-  const local = clamp01((elapsedMs - settleStart) / Math.max(1, endMs - settleStart));
+export function getSignatureBrushCapOpacity(progress: number, capProgress: number) {
+  const value = clamp01(progress);
+  const target = clamp01(capProgress);
+  if (target === 0) return value > 0 ? 1 : 0;
+  const lead = 0.012;
+  const start = Math.max(0, target - lead);
+  if (value <= start) return 0;
+  if (value >= target) return 1;
+  const local = clamp01((value - start) / Math.max(1e-6, target - start));
   return local * local * (3 - 2 * local);
 }
 
@@ -101,7 +110,7 @@ export function getSignatureProgressFromTimeline(
   if (!entry) return 0;
   const local = clamp01((elapsedMs - entry.startMs) / Math.max(1, entry.durationMs));
   const eased = easeSignatureProgress(local);
-  return entry.startProgress + (entry.endProgress - entry.startProgress) * eased;
+  return clamp01(entry.startProgress + (entry.endProgress - entry.startProgress) * eased);
 }
 
 export function getSignatureProgress(elapsedMs: number, config: SignatureConfig = SIGNATURE) {

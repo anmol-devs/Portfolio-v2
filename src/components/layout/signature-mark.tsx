@@ -3,8 +3,8 @@
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
 import {
   buildSignatureTimeline,
+  getSignatureBrushCapOpacity,
   getSignatureDuration,
-  getSignatureGlyphCoverageOpacity,
   getSignatureProgressFromTimeline,
   SIGNATURE,
   type SignatureConfig,
@@ -34,8 +34,8 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
 
     const penPath = svg.querySelector<SVGPathElement>("[data-signature-pen]");
     if (!penPath) return;
-    const coveragePaths = Array.from(svg.querySelectorAll<SVGPathElement>("[data-signature-coverage]"));
-    if (coveragePaths.length !== timeline.length) return;
+    const brushCaps = Array.from(svg.querySelectorAll<SVGCircleElement>("[data-signature-brush-cap]"));
+    if (brushCaps.length !== signature.brushCaps.length) return;
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reducedMotion = reducedMotionQuery.matches;
     let inView = false;
@@ -57,10 +57,10 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
       const progress = getSignatureProgressFromTimeline(elapsed, timeline);
       penPath.setAttribute("stroke-dashoffset", String(1 - progress));
       penPath.setAttribute("opacity", progress > 0.001 ? "1" : "0");
-      timeline.forEach((entry, index) => {
-        coveragePaths[index]?.setAttribute(
+      brushCaps.forEach((cap, index) => {
+        cap.setAttribute(
           "opacity",
-          String(getSignatureGlyphCoverageOpacity(elapsed, entry.startMs, entry.endMs)),
+          String(getSignatureBrushCapOpacity(progress, signature.brushCaps[index].progress)),
         );
       });
     };
@@ -68,7 +68,7 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     const resetInk = () => {
       penPath.setAttribute("stroke-dashoffset", "1");
       penPath.setAttribute("opacity", "0");
-      coveragePaths.forEach((path) => path.setAttribute("opacity", "0"));
+      brushCaps.forEach((cap) => cap.setAttribute("opacity", "0"));
       glyph.dataset.maskState = "closed";
       glyph.setAttribute("mask", `url(#${maskId})`);
     };
@@ -76,7 +76,7 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     const settleInk = () => {
       penPath.setAttribute("stroke-dashoffset", "0");
       penPath.setAttribute("opacity", "1");
-      coveragePaths.forEach((path) => path.setAttribute("opacity", "1"));
+      brushCaps.forEach((cap) => cap.setAttribute("opacity", "1"));
       glyph.dataset.maskState = "open";
       glyph.setAttribute("mask", `url(#${maskId})`);
     };
@@ -274,19 +274,21 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
               fill="none"
               stroke="white"
               strokeWidth={signature.maskStrokeWidth}
-              strokeLinecap="butt"
+              strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray="1 1"
               strokeDashoffset={1}
               opacity={0}
             />
-            {signature.segments.map((segment, index) => (
-              <path
-                key={`${segment.char}-${index}`}
-                d={signature.glyphOutlines[index]}
-                data-signature-coverage={index}
+            {signature.brushCaps.map((cap, index) => (
+              <circle
+                key={`${cap.x}-${cap.y}-${index}`}
+                cx={cap.x}
+                cy={cap.y}
+                r={cap.r}
+                data-signature-brush-cap={index}
+                data-progress={cap.progress}
                 fill="white"
-                fillRule="nonzero"
                 opacity={0}
                 aria-hidden="true"
               />

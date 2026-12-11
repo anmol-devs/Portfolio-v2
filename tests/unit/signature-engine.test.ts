@@ -3,7 +3,7 @@ import {
   SIGNATURE,
   buildSignatureTimeline,
   easeSignatureProgress,
-  getSignatureGlyphCoverageOpacity,
+  getSignatureBrushCapOpacity,
   getSignatureProgress,
 } from "@/lib/signature-engine";
 
@@ -17,6 +17,8 @@ describe("signature engine", () => {
     expect(SIGNATURE.glyphOutlines).toHaveLength(SIGNATURE.segments.length);
     expect(SIGNATURE.glyphOutlines.every((path) => path.startsWith("M"))).toBe(true);
     expect(SIGNATURE.glyphOutlines.join(" ")).toBe(SIGNATURE.outline);
+    expect(SIGNATURE.brushCaps.length).toBeGreaterThan(0);
+    expect(SIGNATURE.brushCaps.every((cap) => cap.r > 0 && cap.progress >= 0 && cap.progress <= 1)).toBe(true);
     expect(SIGNATURE.path.startsWith("M ")).toBe(true);
     expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
     expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
@@ -48,13 +50,47 @@ describe("signature engine", () => {
     expect(easeSignatureProgress(0.9)).toBeGreaterThan(0.9);
   });
 
-  it("settles onto the exact outline without changing finished frames", () => {
-    expect(getSignatureGlyphCoverageOpacity(0, 0, 1_000)).toBe(0);
-    expect(getSignatureGlyphCoverageOpacity(910, 0, 1_000)).toBe(0);
-    expect(getSignatureGlyphCoverageOpacity(955, 0, 1_000)).toBeGreaterThan(0);
-    expect(getSignatureGlyphCoverageOpacity(955, 0, 1_000)).toBeLessThan(1);
-    expect(getSignatureGlyphCoverageOpacity(1_000, 0, 1_000)).toBe(1);
-    expect(getSignatureGlyphCoverageOpacity(2_000, 0, 1_000)).toBe(1);
+  it("keeps cubic control points inside their endpoint bounds", () => {
+    const tokens = SIGNATURE.path.match(/[MC]|-?\d+(?:\.\d+)?/g) ?? [];
+    let cursor: [number, number] | null = null;
+    let segmentCount = 0;
+    for (let index = 0; index < tokens.length;) {
+      const token = tokens[index];
+      if (token === "M") {
+        cursor = [Number(tokens[index + 1]), Number(tokens[index + 2])];
+        index += 3;
+        continue;
+      }
+      expect(token).toBe("C");
+      expect(cursor).not.toBeNull();
+      const start = cursor!;
+      const control1 = [Number(tokens[index + 1]), Number(tokens[index + 2])];
+      const control2 = [Number(tokens[index + 3]), Number(tokens[index + 4])];
+      const end: [number, number] = [Number(tokens[index + 5]), Number(tokens[index + 6])];
+      for (let axis = 0; axis < 2; axis += 1) {
+        const min = Math.min(start[axis], end[axis]) - 0.02;
+        const max = Math.max(start[axis], end[axis]) + 0.02;
+        expect(control1[axis]).toBeGreaterThanOrEqual(min);
+        expect(control1[axis]).toBeLessThanOrEqual(max);
+        expect(control2[axis]).toBeGreaterThanOrEqual(min);
+        expect(control2[axis]).toBeLessThanOrEqual(max);
+      }
+      cursor = end;
+      segmentCount += 1;
+      index += 7;
+    }
+    expect(segmentCount).toBeGreaterThan(100);
+  });
+
+  it("reveals each brush cap only as the pen reaches it", () => {
+    expect(getSignatureBrushCapOpacity(-1, 0.5)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.48, 0.5)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.494, 0.5)).toBeGreaterThan(0);
+    expect(getSignatureBrushCapOpacity(0.494, 0.5)).toBeLessThan(1);
+    expect(getSignatureBrushCapOpacity(0.5, 0.5)).toBe(1);
+    expect(getSignatureBrushCapOpacity(2, 0.5)).toBe(1);
+    expect(getSignatureBrushCapOpacity(0, 0)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.001, 0)).toBe(1);
   });
 
   it("maps global time to normalized writing-path progress", () => {
