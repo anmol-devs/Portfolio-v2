@@ -4,6 +4,7 @@ import {
   buildSignatureTimeline,
   easeSignatureProgress,
   getSignatureBrushCapOpacity,
+  getSignaturePenProgress,
   getSignatureProgress,
 } from "@/lib/signature-engine";
 
@@ -19,6 +20,10 @@ describe("signature engine", () => {
     expect(SIGNATURE.glyphOutlines.join(" ")).toBe(SIGNATURE.outline);
     expect(SIGNATURE.brushCaps.length).toBeGreaterThan(0);
     expect(SIGNATURE.brushCaps.every((cap) => cap.r > 0 && cap.progress >= 0 && cap.progress <= 1)).toBe(true);
+    expect(SIGNATURE.inkPaths.prefix.startsWith("M ")).toBe(true);
+    expect(SIGNATURE.inkPaths.l.startsWith("M ")).toBe(true);
+    expect(SIGNATURE.inkPaths.l.length).toBeGreaterThan(1_000);
+    expect(SIGNATURE.inkPaths.lStartProgress).toBe(SIGNATURE.segments[3].endProgress);
     expect(SIGNATURE.path.startsWith("M ")).toBe(true);
     expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
     expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
@@ -91,6 +96,17 @@ describe("signature engine", () => {
     expect(getSignatureBrushCapOpacity(2, 0.5)).toBe(1);
     expect(getSignatureBrushCapOpacity(0, 0)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.001, 0)).toBe(1);
+  });
+
+  it("gives the dedicated l pen an independent local progress range", () => {
+    const start = SIGNATURE.inkPaths.lStartProgress;
+    expect(getSignaturePenProgress(-1, start)).toEqual({ prefix: 0, l: 0 });
+    expect(getSignaturePenProgress(0, start)).toEqual({ prefix: 0, l: 0 });
+    expect(getSignaturePenProgress(start / 2, start).prefix).toBeCloseTo(0.5, 6);
+    expect(getSignaturePenProgress(start, start)).toEqual({ prefix: 1, l: 0 });
+    expect(getSignaturePenProgress((start + 1) / 2, start).l).toBeCloseTo(0.5, 6);
+    expect(getSignaturePenProgress(1, start)).toEqual({ prefix: 1, l: 1 });
+    expect(getSignaturePenProgress(2, start)).toEqual({ prefix: 1, l: 1 });
   });
 
   it("maps global time to normalized writing-path progress", () => {

@@ -1,6 +1,7 @@
 import signatureConfig from "@/config/hamburg-signature.json";
 import signatureGlyphOutlines from "@/config/hamburg-outline-glyphs.json";
 import signatureBrushCaps from "@/config/hamburg-brush-caps.json";
+import signatureInkPaths from "@/config/hamburg-ink-paths.json";
 
 export type SignatureSegment = {
   char: string;
@@ -13,6 +14,12 @@ export type SignatureBrushCap = {
   y: number;
   r: number;
   progress: number;
+};
+
+export type SignatureInkPaths = {
+  prefix: string;
+  l: string;
+  lStartProgress: number;
 };
 
 export type SignatureConfig = {
@@ -28,6 +35,7 @@ export type SignatureConfig = {
   outline: string;
   glyphOutlines: string[];
   brushCaps: SignatureBrushCap[];
+  inkPaths: SignatureInkPaths;
   segments: SignatureSegment[];
   timing: {
     holdMs: number;
@@ -53,6 +61,7 @@ export const SIGNATURE: SignatureConfig = {
   outline: signatureGlyphOutlines.join(" "),
   glyphOutlines: signatureGlyphOutlines,
   brushCaps: signatureBrushCaps,
+  inkPaths: signatureInkPaths,
 };
 
 function clamp01(value: number) {
@@ -74,6 +83,14 @@ export function getSignatureBrushCapOpacity(progress: number, capProgress: numbe
   if (value >= target) return 1;
   const local = clamp01((value - start) / Math.max(1e-6, target - start));
   return local * local * (3 - 2 * local);
+}
+
+export function getSignaturePenProgress(progress: number, lStartProgress: number) {
+  const value = clamp01(progress);
+  const lStart = clamp01(lStartProgress);
+  const prefix = lStart > 0 ? Math.min(1, value / lStart) : 1;
+  const l = lStart < 1 ? clamp01((value - lStart) / (1 - lStart)) : 0;
+  return { prefix, l };
 }
 
 export function buildSignatureTimeline(config: SignatureConfig = SIGNATURE): SignatureTimelineEntry[] {
