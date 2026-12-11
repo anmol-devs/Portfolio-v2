@@ -3,12 +3,13 @@
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
 import {
   buildSignatureTimeline,
-  getGlyphProgress,
+  getSignatureDuration,
+  getSignatureProgressFromTimeline,
   SIGNATURE,
   type SignatureConfig,
 } from "@/lib/signature-engine";
 
-const DEFAULT_TIMELINE = buildSignatureTimeline(SIGNATURE);
+const DEFAULT_DURATION_MS = getSignatureDuration(SIGNATURE);
 
 export function SignatureMark({ signature = SIGNATURE }: { signature?: SignatureConfig }) {
   const shellRef = useRef<HTMLDivElement>(null);
@@ -16,10 +17,13 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
   const glyphRef = useRef<SVGGElement>(null);
   const maskId = `signature-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const timeline = useMemo(
-    () => signature === SIGNATURE ? DEFAULT_TIMELINE : buildSignatureTimeline(signature),
+    () => signature === SIGNATURE ? buildSignatureTimeline(SIGNATURE) : buildSignatureTimeline(signature),
     [signature],
   );
-  const durationMs = timeline[timeline.length - 1]?.endMs ?? 0;
+  const durationMs = useMemo(
+    () => signature === SIGNATURE ? DEFAULT_DURATION_MS : getSignatureDuration(signature),
+    [signature],
+  );
 
   useEffect(() => {
     const shell = shellRef.current;
@@ -27,7 +31,8 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     const glyph = glyphRef.current;
     if (!shell || !svg || !glyph) return;
 
-    const penPaths = Array.from(svg.querySelectorAll<SVGPathElement>("[data-signature-pen]"));
+    const penPath = svg.querySelector<SVGPathElement>("[data-signature-pen]");
+    if (!penPath) return;
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const reducedMotion = reducedMotionQuery.matches;
     let inView = false;
@@ -48,21 +53,21 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     };
 
     const setInkProgress = (elapsed: number) => {
-      for (let index = 0; index < penPaths.length; index += 1) {
-        const entry = timeline[index];
-        if (!entry) continue;
-        penPaths[index].setAttribute("stroke-dashoffset", String(1 - getGlyphProgress(elapsed, entry)));
-      }
+      const progress = getSignatureProgressFromTimeline(elapsed, timeline);
+      penPath.setAttribute("stroke-dashoffset", String(1 - progress));
+      penPath.setAttribute("opacity", progress > 0.001 ? "1" : "0");
     };
 
     const resetInk = () => {
-      for (const path of penPaths) path.setAttribute("stroke-dashoffset", "1");
+      penPath.setAttribute("stroke-dashoffset", "1");
+      penPath.setAttribute("opacity", "0");
       glyph.dataset.maskState = "closed";
       glyph.setAttribute("mask", `url(#${maskId})`);
     };
 
     const openMask = () => {
-      for (const path of penPaths) path.setAttribute("stroke-dashoffset", "0");
+      penPath.setAttribute("stroke-dashoffset", "0");
+      penPath.setAttribute("opacity", "1");
       glyph.dataset.maskState = "open";
       glyph.removeAttribute("mask");
     };
@@ -280,21 +285,19 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
             maskUnits="userSpaceOnUse"
           >
             <rect width={signature.viewBox.width} height={signature.viewBox.height} fill="black" />
-            {signature.glyphs.map((glyph, index) => (
-              <path
-                key={`${glyph.char}-${index}`}
-                d={glyph.d}
-                data-signature-pen
-                pathLength={1}
-                fill="none"
-                stroke="white"
-                strokeWidth={signature.maskStrokeWidth}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="1 1"
-                strokeDashoffset={1}
-              />
-            ))}
+            <path
+              d={signature.path}
+              data-signature-pen
+              pathLength={1}
+              fill="none"
+              stroke="white"
+              strokeWidth={signature.maskStrokeWidth}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="1 1"
+              strokeDashoffset={1}
+              opacity={0}
+            />
           </mask>
         </defs>
         <g ref={glyphRef} data-signature-glyph data-mask-state="closed" mask={`url(#${maskId})`}>

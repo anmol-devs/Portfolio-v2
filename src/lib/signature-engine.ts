@@ -1,8 +1,8 @@
 import signatureConfig from "@/config/hamburg-signature.json";
 
-export type SignatureGlyph = {
+export type SignatureSegment = {
   char: string;
-  d: string;
+  endProgress: number;
   durationMs: number;
 };
 
@@ -15,9 +15,9 @@ export type SignatureConfig = {
   textX: number;
   textY: number;
   maskStrokeWidth: number;
-  glyphs: SignatureGlyph[];
+  path: string;
+  segments: SignatureSegment[];
   timing: {
-    overlapMs: number;
     holdMs: number;
     fadeMs: number;
     introDelayMs: number;
@@ -29,8 +29,9 @@ export type SignatureConfig = {
   };
 };
 
-export type SignatureTimelineEntry = SignatureGlyph & {
+export type SignatureTimelineEntry = SignatureSegment & {
   index: number;
+  startProgress: number;
   startMs: number;
   endMs: number;
 };
@@ -48,15 +49,18 @@ export function easeSignatureProgress(progress: number) {
 
 export function buildSignatureTimeline(config: SignatureConfig = SIGNATURE): SignatureTimelineEntry[] {
   let cursor = 0;
+  let previousProgress = 0;
 
-  return config.glyphs.map((glyph, index) => {
+  return config.segments.map((segment, index) => {
     const entry = {
-      ...glyph,
+      ...segment,
       index,
+      startProgress: previousProgress,
       startMs: cursor,
-      endMs: cursor + glyph.durationMs,
+      endMs: cursor + segment.durationMs,
     };
-    cursor = entry.endMs - (index === config.glyphs.length - 1 ? 0 : config.timing.overlapMs);
+    cursor = entry.endMs;
+    previousProgress = segment.endProgress;
     return entry;
   });
 }
@@ -66,6 +70,20 @@ export function getSignatureDuration(config: SignatureConfig = SIGNATURE) {
   return timeline[timeline.length - 1]?.endMs ?? 0;
 }
 
-export function getGlyphProgress(elapsedMs: number, entry: SignatureTimelineEntry) {
-  return easeSignatureProgress((elapsedMs - entry.startMs) / Math.max(1, entry.durationMs));
+export function getSignatureProgressFromTimeline(
+  elapsedMs: number,
+  timeline: SignatureTimelineEntry[],
+) {
+  if (elapsedMs <= 0) return 0;
+  if (elapsedMs >= (timeline[timeline.length - 1]?.endMs ?? 0)) return 1;
+
+  const entry = timeline.find((segment) => elapsedMs < segment.endMs) ?? timeline[timeline.length - 1];
+  if (!entry) return 0;
+  const local = clamp01((elapsedMs - entry.startMs) / Math.max(1, entry.durationMs));
+  const eased = easeSignatureProgress(local);
+  return entry.startProgress + (entry.endProgress - entry.startProgress) * eased;
+}
+
+export function getSignatureProgress(elapsedMs: number, config: SignatureConfig = SIGNATURE) {
+  return getSignatureProgressFromTimeline(elapsedMs, buildSignatureTimeline(config));
 }

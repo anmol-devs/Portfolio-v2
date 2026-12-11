@@ -3,7 +3,7 @@ import {
   SIGNATURE,
   buildSignatureTimeline,
   easeSignatureProgress,
-  getGlyphProgress,
+  getSignatureProgress,
 } from "@/lib/signature-engine";
 
 describe("signature engine", () => {
@@ -11,23 +11,25 @@ describe("signature engine", () => {
     expect(SIGNATURE.text).toBe("Anmol");
     expect(SIGNATURE.fontFamily).toBe("var(--font-signature)");
     expect(SIGNATURE.viewBox).toEqual({ width: 1800, height: 766 });
-    expect(SIGNATURE.glyphs.map((glyph) => glyph.char).join("")).toBe("Anmol");
-    expect(SIGNATURE.glyphs.every((glyph) => glyph.d.startsWith("M "))).toBe(true);
+    expect(SIGNATURE.path.startsWith("M ")).toBe(true);
+    expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
+    expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
+    expect(SIGNATURE.segments.map((segment) => segment.char).join("")).toBe("Anmol");
     expect(SIGNATURE.maskStrokeWidth).toBeGreaterThan(0);
   });
 
-  it("builds a sequential timeline with a short natural overlap", () => {
+  it("builds one monotonic timeline across the continuous writing path", () => {
     const timeline = buildSignatureTimeline();
 
-    expect(timeline).toHaveLength(SIGNATURE.glyphs.length);
+    expect(timeline).toHaveLength(SIGNATURE.segments.length);
     expect(timeline[0].startMs).toBe(0);
     for (let index = 1; index < timeline.length; index += 1) {
-      expect(timeline[index].startMs).toBe(
-        timeline[index - 1].endMs - SIGNATURE.timing.overlapMs,
-      );
+      expect(timeline[index].startMs).toBe(timeline[index - 1].endMs);
+      expect(timeline[index].startProgress).toBe(timeline[index - 1].endProgress);
       expect(timeline[index].endMs).toBeGreaterThan(timeline[index].startMs);
       expect(timeline[index].startMs).toBeGreaterThan(timeline[index - 1].startMs);
     }
+    expect(timeline[timeline.length - 1].endProgress).toBe(1);
   });
 
   it("uses a smooth pen-speed curve without overshoot", () => {
@@ -40,12 +42,15 @@ describe("signature engine", () => {
     expect(easeSignatureProgress(0.9)).toBeGreaterThan(0.9);
   });
 
-  it("maps global time to per-glyph progress", () => {
+  it("maps global time to normalized writing-path progress", () => {
     const timeline = buildSignatureTimeline();
     const entry = timeline[1];
+    const duration = timeline[timeline.length - 1].endMs;
 
-    expect(getGlyphProgress(entry.startMs - 1, entry)).toBe(0);
-    expect(getGlyphProgress(entry.startMs + entry.durationMs / 2, entry)).toBeCloseTo(0.5, 5);
-    expect(getGlyphProgress(entry.endMs + 1, entry)).toBe(1);
+    expect(getSignatureProgress(-1)).toBe(0);
+    expect(getSignatureProgress(duration + 1)).toBe(1);
+    const midpoint = getSignatureProgress(entry.startMs + entry.durationMs / 2);
+    expect(midpoint).toBeGreaterThan(entry.startProgress);
+    expect(midpoint).toBeLessThan(entry.endProgress);
   });
 });

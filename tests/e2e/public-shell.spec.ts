@@ -618,10 +618,9 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   expect(inkStyles.family.toLowerCase()).toContain("signature");
   expect(await glyphText.evaluate(async (node) => document.fonts.check(`390px ${getComputedStyle(node).fontFamily}`, "Anmol"))).toBe(true);
   const pens = signature.locator("[data-signature-pen]");
-  await expect(pens).toHaveCount(5);
-  for (const pen of await pens.all()) {
-    await expect(pen).toHaveAttribute("stroke-dashoffset", "0");
-  }
+  await expect(pens).toHaveCount(1);
+  await expect(pens).toHaveAttribute("stroke-dashoffset", "0");
+  await expect(pens).toHaveAttribute("opacity", "1");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
   await expect(glyph).toHaveAttribute("data-mask-state", "open");
