@@ -90,12 +90,21 @@ describe("signature engine", () => {
   it("reveals each brush cap only as the pen reaches it", () => {
     expect(getSignatureBrushCapOpacity(-1, 0.5)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.48, 0.5)).toBe(0);
-    expect(getSignatureBrushCapOpacity(0.494, 0.5)).toBeGreaterThan(0);
-    expect(getSignatureBrushCapOpacity(0.494, 0.5)).toBeLessThan(1);
-    expect(getSignatureBrushCapOpacity(0.5, 0.5)).toBe(1);
+    expect(getSignatureBrushCapOpacity(0.5, 0.5)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.506, 0.5)).toBeGreaterThan(0);
+    expect(getSignatureBrushCapOpacity(0.506, 0.5)).toBeLessThan(1);
+    expect(getSignatureBrushCapOpacity(0.512, 0.5)).toBe(1);
     expect(getSignatureBrushCapOpacity(2, 0.5)).toBe(1);
     expect(getSignatureBrushCapOpacity(0, 0)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.001, 0)).toBe(1);
+  });
+
+  it("does not reveal a glyph brush cap before that glyph starts", () => {
+    expect(getSignatureBrushCapOpacity(0.782, 0.790116, 0.783006)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.783006, 0.790116, 0.783006)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.790116, 0.790116, 0.783006)).toBe(0);
+    expect(getSignatureBrushCapOpacity(0.796, 0.790116, 0.783006)).toBeGreaterThan(0);
+    expect(getSignatureBrushCapOpacity(0.802116, 0.790116, 0.783006)).toBe(1);
   });
 
   it("gives the dedicated l pen an independent local progress range", () => {

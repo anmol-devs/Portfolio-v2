@@ -73,15 +73,20 @@ export function easeSignatureProgress(progress: number) {
   return 0.16 * value + 0.84 * (0.5 - 0.5 * Math.cos(Math.PI * value));
 }
 
-export function getSignatureBrushCapOpacity(progress: number, capProgress: number) {
+export function getSignatureBrushCapOpacity(
+  progress: number,
+  capProgress: number,
+  glyphStartProgress = 0,
+) {
   const value = clamp01(progress);
   const target = clamp01(capProgress);
   if (target === 0) return value > 0 ? 1 : 0;
   const lead = 0.012;
-  const start = Math.max(0, target - lead);
-  if (value <= start) return 0;
-  if (value >= target) return 1;
-  const local = clamp01((value - start) / Math.max(1e-6, target - start));
+  const start = Math.max(clamp01(glyphStartProgress), target);
+  const end = Math.min(1, start + lead);
+  if (value < start) return 0;
+  if (value >= end) return 1;
+  const local = clamp01((value - start) / Math.max(1e-6, end - start));
   return local * local * (3 - 2 * local);
 }
 

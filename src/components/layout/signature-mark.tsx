@@ -60,13 +60,14 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
       const penProgress = getSignaturePenProgress(progress, signature.inkPaths.lStartProgress);
       prefixPenPath.setAttribute("stroke-dashoffset", String(1 - penProgress.prefix));
       lPenPath.setAttribute("stroke-dashoffset", String(1 - penProgress.l));
-      const opacity = progress > 0.001 ? "1" : "0";
-      prefixPenPath.setAttribute("opacity", opacity);
-      lPenPath.setAttribute("opacity", opacity);
+      prefixPenPath.setAttribute("opacity", progress > 0.001 ? "1" : "0");
+      lPenPath.setAttribute("opacity", penProgress.l > 0.001 ? "1" : "0");
       brushCaps.forEach((cap, index) => {
+        const capConfig = signature.brushCaps[index];
+        const glyphStart = timeline.find((entry) => capConfig.progress <= entry.endProgress)?.startProgress ?? 0;
         cap.setAttribute(
           "opacity",
-          String(getSignatureBrushCapOpacity(progress, signature.brushCaps[index].progress)),
+          String(getSignatureBrushCapOpacity(progress, capConfig.progress, glyphStart)),
         );
       });
     };
