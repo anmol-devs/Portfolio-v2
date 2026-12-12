@@ -67,6 +67,8 @@ export type GlassFolderProps = {
   label?: string
   /** The second line. Defaults to the number of files, which rolls as you add. */
   meta?: string
+  /** Show the secondary meta line on the label. */
+  showMeta?: boolean
   /** `light` is milk glass, `dark` is smoked glass. */
   tone?: "light" | "dark"
   /** What the back panel holds. A preset, your own recipe, or `none` for a plain frosted back. */
@@ -549,6 +551,7 @@ const SAMPLE_FILES: FolderFile[] = [
 export default function GlassFolder({
   label = "My Files",
   meta,
+  showMeta = true,
   tone = "light",
   art = "aurora",
   seed = 3,
@@ -790,9 +793,11 @@ export default function GlassFolder({
             />
             <div className="gf-label">
               <span className="gf-title">{label}</span>
-              <span className="gf-meta" key={metaLine}>
-                {metaLine}
-              </span>
+              {showMeta ? (
+                <span className="gf-meta" key={metaLine}>
+                  {metaLine}
+                </span>
+              ) : null}
             </div>
           </div>
 

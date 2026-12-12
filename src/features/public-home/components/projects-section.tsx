@@ -6,12 +6,12 @@ import type { ProjectView } from "@/features/public-home/types";
 
 const PROJECT_PARAGRAPHS = [
   <>
-    <span className="text-ink">I build products around a real problem,</span>{" "}
-    then carry them through to something <span className="text-ink underline decoration-white/25 decoration-dotted underline-offset-4">people can use</span>. The work starts with listening closely, then narrowing the idea until the first version feels clear.
+    <span className="prose-emphasis">I build products around a real problem, then carry them through to something <span className="underline decoration-white/25 decoration-dotted underline-offset-4">people can use</span>.</span>{" "}
+    The work starts with <span className="prose-emphasis">listening closely</span>, then narrowing the idea until the <span className="prose-emphasis underline decoration-white/25 decoration-dotted underline-offset-4">first version feels clear</span>.
   </>,
   <>
-    <span className="text-ink">The system stays understandable, the interface</span>{" "}
-    stays clear, and the <span className="text-ink underline decoration-white/25 decoration-dotted underline-offset-4">details hold up</span> after the first impression. I care about the quiet decisions that make a product feel steady when it grows.
+    <span className="prose-emphasis">The system stays understandable, the interface stays clear, and the <span className="underline decoration-white/25 decoration-dotted underline-offset-4">details hold up</span> after the first impression.</span>{" "}
+    I care about the <span className="prose-emphasis">quiet decisions</span> that make a product feel <span className="prose-emphasis underline decoration-white/25 decoration-dotted underline-offset-4">steady when it grows</span>.
   </>,
 ] as const;
 

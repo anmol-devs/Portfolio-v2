@@ -47,11 +47,12 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
   for (const name of ["About", "Projects", "Experience", "GitHub Activity", "Good work needs rhythm."]) {
     const style = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => {
       const computed = getComputedStyle(heading);
-      return { fontSize: computed.fontSize, fontFamily: computed.fontFamily, fontStyle: computed.fontStyle };
+      return { fontSize: computed.fontSize, fontFamily: computed.fontFamily, fontStyle: computed.fontStyle, fontWeight: computed.fontWeight };
     });
     expect(style.fontSize, `${name} heading size`).toBe(expectedSize);
     expect(style.fontFamily.toLowerCase(), `${name} heading font`).toContain("geist");
     expect(style.fontStyle, `${name} heading style`).toBe("normal");
+    expect(style.fontWeight, `${name} heading weight`).toBe("600");
   }
 });
 
@@ -167,11 +168,12 @@ test("highlights the opening phrase and a supporting detail in About and Project
     for (let index = 0; index < 2; index += 1) {
       const paragraph = paragraphs.nth(index);
       const firstSpan = paragraph.locator("span").first();
-      await expect(firstSpan).toHaveClass(/text-ink/);
+      await expect(firstSpan).toHaveClass(/prose-emphasis/);
       await expect(paragraph.locator("span.underline")).not.toHaveCount(0);
       const [paragraphText, spanText] = await Promise.all([paragraph.innerText(), firstSpan.innerText()]);
       expect(paragraphText.trim().startsWith(spanText.trim())).toBe(true);
       expect(spanText.trim().split(/\s+/).length).toBeGreaterThanOrEqual(5);
+      expect(spanText.trim().endsWith(".")).toBe(true);
     }
   }
 });
@@ -183,6 +185,7 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
   const folder = projects.getByRole("button", { name: /Selected work, 3 projects/ });
   await expect(folder).toBeVisible();
+  await expect(projects.locator(".gf-meta")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Show all projects" })).toHaveCount(0);
   await expect(projects.locator(".gf-sheet")).toHaveCount(3);
   await expect(projects.getByRole("button", { name: "List view" })).toHaveCount(0);

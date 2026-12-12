@@ -40,6 +40,7 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
         <GlassFolder
           label="Selected work"
           meta={projectCountLabel(projects.length)}
+          showMeta={false}
           tone="dark"
           art="cobalt"
           seed={11}

@@ -75,7 +75,7 @@ The dedicated `/about` route remains available but is not a dock item or footer 
 
 The home page has no separate Skills section. Technology names appear only as badges on Projects and Experience.
 
-- Every public section heading uses Geist at 15px on mobile and 18px from 640px up, half the previous display scale. Leading section icons are omitted.
+- Every public section heading uses semibold Geist at 15px on mobile and 18px from 640px up, half the previous display scale. Leading section icons are omitted.
 
 ## Closing Section
 
@@ -115,12 +115,12 @@ The home page has no separate Skills section. Technology names appear only as ba
 ## About
 
 - The About section sits directly below the hero as two short paragraphs at 1.06rem/1.66, constrained to a readable measure. The heading-to-copy and paragraph gaps stay compact.
-- The first five to nine words of each paragraph are full ink, with one additional key phrase carrying a light dotted underline.
+- The opening sentence of each paragraph is emphasized through its first full stop, with additional key phrases emphasized later in the paragraph. Emphasis uses a softer intermediate ink rather than full white; one or two key phrases carry a light dotted underline.
 - The copy focuses on curiosity, new problems and the process of building; it intentionally omits academic background, current studies and prior experience.
 
 ## Projects
 
-- Home pairs two short project paragraphs with one `Selected work` smoked-glass folder on the right. Both paragraphs stack in the left column; the folder spans both rows on the right and is top-aligned with the first paragraph. The heading-to-copy and paragraph gaps stay compact. The folder contains up to three featured published projects, is capped at 216px (20% larger than its previous 180px size), and stacks between the two paragraphs on narrower screens. It uses the supplied GlassFolder source and dark `cobalt`-blue generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom. The open sheet fan is not clipped by the folder container.
+- Home pairs two short project paragraphs with one `Selected work` smoked-glass folder on the right. Both paragraphs stack in the left column; the folder spans both rows on the right and is top-aligned with the first paragraph. Project copy follows the same first-sentence and supporting-phrase emphasis as About. The heading-to-copy and paragraph gaps stay compact. The folder contains up to three featured published projects, is capped at 216px (20% larger than its previous 180px size), and stacks between the two paragraphs on narrower screens. It uses the supplied GlassFolder source and dark `cobalt`-blue generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom. The folder label keeps `Selected work` and hides the project-count meta line. The open sheet fan is not clipped by the folder container.
 - The homepage no longer renders a `Show all projects` button; project access stays inside the folder and through the dock.
 - On fine pointers, the folder leans up to 4 degrees with the pointer and the file sheets lift from the pocket on hover. Clicking opens the front panel and fans the project sheets inside the folder; hovering an open sheet lifts it another 18px. Escape or an outside press closes the folder and restores trigger focus. The folder stays visible throughout.
 - Homepage project sheets show only project cover, project name and category. The homepage Grid/List switch and `Show all projects` button are removed. Mobile uses the same scaled folder object rather than a separate carousel.
