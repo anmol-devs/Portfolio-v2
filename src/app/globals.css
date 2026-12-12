@@ -38,7 +38,7 @@
   --paper-muted: oklch(0.39 0.003 80);
   --ink: oklch(0.955 0.004 80);
   --ink-muted: oklch(0.68 0.006 80);
-  --ink-emphasis: oklch(0.84 0.004 80);
+  --ink-prose: oklch(0.78 0.005 80);
   --line: oklch(0.3 0.004 80);
   --accent: oklch(0.74 0.18 51);
   --accent-strong: oklch(0.67 0.19 43);
@@ -139,7 +139,11 @@
   }
 
   .prose-emphasis {
-    color: var(--ink-emphasis);
+    color: oklch(1 0 0);
+  }
+
+  .editorial-prose p {
+    color: var(--ink-prose);
   }
 
   .type-body {
