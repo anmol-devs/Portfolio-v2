@@ -115,7 +115,7 @@ The home page has no separate Skills section. Technology names appear only as ba
 ## About
 
 - The About section sits directly below the hero as two short paragraphs at 1.06rem/1.66, constrained to a readable measure. The heading-to-copy and paragraph gaps stay compact.
-- The opening sentence of each paragraph is emphasized through its first full stop, with additional key phrases emphasized later in the paragraph. Emphasis uses the bright ink; supporting prose uses a brighter muted tone so the contrast stays clear without going dull. One or two key phrases carry a light dotted underline.
+- The opening sentence of each paragraph is emphasized through its first full stop, with additional key phrases emphasized later in the paragraph. Emphasis uses the bright ink; supporting prose uses a brighter muted tone so the contrast stays clear without going dull. One or two key phrases carry a thin dashed underline.
 - The copy focuses on curiosity, new problems and the process of building; it intentionally omits academic background, current studies and prior experience.
 
 ## Projects
