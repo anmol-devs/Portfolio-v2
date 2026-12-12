@@ -8,7 +8,7 @@ export function SiteFooter({ profile }: { profile: ProfileView }) {
   return (
     <footer aria-label="Site footer" className="site-footer pt-2 sm:pt-3">
       <PublicContainer data-site-footer-content>
-        <div className="-mt-4 flex justify-center sm:-mt-6">
+        <div className="-mt-1.5 mb-5 flex justify-center sm:-mt-3.5">
           <SignatureMark />
         </div>
         <p className="text-center text-lg font-medium leading-7 tracking-[-0.02em] text-ink-muted sm:text-xl">

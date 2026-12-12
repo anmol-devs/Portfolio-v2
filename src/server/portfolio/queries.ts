@@ -368,10 +368,9 @@ export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] |
 }
 
 export async function getHomePageData(): Promise<HomePageData> {
-  const [site, projects, techStack, experiences, music] = await Promise.all([
+  const [site, projects, experiences, music] = await Promise.all([
     getSiteView(),
     getFeaturedProjectsView(),
-    getTechStackView(),
     getExperiencesView(),
     getMusicPlaylistsView(),
   ]);
@@ -385,7 +384,6 @@ export async function getHomePageData(): Promise<HomePageData> {
   return {
     site,
     projects,
-    techStack,
     experiences,
     githubActivity,
     music,

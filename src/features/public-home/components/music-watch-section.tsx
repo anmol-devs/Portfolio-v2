@@ -1,4 +1,3 @@
-import { AudioLines } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { LiveWatchFace } from "@/features/public-home/components/live-watch-face";
 import { MusicPlayerCard } from "@/features/public-home/components/music-player-card";
@@ -17,7 +16,7 @@ export function MusicWatchSection({
   return (
     <section aria-labelledby="music-heading" id="music" className="scroll-mt-6 pb-8 pt-10 sm:pb-10 sm:pt-12">
       <PublicContainer>
-        <SectionHeading id="music-heading" icon={AudioLines} title={title} />
+        <SectionHeading id="music-heading" title={title} />
         <p className="mt-2 max-w-[42rem] text-sm leading-6 text-ink-muted sm:text-base">{intro}</p>
 
         <div className="mt-8 grid gap-7 sm:mt-9 lg:grid-cols-[minmax(0,27rem)_280px] lg:items-center lg:justify-between">

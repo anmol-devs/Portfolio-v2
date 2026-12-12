@@ -55,7 +55,7 @@ The dock contains exactly:
 3. Resume
 4. Contact
 
-About remains available from the footer but is not a dock item. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
+The dedicated `/about` route remains available but is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
 - A floating orbit dock replaces the liquid-glass capsule and any enclosing bar. Four separate 44px graphite circles form a shallow arc, followed by a smaller disabled light-theme circle; there is no shared background, gradient, backdrop refraction, WebGL canvas or liquid overlay.
 - The active item is a warm-ivory disc that springs between the circular targets and carries a small orange dot. Inactive circles stay graphite with thin neutral borders. Labels appear as compact pills above an item only on hover or keyboard focus; below 520px labels are hidden and the circles tighten to 42px.
@@ -66,15 +66,16 @@ About remains available from the footer but is not a dock item. Resume opens a d
 ## Home Sections
 
 1. Hero
-2. Selected Projects
-3. Experience
-4. GitHub Activity
-5. Music & Live Watch
-6. Footer Meta Bar + Halftone Wordmark
+2. About
+3. Selected Projects
+4. Experience
+5. GitHub Activity
+6. Music & Live Watch
+7. Footer Meta Bar + Halftone Wordmark
 
-The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
+The home page has no separate Skills section. Technology names appear only as badges on Projects and Experience.
 
-- Every public section heading follows the primary reference's display scale: Instrument Serif at 30px/36px on mobile and 36px/40px on desktop. Section icons scale from 20px to 24px so the heading remains the unmistakable visual anchor.
+- Every public section heading uses Geist at 15px on mobile and 18px from 640px up, half the previous display scale. Leading section icons are omitted.
 
 ## Closing Section
 
@@ -111,11 +112,18 @@ The home page has no separate About or Skills section. Technology names appear o
 - Do not implement a custom site-wide cursor, cursor-following character, sound toggle or theme-transition animation.
 - Motion remains enabled for all visitors under ADR 0002.
 
+## About
+
+- The About section sits directly below the hero as two short paragraphs at 1.06rem/1.66, constrained to a readable measure. The heading-to-copy and paragraph gaps stay compact.
+- The first five to nine words of each paragraph are full ink, with one additional key phrase carrying a light dotted underline.
+- The copy focuses on curiosity, new problems and the process of building; it intentionally omits academic background, current studies and prior experience.
+
 ## Projects
 
-- Home renders one `Selected work` smoked-glass folder containing up to three featured published projects. It uses the supplied GlassFolder source and dark `cobalt`-blue generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom.
+- Home pairs two short project paragraphs with one `Selected work` smoked-glass folder on the right. The first paragraph is top-aligned to the left of the folder; the second sits below the folder across the full composition width. The heading-to-copy and paragraph gaps stay compact. The folder contains up to three featured published projects, is capped at 216px (20% larger than its previous 180px size), and stacks between the two paragraphs on narrower screens. It uses the supplied GlassFolder source and dark `cobalt`-blue generated artwork: a real back panel, real project sheets and a frosted front panel hinged at the bottom.
+- The homepage no longer renders a `Show all projects` button; project access stays inside the folder and through the dock.
 - On fine pointers, the folder leans up to 4 degrees with the pointer and the file sheets lift from the pocket on hover. Clicking opens the front panel and fans the project sheets inside the folder; hovering an open sheet lifts it another 18px. Escape or an outside press closes the folder and restores trigger focus. The folder stays visible throughout.
-- Homepage project sheets show only project cover, project name and category. The homepage Grid/List switch is removed; `Show all projects` remains below the folder. Mobile uses the same scaled folder object rather than a separate carousel.
+- Homepage project sheets show only project cover, project name and category. The homepage Grid/List switch and `Show all projects` button are removed. Mobile uses the same scaled folder object rather than a separate carousel.
 - `/projects` keeps the complete published-project browser with Grid/List views, cover images, summaries, technology bubbles and Live/Building status pills. Every card on both pages opens its project case study.
 - Folder and file motion use transform and opacity only. The folder/Files state transitions over 720-900ms with the existing motion-enabled policy; no scroll hijacking or continuous loop is used.
 - Project pages use React ViewTransition with matching `project-${slug}` names on the folder sheet and detail product card. Folder sheets use prefetched Next.js links so navigation starts the shared transition rather than a native page load. The morph runs for 650ms with a gentle blur bridge and falls back to normal navigation when unsupported.
@@ -123,14 +131,14 @@ The home page has no separate About or Skills section. Technology names appear o
 
 ## Experience
 
-- A vertical timeline with a continuous rule, muted dots and the shared serif section heading.
+- A vertical timeline with a continuous rule, muted dots and the shared Geist section heading.
 - Each entry shows role, company, date range and a short overview by default.
 - The chevron expands branded technology icons followed by the complete “What I did” contribution list.
 - Expansion animates over 300ms with opacity and a grid-row transition; the chevron rotates 180 degrees over 200ms and becomes visible on desktop hover/focus.
 
 ## GitHub Activity
 
-- The section heading is paired with a GitHub mark and a `View Profile` link.
+- The section heading is paired with a `View Profile` link; no leading GitHub mark is rendered.
 - It identifies the database-derived GitHub username as the owner of the activity, with no fabricated editor-status copy.
 - The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
 - The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.

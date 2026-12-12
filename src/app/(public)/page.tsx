@@ -1,3 +1,4 @@
+import { AboutSection } from "@/features/public-home/components/about-section";
 import { ExperienceSection } from "@/features/public-home/components/experience-section";
 import { GitHubSection } from "@/features/public-home/components/github-section";
 import { MusicWatchSection } from "@/features/public-home/components/music-watch-section";
@@ -11,6 +12,7 @@ export default async function HomePage() {
   return (
     <>
       <ProfileHero profile={site.profile} hero={site.hero} />
+      <AboutSection />
       <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} />
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
       <GitHubSection title={site.sectionCopy.githubTitle} activity={githubActivity} />

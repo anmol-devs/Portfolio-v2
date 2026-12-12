@@ -146,7 +146,6 @@ export type AboutView = {
 
 export type HomePageData = {
   site: SiteView;
-  techStack: readonly TechnologyView[];
   projects: readonly ProjectView[];
   experiences: readonly ExperienceView[];
   githubActivity: GitHubActivityView;

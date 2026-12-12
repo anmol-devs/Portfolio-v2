@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
 import { SocialLinks } from "@/features/public-home/components/social-links";
@@ -16,7 +16,7 @@ export function ContactSection({ profile, title, cta }: ContactSectionProps) {
   return (
     <section aria-labelledby="contact-heading" id="contact" className="scroll-mt-6 pt-16 sm:pt-20">
       <PublicContainer>
-        <SectionHeading id="contact-heading" icon={Mail} title={title} />
+        <SectionHeading id="contact-heading" title={title} />
         <div className="mt-6">
           <a
             href={`mailto:${profile.email}`}

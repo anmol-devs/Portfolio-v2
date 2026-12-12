@@ -1,4 +1,3 @@
-import { CodeXml } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
 import { TechnologyIcon } from "@/features/public-home/components/technology-icon";
@@ -11,7 +10,7 @@ export function TechStackSection({ items, title }: { items: readonly TechnologyV
   return (
     <section aria-labelledby="tech-stack-heading" id="tech-stack" className="scroll-mt-6 pt-10 sm:pt-8">
       <PublicContainer>
-        <SectionHeading id="tech-stack-heading" icon={CodeXml} title={title} />
+        <SectionHeading id="tech-stack-heading" title={title} />
         <div className="tech-stack-marquee relative mt-7 overflow-hidden py-2 sm:mt-9">
           <div className="tech-marquee-track flex w-max items-center" aria-hidden="true">
             {[0, 1].map((copy) => (

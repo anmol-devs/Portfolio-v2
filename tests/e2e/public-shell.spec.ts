@@ -9,6 +9,10 @@ test("renders the public route shell and four-item orbit dock", async ({ page })
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Anime fighter in a spotlit arena beneath the word Focus." })).toBeVisible();
   await expect(page.getByRole("img", { name: "Black-and-white illustration of a hooded developer working at a laptop." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
+  await expect(page.locator("#about")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tech Stack", exact: true })).toHaveCount(0);
+  await expect(page.locator("#tech-stack")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Email", exact: true })).toHaveAttribute("href", "mailto:anmolbhambra24@gmail.com");
 
   const primaryNavigation = page.getByRole("navigation", { name: "Primary" });
@@ -34,15 +38,20 @@ test("renders the public route shell and four-item orbit dock", async ({ page })
   expect(dockStyle.backdrop).toBe("none");
 });
 
-test("uses the reference scale for every home section heading", async ({ page }) => {
+test("uses the reduced scale for every home section heading", async ({ page }) => {
   await page.goto("/");
 
   const viewportWidth = page.viewportSize()?.width ?? 1440;
-  const expectedSize = viewportWidth < 640 ? "30px" : "36px";
+  const expectedSize = viewportWidth < 640 ? "15px" : "18px";
 
-  for (const name of ["Projects", "Experience", "GitHub Activity"]) {
-    const fontSize = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => getComputedStyle(heading).fontSize);
-    expect(fontSize, `${name} heading size`).toBe(expectedSize);
+  for (const name of ["About", "Projects", "Experience", "GitHub Activity", "Good work needs rhythm."]) {
+    const style = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => {
+      const computed = getComputedStyle(heading);
+      return { fontSize: computed.fontSize, fontFamily: computed.fontFamily, fontStyle: computed.fontStyle };
+    });
+    expect(style.fontSize, `${name} heading size`).toBe(expectedSize);
+    expect(style.fontFamily.toLowerCase(), `${name} heading font`).toContain("geist");
+    expect(style.fontStyle, `${name} heading style`).toBe("normal");
   }
 });
 
@@ -73,22 +82,22 @@ test("aligns the desktop hero with the Projects column", async ({ page }) => {
 
   const artwork = page.getByRole("img", { name: "Anime fighter in a spotlit arena beneath the word Focus." });
   const artworkBox = await artwork.boundingBox();
-  const socialBox = await page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..").boundingBox();
   const projectsContainerBox = await page.locator("#projects > div").boundingBox();
+  const projectsPadding = await page.locator("#projects > div").evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight) };
+  });
   const projectsHeadingBox = await page.getByRole("heading", { name: "Projects", exact: true }).boundingBox();
   const portraitBox = await page.getByRole("img", { name: "Black-and-white illustration of a hooded developer working at a laptop." }).locator("..").boundingBox();
   const nameBox = await page.getByRole("heading", { level: 1, name: "Anmol Singh" }).boundingBox();
   expect(artworkBox).not.toBeNull();
-  expect(socialBox).not.toBeNull();
   expect(projectsContainerBox).not.toBeNull();
   expect(projectsHeadingBox).not.toBeNull();
   expect(portraitBox).not.toBeNull();
   expect(nameBox).not.toBeNull();
-  expect(Math.round(artworkBox!.x)).toBe(Math.round(projectsContainerBox!.x));
-  expect(Math.round(artworkBox!.width)).toBe(Math.round(projectsContainerBox!.width));
-  const gap = projectsHeadingBox!.y - (socialBox!.y + socialBox!.height);
-  expect(gap).toBeGreaterThanOrEqual(24);
-  expect(gap).toBeLessThanOrEqual(44);
+  expect(Math.round(artworkBox!.x)).toBe(Math.round(projectsContainerBox!.x + projectsPadding.left));
+  expect(Math.round(artworkBox!.width)).toBe(Math.round(projectsContainerBox!.width - projectsPadding.left - projectsPadding.right));
+  expect(projectsHeadingBox!.y).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
   const portraitToNameGap = nameBox!.y - (portraitBox!.y + portraitBox!.height);
   expect(portraitToNameGap).toBeGreaterThanOrEqual(14);
   expect(portraitToNameGap).toBeLessThanOrEqual(22);
@@ -134,19 +143,37 @@ test("runs the reference border beam around the primary role", async ({ page }) 
   expect(styles.maskComposite).toContain("exclude");
 });
 
-test("keeps the mobile hero-to-projects gap compact", async ({ page }) => {
+test("keeps About directly below the hero on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
   const socialRow = page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..");
   const socialBox = await socialRow.boundingBox();
-  const projectsHeadingBox = await page.getByRole("heading", { name: "Projects", exact: true }).boundingBox();
+  const aboutHeadingBox = await page.getByRole("heading", { name: "About", exact: true }).boundingBox();
 
   expect(socialBox).not.toBeNull();
-  expect(projectsHeadingBox).not.toBeNull();
-  const gap = projectsHeadingBox!.y - (socialBox!.y + socialBox!.height);
+  expect(aboutHeadingBox).not.toBeNull();
+  const gap = aboutHeadingBox!.y - (socialBox!.y + socialBox!.height);
   expect(gap).toBeGreaterThanOrEqual(32);
   expect(gap).toBeLessThanOrEqual(52);
+});
+
+test("highlights the opening phrase and a supporting detail in About and Projects", async ({ page }) => {
+  await page.goto("/");
+
+  for (const sectionId of ["about", "projects"]) {
+    const paragraphs = page.locator(`#${sectionId} p`);
+    await expect(paragraphs).toHaveCount(2);
+    for (let index = 0; index < 2; index += 1) {
+      const paragraph = paragraphs.nth(index);
+      const firstSpan = paragraph.locator("span").first();
+      await expect(firstSpan).toHaveClass(/text-ink/);
+      await expect(paragraph.locator("span.underline")).not.toHaveCount(0);
+      const [paragraphText, spanText] = await Promise.all([paragraph.innerText(), firstSpan.innerText()]);
+      expect(paragraphText.trim().startsWith(spanText.trim())).toBe(true);
+      expect(spanText.trim().split(/\s+/).length).toBeGreaterThanOrEqual(5);
+    }
+  }
 });
 
 test("renders the three-project glass folder and opens its files", async ({ page }, testInfo) => {
@@ -156,9 +183,37 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
   const folder = projects.getByRole("button", { name: /Selected work, 3 projects/ });
   await expect(folder).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show all projects" })).toHaveCount(0);
   await expect(projects.locator(".gf-sheet")).toHaveCount(3);
   await expect(projects.getByRole("button", { name: "List view" })).toHaveCount(0);
   await expect(projects.getByRole("button", { name: "Grid view" })).toHaveCount(0);
+  await folder.scrollIntoViewIfNeeded();
+  await expect(projects.locator("[data-home-projects-folder] .gf-root")).toHaveAttribute("data-entered", "true");
+
+  const folderBox = await folder.boundingBox();
+  const folderRootBox = await projects.locator("[data-home-projects-folder] .gf-root").boundingBox();
+  expect(folderBox).not.toBeNull();
+  expect(folderRootBox).not.toBeNull();
+  expect(folderBox!.width).toBeGreaterThanOrEqual(215);
+  expect(folderBox!.width).toBeLessThanOrEqual(217);
+  if (testInfo.project.name === "desktop") {
+    const introBox = await projects.locator("[data-project-intro]").boundingBox();
+    const outroBox = await projects.locator("[data-project-outro]").boundingBox();
+    expect(introBox).not.toBeNull();
+    expect(outroBox).not.toBeNull();
+    expect(folderBox!.x).toBeGreaterThan(introBox!.x + introBox!.width - 1);
+    expect(outroBox!.y).toBeGreaterThanOrEqual(folderRootBox!.y + folderRootBox!.height - 1);
+    expect(Math.abs(outroBox!.x - introBox!.x)).toBeLessThanOrEqual(1);
+    await expect.poll(async () => {
+      const intro = await projects.locator("[data-project-intro]").boundingBox();
+      const back = await projects.locator("[data-home-projects-folder] .gf-back").boundingBox();
+      return intro && back ? Math.abs(intro.y - back.y) : Number.POSITIVE_INFINITY;
+    }, { timeout: 3000 }).toBeLessThanOrEqual(2);
+  } else {
+    const outroBox = await projects.locator("[data-project-outro]").boundingBox();
+    expect(outroBox).not.toBeNull();
+    expect(outroBox!.y).toBeGreaterThanOrEqual(folderRootBox!.y + folderRootBox!.height - 1);
+  }
 
   const frontSheet = projects.locator(".gf-sheet").last();
   const beforeHover = await frontSheet.evaluate((element) => getComputedStyle(element).transform);
@@ -186,15 +241,6 @@ test("renders the three-project glass folder and opens its files", async ({ page
 
   await page.keyboard.press("Escape");
   await expect(projects.getByRole("button", { name: /Open Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "false");
-});
-
-test("navigates to the complete projects page", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Show all projects" }).click();
-
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-  expect(await page.locator("[data-project-view='grid']:visible").count()).toBe(3);
 });
 
 test("opens a project case study from the homepage folder", async ({ page }) => {

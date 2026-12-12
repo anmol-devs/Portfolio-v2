@@ -1,4 +1,3 @@
-import { BriefcaseBusiness } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { ExperienceTimeline } from "@/features/public-home/components/experience-timeline";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
@@ -8,7 +7,7 @@ export function ExperienceSection({ experiences, title }: { experiences: readonl
   return (
     <section aria-labelledby="experience-heading" id="experience" className="scroll-mt-6 pt-10 sm:pt-12">
       <PublicContainer>
-        <SectionHeading id="experience-heading" icon={BriefcaseBusiness} title={title} />
+        <SectionHeading id="experience-heading" title={title} />
         <ExperienceTimeline experiences={experiences} />
       </PublicContainer>
     </section>
