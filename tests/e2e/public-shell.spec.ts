@@ -383,6 +383,46 @@ test("renders live blue GitHub activity with flat and skyline views", async ({ p
   expect(blue).toBe(true);
 });
 
+test("auto-3D plays once and manual 2D survives scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const github = page.locator("#github");
+  await github.scrollIntoViewIfNeeded();
+  const skylineButton = github.getByRole("button", { name: "3D skyline" });
+  const flatButton = github.getByRole("button", { name: "Flat heat map" });
+
+  await expect(skylineButton).toHaveAttribute("aria-pressed", "true");
+  await flatButton.click();
+  await expect(flatButton).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#music").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await github.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+
+  await expect(flatButton).toHaveAttribute("aria-pressed", "true");
+  await expect(skylineButton).toHaveAttribute("aria-pressed", "false");
+
+  await skylineButton.click();
+  await expect(skylineButton).toHaveAttribute("aria-pressed", "true");
+});
+
+test("styles the Music intro and tightens the GitHub-to-Music gap", async ({ page }) => {
+  await page.goto("/");
+
+  const music = page.locator("#music");
+  const intro = music.locator("p").first();
+  await expect(intro.locator("span.prose-emphasis").first()).toHaveText("Music keeps me in flow.");
+  await expect(intro.locator("span.underline.decoration-dashed")).toHaveText("goal");
+
+  const viewportWidth = page.viewportSize()?.width ?? 1440;
+  const musicPaddingTop = await music.evaluate((node) => parseFloat(getComputedStyle(node).paddingTop));
+  const githubPaddingBottom = await page.locator("#github").evaluate((node) => parseFloat(getComputedStyle(node).paddingBottom));
+  expect(musicPaddingTop).toBe(viewportWidth < 640 ? 24 : 32);
+  expect(githubPaddingBottom).toBe(viewportWidth < 640 ? 48 : 64);
+});
+
 test("moves focus to the skip link first and keeps About outside the dock", async ({ page }) => {
   await page.goto("/");
 

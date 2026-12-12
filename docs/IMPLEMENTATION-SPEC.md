@@ -365,6 +365,7 @@ Do not block legitimate parallel asset requests. Limits remain route-specific.
 - Fetch the last 12 months of public contribution activity for `anmol-devs` without a token
 - Cache about six hours under the `github-activity` tag
 - Show the interactive blue Contribution Skyline with flat/3D views, keyboard support and legend filtering
+- Start the chart flat, auto-raise it to 3D only on the first scroll into view, and preserve the user's 2D/3D choice afterward; only the view toggle changes it later.
 - No repository list
 - Graceful designed fallback when GitHub is unavailable or its public markup cannot be parsed
 

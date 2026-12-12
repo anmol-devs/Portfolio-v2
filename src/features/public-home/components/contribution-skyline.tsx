@@ -257,6 +257,9 @@ export const resolvePalette = (p: PaletteInput | undefined, dark: boolean): stri
 
 type View = "2d" | "3d"
 
+let auto3dPlayed = false
+let lastSelectedView: View | null = null
+
 export interface ContributionSkylineProps {
   /** One entry per day, `YYYY-MM-DD`. Repeated dates add up. Omit for a generated sample year. */
   data?: ContributionDay[]
@@ -441,7 +444,7 @@ export default function ContributionSkyline({
   data,
   endDate,
   view: viewProp,
-  defaultView = "3d",
+  defaultView = "2d",
   onViewChange,
   palette = "github",
   title,
@@ -469,12 +472,25 @@ export default function ContributionSkyline({
     return { ...grid, stats: computeStats(grid.cells), months: monthLabels(grid.cells, grid.weeks, locale) }
   }, [data, endKey, seed, weekStart, locale])
 
-  const [innerView, setInnerView] = React.useState<View>(defaultView)
+  const [innerView, setInnerView] = React.useState<View>(() => lastSelectedView ?? defaultView)
   const view = viewProp ?? innerView
-  const setView = (v: View) => {
+  const playAuto3d = React.useCallback(() => {
+    if (auto3dPlayed) return
+    auto3dPlayed = true
+    lastSelectedView = "3d"
+    if (viewProp === undefined) setInnerView("3d")
+    onViewChange?.("3d")
+  }, [viewProp, onViewChange])
+  const playAuto3dRef = React.useRef(playAuto3d)
+  React.useEffect(() => {
+    playAuto3dRef.current = playAuto3d
+  }, [playAuto3d])
+  const setView = React.useCallback((v: View) => {
+    auto3dPlayed = true
+    lastSelectedView = v
     if (viewProp === undefined) setInnerView(v)
     onViewChange?.(v)
-  }
+  }, [viewProp, onViewChange])
 
   const [theme, setTheme] = React.useState<{ dark: boolean; swatches: string[]; accent: string }>(() => {
     const p = resolvePalette(palette, false)
@@ -504,9 +520,9 @@ export default function ContributionSkyline({
   }, [model.cells, nf, noun, plural, dfl])
 
   // Everything the render loop reads, refreshed every render so the loop never closes over stale props.
-  const cfg = React.useRef({ model, duration, heightScale, orbit, palette, legendLevel, onCellClick, target: view === "3d" ? 1 : 0, setActive, setWidth, setTheme, setAnnounce, describe })
+  const cfg = React.useRef({ model, duration, heightScale, orbit, palette, legendLevel, onCellClick, target: view === "3d" ? 1 : 0, onFirstEnter: () => playAuto3dRef.current(), setActive, setWidth, setTheme, setAnnounce, describe })
   React.useEffect(() => {
-    cfg.current = { model, duration, heightScale, orbit, palette, legendLevel, onCellClick, target: view === "3d" ? 1 : 0, setActive, setWidth, setTheme, setAnnounce, describe }
+    cfg.current = { model, duration, heightScale, orbit, palette, legendLevel, onCellClick, target: view === "3d" ? 1 : 0, onFirstEnter: () => playAuto3dRef.current(), setActive, setWidth, setTheme, setAnnounce, describe }
   }, [model, duration, heightScale, orbit, palette, legendLevel, onCellClick, view, setActive, setWidth, setTheme, setAnnounce, describe])
 
   React.useEffect(() => {
@@ -1065,6 +1081,7 @@ export default function ContributionSkyline({
       if (entered) return
       entered = true
       if (reduced) t = cfg.current.target
+      cfg.current.onFirstEnter?.()
       setTarget()
     }
     let io: IntersectionObserver | null = null

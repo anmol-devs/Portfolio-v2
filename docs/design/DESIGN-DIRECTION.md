@@ -142,11 +142,13 @@ The home page has no separate Skills section. Technology names appear only as ba
 - It identifies the database-derived GitHub username as the owner of the activity, with no fabricated editor-status copy.
 - The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
 - The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.
+- The chart starts flat and auto-raises into 3D once on its first scroll into view. After that, scrolling never changes the view; the 2D/3D toggle is the only control, and a manual choice is preserved.
 - The component collapses stats below the chart on narrow screens and never causes page-level horizontal overflow.
 
 ## Music & Live Watch
 
 - Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow. Time reminds me of the goal.`
+- The supporting line follows the About/Projects emphasis treatment: the first sentence is bright, and the final key word carries a thin dashed underline. The GitHub-to-Music gap is tightened by reducing both the GitHub bottom padding and the Music top padding.
 - Desktop places a roughly 432px music player left and a square live watch face right; mobile stacks a roughly 344px player first and the watch below with no horizontal overflow. The mobile cover-to-text gap uses an 18px separation without crowding the title column.
 - Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
 - The player header uses the reference's seven-pill canvas bars in the green success token, with the reference's exact width, gap, height, alpha and smoothing rules. The bars are driven by the live Web Audio analyser for the current track, use a centred motion fallback if the browser blocks or omits analyser data, rest as flat pills when paused, suspend while off-screen or hidden, and render at up to 3× device pixel ratio. The 50%-opacity Playing/Paused text and the heart/language controls share the same 44px centreline, and the progress rail matches the header's left and right edges.
