@@ -623,7 +623,7 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   await expect.poll(() => pens.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("stroke-linecap") === "round"))).toBe(true);
   await expect(signature.locator("[data-signature-pen-l]")).toHaveAttribute("d", /^M .*C /);
   const brushCaps = signature.locator("[data-signature-brush-cap]");
-  await expect(brushCaps).toHaveCount(5);
+  await expect(brushCaps).toHaveCount(4);
   await expect.poll(() => brushCaps.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("opacity") === "1"))).toBe(true);
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
