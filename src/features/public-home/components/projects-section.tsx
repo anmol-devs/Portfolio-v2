@@ -21,14 +21,16 @@ export function ProjectsSection({ projects, title }: { projects: readonly Projec
       <PublicContainer>
         <SectionHeading id="projects-heading" title={title} />
         <div className="project-composition mt-4">
-          <div className="project-copy-first max-w-[34rem]" data-project-intro>
-            <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[0]]} />
+          <div className="project-copy-column">
+            <div className="project-copy-first max-w-[34rem]" data-project-intro>
+              <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[0]]} />
+            </div>
+            <div className="project-copy-second max-w-[34rem]" data-project-outro>
+              <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[1]]} />
+            </div>
           </div>
           <div className="project-folder-column">
             <HomeProjectsFolder projects={projects} />
-          </div>
-          <div className="project-copy-second max-w-[48rem]" data-project-outro>
-            <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[1]]} />
           </div>
         </div>
       </PublicContainer>

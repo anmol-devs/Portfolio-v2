@@ -36,7 +36,7 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
 
   return (
     <div data-home-projects-folder>
-      <div ref={containerRef} className="flex w-full justify-center overflow-x-clip lg:justify-end">
+      <div ref={containerRef} className="flex w-full justify-center lg:justify-end">
         <GlassFolder
           label="Selected work"
           meta={projectCountLabel(projects.length)}

@@ -202,8 +202,11 @@ test("renders the three-project glass folder and opens its files", async ({ page
     expect(introBox).not.toBeNull();
     expect(outroBox).not.toBeNull();
     expect(folderBox!.x).toBeGreaterThan(introBox!.x + introBox!.width - 1);
-    expect(outroBox!.y).toBeGreaterThanOrEqual(folderRootBox!.y + folderRootBox!.height - 1);
+    expect(folderBox!.x).toBeGreaterThan(outroBox!.x + outroBox!.width - 1);
     expect(Math.abs(outroBox!.x - introBox!.x)).toBeLessThanOrEqual(1);
+    const paragraphGap = outroBox!.y - (introBox!.y + introBox!.height);
+    expect(paragraphGap).toBeGreaterThanOrEqual(10);
+    expect(paragraphGap).toBeLessThanOrEqual(14);
     await expect.poll(async () => {
       const intro = await projects.locator("[data-project-intro]").boundingBox();
       const back = await projects.locator("[data-home-projects-folder] .gf-back").boundingBox();
@@ -228,6 +231,8 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await folder.click();
   await page.waitForTimeout(850);
   await expect(projects.getByRole("button", { name: /Close Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "true");
+  expect(await projects.locator("[data-home-projects-folder] > div").first().evaluate((node) => getComputedStyle(node).overflowX)).toBe("visible");
+  expect(await projects.locator(".gf-sheet-art").first().evaluate((node) => getComputedStyle(node).objectPosition)).toBe("0% 50%");
   await expect(projects.locator(".gf-sheet-head")).toHaveCount(0);
   await expect(projects.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
   if (testInfo.project.name === "desktop") {

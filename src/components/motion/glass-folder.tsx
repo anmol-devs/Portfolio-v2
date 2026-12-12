@@ -1026,6 +1026,7 @@ canvas.gf-art[data-ready] { opacity: 1; filter: none; }
   height: 184px;
   max-width: none;
   object-fit: cover;
+  object-position: left center;
   transition: opacity .9s var(--gf-ease), filter .9s var(--gf-ease);
 }
 canvas.gf-sheet-art { opacity: 0; filter: blur(10px); }
