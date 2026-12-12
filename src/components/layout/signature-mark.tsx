@@ -5,8 +5,8 @@ import {
   buildSignatureTimeline,
   getSignatureBrushCapOpacity,
   getSignatureDuration,
-  getSignaturePenProgress,
   getSignatureProgressFromTimeline,
+  getSignatureStrokeProgress,
   SIGNATURE,
   type SignatureConfig,
 } from "@/lib/signature-engine";
@@ -33,9 +33,8 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     const glyph = glyphRef.current;
     if (!shell || !svg || !glyph) return;
 
-    const prefixPenPath = svg.querySelector<SVGPathElement>("[data-signature-pen-prefix]");
-    const lPenPath = svg.querySelector<SVGPathElement>("[data-signature-pen-l]");
-    if (!prefixPenPath || !lPenPath) return;
+    const penPaths = Array.from(svg.querySelectorAll<SVGPathElement>("[data-signature-pen]"));
+    if (penPaths.length !== signature.strokes.length) return;
     const brushCaps = Array.from(svg.querySelectorAll<SVGCircleElement>("[data-signature-brush-cap]"));
     if (brushCaps.length !== signature.brushCaps.length) return;
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,11 +56,16 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
 
     const setInkProgress = (elapsed: number) => {
       const progress = getSignatureProgressFromTimeline(elapsed, timeline);
-      const penProgress = getSignaturePenProgress(progress, signature.inkPaths.lStartProgress);
-      prefixPenPath.setAttribute("stroke-dashoffset", String(1 - penProgress.prefix));
-      lPenPath.setAttribute("stroke-dashoffset", String(1 - penProgress.l));
-      prefixPenPath.setAttribute("opacity", progress > 0.001 ? "1" : "0");
-      lPenPath.setAttribute("opacity", penProgress.l > 0.001 ? "1" : "0");
+      penPaths.forEach((penPath, index) => {
+        const stroke = signature.strokes[index];
+        const strokeProgress = getSignatureStrokeProgress(
+          progress,
+          stroke.startProgress,
+          stroke.endProgress,
+        );
+        penPath.setAttribute("stroke-dashoffset", String(1 - strokeProgress));
+        penPath.setAttribute("opacity", strokeProgress > 0.0001 ? "1" : "0");
+      });
       brushCaps.forEach((cap, index) => {
         const capConfig = signature.brushCaps[index];
         const glyphStart = timeline.find((entry) => capConfig.progress <= entry.endProgress)?.startProgress ?? 0;
@@ -73,20 +77,20 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
     };
 
     const resetInk = () => {
-      prefixPenPath.setAttribute("stroke-dashoffset", "1");
-      lPenPath.setAttribute("stroke-dashoffset", "1");
-      prefixPenPath.setAttribute("opacity", "0");
-      lPenPath.setAttribute("opacity", "0");
+      penPaths.forEach((penPath) => {
+        penPath.setAttribute("stroke-dashoffset", "1");
+        penPath.setAttribute("opacity", "0");
+      });
       brushCaps.forEach((cap) => cap.setAttribute("opacity", "0"));
       glyph.dataset.maskState = "closed";
       glyph.setAttribute("mask", `url(#${maskId})`);
     };
 
     const settleInk = () => {
-      prefixPenPath.setAttribute("stroke-dashoffset", "0");
-      lPenPath.setAttribute("stroke-dashoffset", "0");
-      prefixPenPath.setAttribute("opacity", "1");
-      lPenPath.setAttribute("opacity", "1");
+      penPaths.forEach((penPath) => {
+        penPath.setAttribute("stroke-dashoffset", "0");
+        penPath.setAttribute("opacity", "1");
+      });
       brushCaps.forEach((cap) => cap.setAttribute("opacity", "1"));
       glyph.dataset.maskState = "open";
       glyph.setAttribute("mask", `url(#${maskId})`);
@@ -269,6 +273,11 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
         shapeRendering="geometricPrecision"
       >
         <defs>
+          {signature.strokes.map((stroke) => (
+            <clipPath id={`${maskId}-clip-${stroke.id}`} key={stroke.id}>
+              <path d={stroke.clipPath} />
+            </clipPath>
+          ))}
           <mask
             id={maskId}
             x="0"
@@ -278,34 +287,24 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
             maskUnits="userSpaceOnUse"
           >
             <rect width={signature.viewBox.width} height={signature.viewBox.height} fill="black" />
-            <path
-              d={signature.inkPaths.prefix}
-              data-signature-pen
-              data-signature-pen-prefix
-              pathLength={1}
-              fill="none"
-              stroke="white"
-              strokeWidth={signature.maskStrokeWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="1 1"
-              strokeDashoffset={1}
-              opacity={0}
-            />
-            <path
-              d={signature.inkPaths.l}
-              data-signature-pen
-              data-signature-pen-l
-              pathLength={1}
-              fill="none"
-              stroke="white"
-              strokeWidth={signature.maskStrokeWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="1 1"
-              strokeDashoffset={1}
-              opacity={0}
-            />
+            {signature.strokes.map((stroke) => (
+              <path
+                key={stroke.id}
+                d={stroke.path}
+                data-signature-pen={stroke.id}
+                data-signature-char={stroke.char}
+                pathLength={1}
+                fill="none"
+                stroke="white"
+                strokeWidth={signature.maskStrokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="1 1"
+                strokeDashoffset={1}
+                clipPath={`url(#${maskId}-clip-${stroke.id})`}
+                opacity={0}
+              />
+            ))}
             {signature.brushCaps.map((cap, index) => (
               <circle
                 key={`${cap.x}-${cap.y}-${index}`}
@@ -314,6 +313,7 @@ export function SignatureMark({ signature = SIGNATURE }: { signature?: Signature
                 r={cap.r}
                 data-signature-brush-cap={index}
                 data-progress={cap.progress}
+                clipPath={cap.strokeId ? `url(#${maskId}-clip-${cap.strokeId})` : undefined}
                 fill="white"
                 opacity={0}
                 aria-hidden="true"

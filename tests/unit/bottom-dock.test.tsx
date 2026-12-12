@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BottomDock } from "@/components/layout/bottom-dock";
 
 const pathname = vi.fn();
@@ -18,10 +18,6 @@ vi.mock("next/link", () => ({
 }));
 
 describe("BottomDock", () => {
-  beforeAll(() => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null);
-  });
-
   beforeEach(() => {
     pathname.mockReset();
     push.mockReset();
@@ -81,17 +77,18 @@ describe("BottomDock", () => {
     expect(toggle).toHaveAttribute("data-theme-toggle", "dark");
   });
 
-  it("renders the clear liquid-glass layers around the navigation controls", () => {
+  it("renders the floating orbit controls around the navigation items", () => {
     pathname.mockReturnValue("/");
     const { container } = render(<BottomDock />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(navigation).toHaveClass("liquid-nav");
+    expect(navigation).toHaveClass("orbit-dock");
     expect(navigation).toHaveAttribute("data-tone", "dark");
-    expect(container.querySelector(".liquid-glass")).toBeInTheDocument();
-    expect(container.querySelector("canvas.liquid-water")).toHaveAttribute("aria-hidden", "true");
-    expect(container.querySelector(".liquid-drop")).toBeInTheDocument();
-    expect(container.querySelectorAll(".liquid-icon")).toHaveLength(4);
+    expect(navigation).toHaveAttribute("data-dock", "orbit");
+    expect(container.querySelector(".orbit-active-disc")).toBeInTheDocument();
+    expect(container.querySelector("canvas")).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".orbit-item")).toHaveLength(4);
+    expect(container.querySelectorAll(".orbit-icon")).toHaveLength(4);
   });
 
   it("moves the selected state in the same frame as a skipped-item liquid transition", () => {

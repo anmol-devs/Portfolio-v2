@@ -27,7 +27,7 @@
 ## Home Hero
 
 - The public header is hidden on `/`; the four-item liquid-glass dock remains visible.
-- The hero content column exactly matches the inner Tech Stack and Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance. Mobile uses a wider 2.04:1 artwork ratio and a 40px top inset to mirror the primary reference.
+- The hero content column exactly matches the inner Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance. Mobile uses a wider 2.04:1 artwork ratio and a 40px top inset to mirror the primary reference.
 - Artwork and identity copy rise approximately 18px into place over 500ms. No gradient is used.
 - A 140px circular portrait overlaps the artwork's lower-left edge on desktop; mobile centers a 128px portrait. The portrait is positioned against the artwork, not the availability row.
 - The availability pill sits 20px below the artwork's right edge on desktop and 96px below the artwork on mobile, centered. Its green status dot emits a one-second expanding pulse.
@@ -38,7 +38,7 @@
 - The tagline, availability label, rotating roles and hire-link label come from MongoDB.
 - The hire link uses the public email from MongoDB and sits outside the artwork's left edge on wide desktop screens.
 - Social and contact actions in the hero are limited to LinkedIn, GitHub, X and Email.
-- Excluded: Spotify, cat artwork, sound control, avatar switcher, light theme, verified badge and Tech Stack.
+- Excluded: Spotify, cat artwork, sound control, avatar switcher, light theme and verified badge.
 
 ## Routes
 
@@ -57,28 +57,20 @@ The dock contains exactly:
 
 About remains available from the footer but is not a dock item. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
-- Clear liquid-glass capsule built from a neutral translucent tint, static backdrop blur with saturation and slight darkening, dual inset rim highlights, a soft neutral shadow and the WebGL liquid overlay. The blur is static rather than animated, and the previous SVG displacement path remains excluded, avoiding the Chromium compositor color artifacts while keeping the surface sharp and legible. Browsers without backdrop filtering receive a more opaque neutral fallback, and `prefers-reduced-transparency: reduce` disables blur and raises the tint opacity.
-- Labels and icons show in a row on desktop. Below 520px the dock stacks a 20px icon over a 10px label, widens to fill nearly the viewport, and keeps the previous compact lens dimensions.
-- The active item is rendered by a transparent WebGL layer: two spring-driven liquid blobs merge into a capsule, split into three transient droplets on longer jumps, squash on impact, and settle with the reference's specular, fresnel and faint cool-white refracted rim. The liquid body uses very low neutral alpha so the blurred page remains visible through it. The selected label and icon update in the same frame as the liquid.
-- The selection rests as a flat inset. A tab tap forms the lens for the duration of the travel and then subsides; a hold forms a larger lens just inside the bar, and a drag moves it 1:1 with the pointer. The lens carries a thin neutral contour; the rim stays neutral over empty space.
-- The dock content sits beneath the lens. A real backdrop-refraction layer applies a Snell's-law displacement map through an SVG `backdrop-filter`, with separate red, green and blue displacement scales. The labels and icons are what get split, so the prismatic fringe appears only where the lens boundary crosses them, as in WhatsApp. The bar hairline is softly blurred and stays neutral while the lens is active.
-- The lens body stays unfrosted and sharp. The bend is confined to a narrow rim band, so the centre of the lens keeps the label/icon edges crisp while the crossings at the boundary carry the strong spectral separation.
-- On compact screens the moving lens stretches modestly (about 1.3× a tab) and flattens; desktop keeps its existing one-tab width. The stretched body remains unfrosted and uses the same content-edge refraction.
-- The default nav carries a subtle neutral gray tint. Dragging raises the tint to a stronger gray so the lens reads clearly; tap travel and holds keep the default gray.
-- The dock renders no decorative hover lines above or below the bar. Pressing anywhere adds a liquid ripple; selecting an item adds its icon-specific feedback and, for the drop effect, an additional sampled ripple.
-- Home uses the hop/door-fill feedback, Projects spins, Resume drops with splash droplets and Contact uses an in-place pop. Every icon remains within its dock slot. The active icon remains lifted and scaled.
-- The trailing control previews the light/dark switch in its dark state and is explicitly disabled until theme behavior is implemented.
-- The shader reuses its uniform buffers and removes expired droplets/ripples in place so the animation loop does not allocate every frame. It stops while idle or off-screen and resumes on interaction. If WebGL is unavailable, the reference's stretched glass-drop fallback is used. Motion remains enabled for every visitor; no reduced-motion override is added.
+- A floating orbit dock replaces the liquid-glass capsule and any enclosing bar. Four separate 44px graphite circles form a shallow arc, followed by a smaller disabled light-theme circle; there is no shared background, gradient, backdrop refraction, WebGL canvas or liquid overlay.
+- The active item is a warm-ivory disc that springs between the circular targets and carries a small orange dot. Inactive circles stay graphite with thin neutral borders. Labels appear as compact pills above an item only on hover or keyboard focus; below 520px labels are hidden and the circles tighten to 42px.
+- The active disc and dock entrance use Motion springs, while icon lift, hover labels and press feedback use short CSS transitions with a strong ease-out curve. Navigation state updates immediately on selection.
+- Reduced motion disables the disc spring and movement, retaining only instant state changes and focus visibility. The surfaces stay fully solid under reduced transparency.
+- No decorative lines, ripples, droplets, icon-specific effects or pointer-drag behavior are rendered. The theme control remains explicitly disabled until theme behavior is implemented.
 
 ## Home Sections
 
 1. Hero
-2. Tech Stack
-3. Selected Projects
-4. Experience
-5. GitHub Activity
-6. Music & Live Watch
-7. Footer Meta Bar + Halftone Wordmark
+2. Selected Projects
+3. Experience
+4. GitHub Activity
+5. Music & Live Watch
+6. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate About or Skills section. Technology names appear only as badges on Projects and Experience.
 
@@ -115,15 +107,9 @@ The home page has no separate About or Skills section. Technology names appear o
 - Use one-time fade-and-rise section entrances, short local hover feedback and restrained hero choreography.
 - The hero artwork remains visually stable after entry.
 - Native scrolling only. No scroll hijacking, large parallax or continuous decorative motion.
-- Do not implement testimonial or sponsor marquees. The Tech Stack marquee is the only allowed continuous marquee: one non-wrapping track, 50-second linear loop, hover pause and seamless duplication.
+- Do not implement testimonial, sponsor or technology marquees.
 - Do not implement a custom site-wide cursor, cursor-following character, sound toggle or theme-transition animation.
 - Motion remains enabled for all visitors under ADR 0002.
-
-## Tech Stack
-
-- A managed, visible technology strip placed directly after the hero.
-- Flat rounded pills use original brand icons from `simple-icons` and database-ordered labels.
-- The row never wraps at any viewport, including mobile; overflow is clipped inside the section while the 50-second marquee continues on touch devices. A responsive mask fades both edges without introducing a visible decorative gradient.
 
 ## Projects
 
@@ -168,8 +154,8 @@ The home page has no separate About or Skills section. Technology names appear o
 
 - The footer is shared by every public page and uses the same 50rem maximum width and horizontal padding as the homepage content column.
 - A centered availability line reads `Open to work, internship or freelance.`, with `Open to work,` in full ink and the availability muted.
-- Above it, the larger `Anmol` signature is rendered frameless on a `2.35:1` stage from static Hamburg Signature vector outlines in `#E4E8F2`, so the finished name keeps the typeface's exact connected letterforms and stays perfectly smooth at browser zoom. Config-driven centerline writing paths reveal those outlines in natural writing order without showing a pen or cursor; the final `l` has a dedicated local dash path that retains the connected o→l entry but remains fully hidden until the l segment starts, so its ascender, upper loop, descending stroke, and flourish cannot be clipped or previewed early. Bézier controls are bounded to each segment so the path cannot overshoot its endpoints, and the round pen is supplemented by four exact contour-derived brush caps along the tapered A and m tips; each cap inks only after the pen reaches it, so there is no premature future ink, completion handoff, or late shape extension. The paths, brush caps, per-letter outlines, placement, text, and timing live in `src/config/hamburg-signature.json`, `src/config/hamburg-ink-paths.json`, `src/config/hamburg-brush-caps.json`, and `src/config/hamburg-outline-glyphs.json`; changing the signature only requires replacing those configuration sources and regenerating the geometry, not the animation component.
-- Autoplay begins when the footer enters view after the `520ms` intro fade/translate. The writing sequence takes about `3.6s`; after completion the signature waits `2.3s`, fades with a `320ms` blur, and rewrites while visible. Reduced-motion visitors receive the finished signature with no loop. Hamburg Signature is bundled under `src/app/fonts` with its personal-use license note beside the source asset.
+- Above it, the larger `Anmol` signature is rendered frameless on a `2.35:1` stage from static Hamburg Signature vector outlines in `#E4E8F2`, so the finished name keeps the typeface's exact connected letterforms and stays perfectly smooth at browser zoom. Ordered stroke-layer centerline paths (`A-up`, `A-down`, `A-arch`, `A-bar`, `n`, `m`, `o-entry`, `o-loop`, `l-up`, `l-down`), each paired with a dedicated SVG `<clipPath>` corridor inside the reveal `<mask>`, trace the name in continuous natural handwriting order without showing a pen or cursor; isolating each crossing stroke prevents earlier passes—such as the `A` diagonals/arch, `o` entry/exit, and the `l` ascender—from leaking into future crossing strokes or the descending stem of `l` before their turn. Bézier controls are bounded to each segment so the path cannot overshoot its endpoints, and the round pen is supplemented by four exact contour-derived brush caps along the tapered A and m tips; each cap inks only after the pen reaches it, so there is no premature future ink, completion handoff, or late shape extension. The paths, stroke clip corridors, brush caps, per-letter outlines, placement, text, and timing live in `src/config/hamburg-signature.json`, `src/config/hamburg-ink-paths.json`, `src/config/hamburg-brush-caps.json`, and `src/config/hamburg-outline-glyphs.json`; changing the signature only requires replacing those configuration sources, not the animation component.
+- Autoplay begins when the footer enters view after the `520ms` intro fade/translate. The writing sequence takes about `3.2s` (`A` followed by one continuous cursive sweep across `nmol`); after completion the signature waits `2.3s`, fades with a `320ms` blur, and rewrites while visible. Reduced-motion visitors receive the finished signature with no loop. Hamburg Signature is bundled under `src/app/fonts` with its personal-use license note beside the source asset.
 - The database-backed email, `Book a 15-minute call` and `Made with passion and love` sit on one centred horizontal row with generous spacing on desktop. Narrow screens stack them responsively because the three full labels cannot fit legibly at phone width. The booking link opens the default booking tab on `/contact`.
 - The footer retains safe-area and fixed-dock bottom clearance at every viewport.
 - The previous copyright bar, social links, halftone canvas wordmark and its dedicated font are removed.

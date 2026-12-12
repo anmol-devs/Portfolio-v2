@@ -6,9 +6,9 @@ import type { ProfileView } from "@/features/public-home/types";
 
 export function SiteFooter({ profile }: { profile: ProfileView }) {
   return (
-    <footer aria-label="Site footer" className="site-footer pt-10 sm:pt-12">
+    <footer aria-label="Site footer" className="site-footer pt-2 sm:pt-3">
       <PublicContainer data-site-footer-content>
-        <div className="flex justify-center">
+        <div className="-mt-4 flex justify-center sm:-mt-6">
           <SignatureMark />
         </div>
         <p className="text-center text-lg font-medium leading-7 tracking-[-0.02em] text-ink-muted sm:text-xl">

@@ -4,9 +4,25 @@ import {
   buildSignatureTimeline,
   easeSignatureProgress,
   getSignatureBrushCapOpacity,
-  getSignaturePenProgress,
   getSignatureProgress,
+  getSignatureStrokeProgress,
 } from "@/lib/signature-engine";
+
+function isPointInPolygon(x: number, y: number, polygonPath: string) {
+  const nums = polygonPath.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    pts.push([nums[i], nums[i + 1]]);
+  }
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
 
 describe("signature engine", () => {
   it("loads a font-driven signature configuration", () => {
@@ -20,15 +36,69 @@ describe("signature engine", () => {
     expect(SIGNATURE.glyphOutlines.join(" ")).toBe(SIGNATURE.outline);
     expect(SIGNATURE.brushCaps.length).toBeGreaterThan(0);
     expect(SIGNATURE.brushCaps.every((cap) => cap.r > 0 && cap.progress >= 0 && cap.progress <= 1)).toBe(true);
-    expect(SIGNATURE.inkPaths.prefix.startsWith("M ")).toBe(true);
-    expect(SIGNATURE.inkPaths.l.startsWith("M ")).toBe(true);
-    expect(SIGNATURE.inkPaths.l.length).toBeGreaterThan(1_000);
-    expect(SIGNATURE.inkPaths.lStartProgress).toBe(SIGNATURE.segments[3].endProgress);
+    expect(SIGNATURE.strokes.length).toBeGreaterThanOrEqual(5);
+    expect(SIGNATURE.strokes[0].startProgress).toBe(0);
+    expect(SIGNATURE.strokes[SIGNATURE.strokes.length - 1].endProgress).toBe(1);
+    for (let index = 0; index < SIGNATURE.strokes.length; index += 1) {
+      const stroke = SIGNATURE.strokes[index];
+      expect(stroke.path.startsWith("M ")).toBe(true);
+      expect(stroke.clipPath.startsWith("M ")).toBe(true);
+      expect(stroke.endProgress).toBeGreaterThan(stroke.startProgress);
+      if (index > 0) {
+        expect(stroke.startProgress).toBe(SIGNATURE.strokes[index - 1].endProgress);
+      }
+    }
+    const lUp = SIGNATURE.strokes.find((stroke) => stroke.id === "l-up");
+    const lDown = SIGNATURE.strokes.find((stroke) => stroke.id === "l-down");
+    expect(lUp).toBeDefined();
+    expect(lDown).toBeDefined();
+    expect(lUp!.endProgress).toBe(lDown!.startProgress);
     expect(SIGNATURE.path.startsWith("M ")).toBe(true);
     expect(SIGNATURE.path.match(/M /g)).toHaveLength(1);
     expect(SIGNATURE.path.match(/C /g)?.length ?? 0).toBeGreaterThan(100);
     expect(SIGNATURE.segments.map((segment) => segment.char).join("")).toBe("Anmol");
     expect(SIGNATURE.maskStrokeWidth).toBeGreaterThan(0);
+  });
+
+  it("clips the lowercase l ascender away from the descending stem", () => {
+    const lUp = SIGNATURE.strokes.find((stroke) => stroke.id === "l-up")!;
+    const lDown = SIGNATURE.strokes.find((stroke) => stroke.id === "l-down")!;
+    const prematureDescenderPoints: Array<[number, number]> = [
+      [1407, 428],
+      [1402, 445],
+      [1400, 455],
+      [1397, 468],
+      [1404, 498],
+      [1424, 518],
+    ];
+    for (const [x, y] of prematureDescenderPoints) {
+      expect(isPointInPolygon(x, y, lUp.clipPath)).toBe(false);
+      expect(isPointInPolygon(x, y, lDown.clipPath)).toBe(true);
+    }
+  });
+
+  it("clips the capital A upstroke away from premature arch and crossbar junctions", () => {
+    const aUp = SIGNATURE.strokes.find((stroke) => stroke.id === "A-up")!;
+    const aArch = SIGNATURE.strokes.find((stroke) => stroke.id === "A-arch")!;
+    const aBar = SIGNATURE.strokes.find((stroke) => stroke.id === "A-bar")!;
+    const prematureBarPoints: Array<[number, number]> = [
+      [432, 488],
+      [440, 488],
+      [475, 488],
+    ];
+    for (const [x, y] of prematureBarPoints) {
+      expect(isPointInPolygon(x, y, aUp.clipPath)).toBe(false);
+      expect(isPointInPolygon(x, y, aBar.clipPath)).toBe(true);
+    }
+    const prematureArchPoints: Array<[number, number]> = [
+      [492, 405],
+      [502, 405],
+      [540, 405],
+    ];
+    for (const [x, y] of prematureArchPoints) {
+      expect(isPointInPolygon(x, y, aUp.clipPath)).toBe(false);
+      expect(isPointInPolygon(x, y, aArch.clipPath)).toBe(true);
+    }
   });
 
   it("builds one monotonic timeline across the continuous writing path", () => {
@@ -91,9 +161,9 @@ describe("signature engine", () => {
     expect(getSignatureBrushCapOpacity(-1, 0.5)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.48, 0.5)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.5, 0.5)).toBe(0);
-    expect(getSignatureBrushCapOpacity(0.506, 0.5)).toBeGreaterThan(0);
-    expect(getSignatureBrushCapOpacity(0.506, 0.5)).toBeLessThan(1);
-    expect(getSignatureBrushCapOpacity(0.512, 0.5)).toBe(1);
+    expect(getSignatureBrushCapOpacity(0.502, 0.5)).toBeGreaterThan(0);
+    expect(getSignatureBrushCapOpacity(0.502, 0.5)).toBeLessThan(1);
+    expect(getSignatureBrushCapOpacity(0.504, 0.5)).toBe(1);
     expect(getSignatureBrushCapOpacity(2, 0.5)).toBe(1);
     expect(getSignatureBrushCapOpacity(0, 0)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.001, 0)).toBe(1);
@@ -103,19 +173,19 @@ describe("signature engine", () => {
     expect(getSignatureBrushCapOpacity(0.782, 0.790116, 0.783006)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.783006, 0.790116, 0.783006)).toBe(0);
     expect(getSignatureBrushCapOpacity(0.790116, 0.790116, 0.783006)).toBe(0);
-    expect(getSignatureBrushCapOpacity(0.796, 0.790116, 0.783006)).toBeGreaterThan(0);
-    expect(getSignatureBrushCapOpacity(0.802116, 0.790116, 0.783006)).toBe(1);
+    expect(getSignatureBrushCapOpacity(0.792, 0.790116, 0.783006)).toBeGreaterThan(0);
+    expect(getSignatureBrushCapOpacity(0.794116, 0.790116, 0.783006)).toBe(1);
   });
 
-  it("gives the dedicated l pen an independent local progress range", () => {
-    const start = SIGNATURE.inkPaths.lStartProgress;
-    expect(getSignaturePenProgress(-1, start)).toEqual({ prefix: 0, l: 0 });
-    expect(getSignaturePenProgress(0, start)).toEqual({ prefix: 0, l: 0 });
-    expect(getSignaturePenProgress(start / 2, start).prefix).toBeCloseTo(0.5, 6);
-    expect(getSignaturePenProgress(start, start)).toEqual({ prefix: 1, l: 0 });
-    expect(getSignaturePenProgress((start + 1) / 2, start).l).toBeCloseTo(0.5, 6);
-    expect(getSignaturePenProgress(1, start)).toEqual({ prefix: 1, l: 1 });
-    expect(getSignaturePenProgress(2, start)).toEqual({ prefix: 1, l: 1 });
+  it("maps each clipped stroke layer to an isolated progress range", () => {
+    const lUp = SIGNATURE.strokes.find((stroke) => stroke.id === "l-up")!;
+    expect(getSignatureStrokeProgress(-1, lUp.startProgress, lUp.endProgress)).toBe(0);
+    expect(getSignatureStrokeProgress(lUp.startProgress, lUp.startProgress, lUp.endProgress)).toBe(0);
+    expect(
+      getSignatureStrokeProgress((lUp.startProgress + lUp.endProgress) / 2, lUp.startProgress, lUp.endProgress),
+    ).toBeCloseTo(0.5, 6);
+    expect(getSignatureStrokeProgress(lUp.endProgress, lUp.startProgress, lUp.endProgress)).toBe(1);
+    expect(getSignatureStrokeProgress(2, lUp.startProgress, lUp.endProgress)).toBe(1);
   });
 
   it("maps global time to normalized writing-path progress", () => {

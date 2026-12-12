@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import sharp from "sharp";
 
-test("renders the public route shell and four-item liquid dock", async ({ page }) => {
+test("renders the public route shell and four-item orbit dock", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
@@ -19,18 +20,18 @@ test("renders the public route shell and four-item liquid dock", async ({ page }
   await expect(primaryNavigation.getByRole("link", { name: "Contact" })).toBeVisible();
   await expect(primaryNavigation.getByRole("link", { name: "About" })).toHaveCount(0);
   await expect(primaryNavigation.getByRole("button", { name: "Switch to light theme" })).toHaveAttribute("aria-disabled", "true");
-  await expect(primaryNavigation.locator(".liquid-glass")).toBeVisible();
+  await expect(primaryNavigation).toHaveClass(/orbit-dock/);
+  await expect(primaryNavigation.locator(".orbit-active-disc")).toBeVisible();
   await expect(primaryNavigation).toHaveAttribute("data-tone", "dark");
-  await expect(primaryNavigation).toHaveAttribute("data-gl", "on");
-  await expect(primaryNavigation.locator("canvas.liquid-water")).toBeVisible();
-  const glassStyle = await primaryNavigation.locator(".liquid-glass").evaluate((node) => {
+  await expect(primaryNavigation).toHaveAttribute("data-dock", "orbit");
+  await expect(primaryNavigation.locator("canvas")).toHaveCount(0);
+  const dockStyle = await primaryNavigation.locator(".orbit-item").first().evaluate((node) => {
     const style = getComputedStyle(node);
-    return { background: style.backgroundColor, backdrop: style.backdropFilter };
+    return { background: style.backgroundColor, backgroundImage: style.backgroundImage, backdrop: style.backdropFilter };
   });
-  expect(glassStyle.background).toBe("rgba(42, 44, 48, 0.36)");
-  expect(glassStyle.backdrop).toContain("blur(18px)");
-  expect(glassStyle.backdrop).toContain("saturate(1.4)");
-  expect(glassStyle.backdrop).toContain("brightness(0.8)");
+  expect(dockStyle.background).toBe("rgb(23, 24, 27)");
+  expect(dockStyle.backgroundImage).toBe("none");
+  expect(dockStyle.backdrop).toBe("none");
 });
 
 test("uses the reference scale for every home section heading", async ({ page }) => {
@@ -39,29 +40,30 @@ test("uses the reference scale for every home section heading", async ({ page })
   const viewportWidth = page.viewportSize()?.width ?? 1440;
   const expectedSize = viewportWidth < 640 ? "30px" : "36px";
 
-  for (const name of ["Tech Stack", "Projects", "Experience", "GitHub Activity"]) {
+  for (const name of ["Projects", "Experience", "GitHub Activity"]) {
     const fontSize = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => getComputedStyle(heading).fontSize);
     expect(fontSize, `${name} heading size`).toBe(expectedSize);
   }
 });
 
-test("uses an opaque fallback when reduced transparency is requested", async ({ page }) => {
+test("keeps the orbit controls solid and gradient-free", async ({ page }) => {
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   await page.goto("/");
 
-  const glassStyle = await page.getByRole("navigation", { name: "Primary" }).locator(".liquid-glass").evaluate((node) => {
+  const dockStyle = await page.getByRole("navigation", { name: "Primary" }).locator(".orbit-active-disc").evaluate((node) => {
     const style = getComputedStyle(node);
-    return { background: style.backgroundColor, backdrop: style.backdropFilter };
+    return { background: style.backgroundColor, backgroundImage: style.backgroundImage, backdrop: style.backdropFilter };
   });
 
-  expect(glassStyle.background).toBe("rgba(8, 12, 18, 0.76)");
-  expect(glassStyle.backdrop).toBe("none");
+  expect(dockStyle.background).toBe("rgb(236, 235, 229)");
+  expect(dockStyle.backgroundImage).toBe("none");
+  expect(dockStyle.backdrop).toBe("none");
 });
 
-test("aligns the desktop hero with the Tech Stack and Projects column", async ({ page }) => {
+test("aligns the desktop hero with the Projects column", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
@@ -71,20 +73,20 @@ test("aligns the desktop hero with the Tech Stack and Projects column", async ({
 
   const artwork = page.getByRole("img", { name: "Anime fighter in a spotlit arena beneath the word Focus." });
   const artworkBox = await artwork.boundingBox();
-  const techRowBox = await page.locator(".tech-stack-marquee").boundingBox();
   const socialBox = await page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..").boundingBox();
-  const techHeadingBox = await page.getByRole("heading", { name: "Tech Stack", exact: true }).boundingBox();
+  const projectsContainerBox = await page.locator("#projects > div").boundingBox();
+  const projectsHeadingBox = await page.getByRole("heading", { name: "Projects", exact: true }).boundingBox();
   const portraitBox = await page.getByRole("img", { name: "Black-and-white illustration of a hooded developer working at a laptop." }).locator("..").boundingBox();
   const nameBox = await page.getByRole("heading", { level: 1, name: "Anmol Singh" }).boundingBox();
   expect(artworkBox).not.toBeNull();
-  expect(techRowBox).not.toBeNull();
   expect(socialBox).not.toBeNull();
-  expect(techHeadingBox).not.toBeNull();
+  expect(projectsContainerBox).not.toBeNull();
+  expect(projectsHeadingBox).not.toBeNull();
   expect(portraitBox).not.toBeNull();
   expect(nameBox).not.toBeNull();
-  expect(Math.round(artworkBox!.x)).toBe(Math.round(techRowBox!.x));
-  expect(Math.round(artworkBox!.width)).toBe(Math.round(techRowBox!.width));
-  const gap = techHeadingBox!.y - (socialBox!.y + socialBox!.height);
+  expect(Math.round(artworkBox!.x)).toBe(Math.round(projectsContainerBox!.x));
+  expect(Math.round(artworkBox!.width)).toBe(Math.round(projectsContainerBox!.width));
+  const gap = projectsHeadingBox!.y - (socialBox!.y + socialBox!.height);
   expect(gap).toBeGreaterThanOrEqual(24);
   expect(gap).toBeLessThanOrEqual(44);
   const portraitToNameGap = nameBox!.y - (portraitBox!.y + portraitBox!.height);
@@ -132,48 +134,19 @@ test("runs the reference border beam around the primary role", async ({ page }) 
   expect(styles.maskComposite).toContain("exclude");
 });
 
-test("keeps the mobile hero-to-tech-stack gap compact", async ({ page }) => {
+test("keeps the mobile hero-to-projects gap compact", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
   const socialRow = page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..");
   const socialBox = await socialRow.boundingBox();
-  const projectsHeadingBox = await page.getByRole("heading", { name: "Tech Stack", exact: true }).boundingBox();
+  const projectsHeadingBox = await page.getByRole("heading", { name: "Projects", exact: true }).boundingBox();
 
   expect(socialBox).not.toBeNull();
   expect(projectsHeadingBox).not.toBeNull();
   const gap = projectsHeadingBox!.y - (socialBox!.y + socialBox!.height);
   expect(gap).toBeGreaterThanOrEqual(32);
   expect(gap).toBeLessThanOrEqual(52);
-});
-
-test("runs the tech stack as a non-wrapping marquee with hover pause", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.getByRole("heading", { name: "Tech Stack", exact: true }).scrollIntoViewIfNeeded();
-
-  const marquee = page.locator(".tech-stack-marquee");
-  const track = page.locator(".tech-marquee-track");
-  const before = await track.evaluate((node) => ({
-    transform: getComputedStyle(node).transform,
-    animation: getComputedStyle(node).animation,
-    wrap: getComputedStyle(node.firstElementChild as HTMLElement).flexWrap,
-    overflow: getComputedStyle(node.parentElement as HTMLElement).overflowX,
-    mask: getComputedStyle(node.parentElement as HTMLElement).maskImage,
-  }));
-  await page.waitForTimeout(700);
-  const after = await track.evaluate((node) => getComputedStyle(node).transform);
-  await marquee.hover();
-  const paused = await track.evaluate((node) => getComputedStyle(node).animationPlayState);
-
-  expect(before.animation).toContain("50s");
-  expect(before.animation).toContain("linear");
-  expect(before.wrap).toBe("nowrap");
-  expect(before.overflow).toBe("hidden");
-  expect(before.mask).toContain("linear-gradient");
-  expect(after).not.toBe(before.transform);
-  expect(paused).toBe("paused");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
 test("renders the three-project glass folder and opens its files", async ({ page }, testInfo) => {
@@ -372,94 +345,25 @@ test("moves focus to the skip link first and keeps About outside the dock", asyn
   await expect(page.getByRole("banner")).toBeVisible();
 });
 
-test("moves the liquid glass and animates the selected dock icon", async ({ page }) => {
+test("moves the active orbit disc and keeps one current item", async ({ page }) => {
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
-  await expect(navigation.locator(".liquid-glass")).toBeVisible();
-  await expect(navigation.locator("canvas.liquid-water")).toBeVisible();
-  await expect(navigation).toHaveAttribute("data-gl", "on");
-
   const projects = navigation.getByRole("link", { name: "Projects" });
+  await expect(navigation.locator(".orbit-active-disc")).toHaveCount(1);
+
   await projects.click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(projects).toHaveAttribute("aria-current", "page");
+  await expect(navigation.locator("[aria-current]")).toHaveCount(1);
+  await expect(navigation.locator(".orbit-active-disc")).toHaveCount(1);
 
-  const iconAnimation = await projects.locator(".liquid-icon svg").evaluate((node) => getComputedStyle(node).animationName);
-  expect(iconAnimation).toContain("liquid-spin");
-
-  const backdrop = await navigation.locator(".liquid-glass").evaluate((node) => getComputedStyle(node).backdropFilter);
-  expect(backdrop).toContain("blur(18px)");
-});
-
-test("forms the lens during a tab tap and settles to a flat selection", async ({ page }) => {
-  await page.goto("/");
-  const navigation = page.getByRole("navigation", { name: "Primary" });
-  const projects = navigation.getByRole("link", { name: "Projects" });
-  await expect(navigation).toHaveAttribute("data-lens", "rest");
-
-  const box = await projects.boundingBox();
-  expect(box).not.toBeNull();
-  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-
-  await expect(navigation).toHaveAttribute("data-lens", /moving|held/);
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(navigation).toHaveAttribute("data-lens", "rest", { timeout: 2500 });
-});
-
-test("drags the liquid selection across tabs and commits it", async ({ page }, testInfo) => {
-  await page.goto("/");
-  const navigation = page.getByRole("navigation", { name: "Primary" });
-  const home = navigation.getByRole("link", { name: "Home" });
-  const projects = navigation.getByRole("link", { name: "Projects" });
-  const homeBox = await home.boundingBox();
+  await page.waitForTimeout(350);
+  const tileBox = await navigation.locator(".orbit-active-disc").boundingBox();
   const projectBox = await projects.boundingBox();
-  expect(homeBox).not.toBeNull();
+  expect(tileBox).not.toBeNull();
   expect(projectBox).not.toBeNull();
-
-  const startX = homeBox!.x + homeBox!.width / 2;
-  const startY = homeBox!.y + homeBox!.height / 2;
-  const endX = projectBox!.x + projectBox!.width / 2;
-
-  if (testInfo.project.name === "mobile") {
-    const client = await page.context().newCDPSession(page);
-    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY, id: 1 }] });
-    await page.waitForTimeout(220);
-    for (let index = 1; index <= 8; index += 1) {
-      await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + ((endX - startX) * index) / 8, y: startY, id: 1 }] });
-      await page.waitForTimeout(30);
-    }
-    await page.waitForTimeout(150);
-    await expect(navigation).toHaveAttribute("data-dragging", "true");
-    await expect(projects).toHaveAttribute("data-preview", "true");
-    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  } else {
-    await page.mouse.move(startX, startY);
-    await page.mouse.down();
-    await page.waitForTimeout(220);
-    for (let index = 1; index <= 8; index += 1) {
-      await page.mouse.move(startX + ((endX - startX) * index) / 8, startY);
-      await page.waitForTimeout(30);
-    }
-    await page.waitForTimeout(150);
-    await expect(navigation).toHaveAttribute("data-dragging", "true");
-    await expect(projects).toHaveAttribute("data-preview", "true");
-    await page.mouse.up();
-  }
-
-  const lensBox = await navigation.locator(".liquid-refraction").boundingBox();
-  const previewBox = await projects.boundingBox();
-  expect(lensBox).not.toBeNull();
-  expect(previewBox).not.toBeNull();
-  const lensRatio = lensBox!.width / previewBox!.width;
-  if (testInfo.project.name === "mobile") {
-    expect(lensRatio).toBeGreaterThan(1.15);
-  } else {
-    expect(lensRatio).toBeLessThan(1.4);
-  }
-
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(navigation).toHaveAttribute("data-pressed", "false");
-  await expect(navigation).toHaveAttribute("data-dragging", "false");
+  expect(tileBox!.x).toBeGreaterThanOrEqual(projectBox!.x - 1);
+  expect(tileBox!.x + tileBox!.width).toBeLessThanOrEqual(projectBox!.x + projectBox!.width + 1);
 });
 
 test("keeps the Contact dock state stable on the contact route", async ({ page }) => {
@@ -474,8 +378,6 @@ test("keeps the Contact dock state stable on the contact route", async ({ page }
   await page.waitForTimeout(900);
   await expect(contact).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
-  const contactAnimation = await contact.locator(".liquid-icon svg").evaluate((node) => getComputedStyle(node).animationName);
-  expect(contactAnimation).toContain("liquid-pop");
 
   await page.goto("/projects");
   await navigation.getByRole("link", { name: "Contact" }).click();
@@ -618,14 +520,80 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
   expect(inkStyles.fill).toBe("rgb(228, 232, 242)");
   expect(inkStyles.path.length).toBeGreaterThan(1000);
   const pens = signature.locator("[data-signature-pen]");
-  await expect(pens).toHaveCount(2);
+  await expect(pens).toHaveCount(10);
   await expect.poll(() => pens.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("stroke-dashoffset") === "0" && node.getAttribute("opacity") === "1"))).toBe(true);
   await expect.poll(() => pens.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("stroke-linecap") === "round"))).toBe(true);
-  await expect(signature.locator("[data-signature-pen-l]")).toHaveAttribute("d", /^M .*C /);
+  await expect(signature.locator('[data-signature-pen="l-up"]')).toHaveAttribute("d", /^M .*C /);
+  await expect(signature.locator('[data-signature-pen="l-down"]')).toHaveAttribute("d", /^M .*C /);
   const brushCaps = signature.locator("[data-signature-brush-cap]");
   await expect(brushCaps).toHaveCount(4);
   await expect.poll(() => brushCaps.evaluateAll((nodes) => nodes.every((node) => node.getAttribute("opacity") === "1"))).toBe(true);
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 8000 }).not.toBe("complete");
+  // Capture during A-up after crossing the arch and bar zones and confirm zero premature lateral nubs.
+  let aUpBuffer!: Buffer;
+  await expect(async () => {
+    await page.waitForFunction(() => {
+      const aUp = document.querySelector('[data-signature-pen="A-up"]');
+      const aArch = document.querySelector('[data-signature-pen="A-arch"]');
+      const aBar = document.querySelector('[data-signature-pen="A-bar"]');
+      if (!aUp || !aArch || !aBar) return false;
+      const progress = 1 - Number(aUp.getAttribute("stroke-dashoffset") ?? "1");
+      return (
+        aUp.getAttribute("opacity") === "1" &&
+        progress >= 0.50 &&
+        progress <= 0.85 &&
+        aArch.getAttribute("opacity") === "0" &&
+        aBar.getAttribute("opacity") === "0"
+      );
+    }, null, { timeout: 10_000 });
+    aUpBuffer = await signature.screenshot();
+    expect(await signature.locator('[data-signature-pen="A-arch"]').getAttribute("opacity")).toBe("0");
+    expect(await signature.locator('[data-signature-pen="A-bar"]').getAttribute("opacity")).toBe("0");
+  }).toPass({ timeout: 25_000 });
+  const { data: aData, info: aInfo } = await sharp(aUpBuffer).raw().toBuffer({ resolveWithObject: true });
+  const aScaleX = aInfo.width / 1800;
+  const aScaleY = aInfo.height / 766;
+  let prematureANubs = 0;
+  const checkABox = (x0: number, x1: number, y0: number, y1: number) => {
+    for (let y = Math.round(y0 * aScaleY); y <= Math.round(y1 * aScaleY); y += 1) {
+      for (let x = Math.round(x0 * aScaleX); x <= Math.round(x1 * aScaleX); x += 1) {
+        const index = (y * aInfo.width + x) * aInfo.channels;
+        if (aData[index] > 40 || aData[index + 1] > 40 || aData[index + 2] > 40) {
+          prematureANubs += 1;
+        }
+      }
+    }
+  };
+  checkABox(405, 438, 483, 492);
+  checkABox(470, 496, 398, 409);
+  expect(prematureANubs).toBe(0);
+
+  // Capture during the l ascender before l-down starts and confirm zero premature descending-stem pixels.
+  let lAscenderBuffer!: Buffer;
+  await expect(async () => {
+    await page.waitForFunction(() => {
+      const lUp = document.querySelector('[data-signature-pen="l-up"]');
+      const lDown = document.querySelector('[data-signature-pen="l-down"]');
+      if (!lUp || !lDown) return false;
+      const progress = 1 - Number(lUp.getAttribute("stroke-dashoffset") ?? "1");
+      return lUp.getAttribute("opacity") === "1" && progress >= 0.02 && progress <= 0.25 && lDown.getAttribute("opacity") === "0";
+    }, null, { timeout: 10_000 });
+    lAscenderBuffer = await signature.screenshot();
+    expect(await signature.locator('[data-signature-pen="l-down"]').getAttribute("opacity")).toBe("0");
+  }).toPass({ timeout: 25_000 });
+  const { data, info } = await sharp(lAscenderBuffer).raw().toBuffer({ resolveWithObject: true });
+  const scaleX = info.width / 1800;
+  const scaleY = info.height / 766;
+  let prematureStemPixels = 0;
+  for (let y = Math.round(425 * scaleY); y <= Math.round(450 * scaleY); y += 1) {
+    for (let x = Math.round(1396 * scaleX); x <= Math.round(1406 * scaleX); x += 1) {
+      const index = (y * info.width + x) * info.channels;
+      if (data[index] > 40 || data[index + 1] > 40 || data[index + 2] > 40) {
+        prematureStemPixels += 1;
+      }
+    }
+  }
+  expect(prematureStemPixels).toBe(0);
   await expect.poll(() => signature.getAttribute("data-signature-state"), { timeout: 12_000 }).toBe("complete");
   await expect(glyph).toHaveAttribute("data-mask-state", "open");
 });

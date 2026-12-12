@@ -343,8 +343,8 @@
   .liquid-nav {
     --liquid-fg: #f1f7ff;
     --liquid-fg-soft: rgb(241 247 255 / 0.66);
-    --liquid-tint: rgb(38 40 44 / 0.46);
-    --liquid-rim: rgb(255 255 255 / 0.34);
+    --liquid-tint: rgb(74 76 82 / 0.68);
+    --liquid-rim: rgb(255 255 255 / 0.26);
     --liquid-overhang: 14px;
     position: relative;
     display: inline-flex;
@@ -374,8 +374,8 @@
     border-radius: inherit;
     background-color: var(--liquid-tint);
     transition: background-color 220ms ease;
-    -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.8);
-    backdrop-filter: blur(18px) saturate(140%) brightness(0.8);
+    -webkit-backdrop-filter: blur(18px) saturate(120%) brightness(0.92);
+    backdrop-filter: blur(18px) saturate(120%) brightness(0.92);
     box-shadow:
       0 12px 32px -14px rgb(0 0 0 / 0.58),
       0 2px 6px rgb(0 0 0 / 0.2);
@@ -396,13 +396,13 @@
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .liquid-nav {
-      --liquid-tint: rgb(42 44 48 / 0.36);
+      --liquid-tint: rgb(88 90 96 / 0.54);
     }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .liquid-nav {
-      --liquid-tint: rgb(38 40 44 / 0.82);
+      --liquid-tint: rgb(70 72 78 / 0.9);
     }
 
     .liquid-glass {
@@ -452,7 +452,7 @@
 
   @media (prefers-reduced-transparency: no-preference) {
     .liquid-nav[data-dragging="true"] {
-      --liquid-tint: rgb(70 72 76 / 0.72);
+      --liquid-tint: rgb(104 106 112 / 0.76);
       --liquid-fg-soft: rgb(241 247 255 / 0.82);
     }
   }
@@ -703,12 +703,549 @@
     transform: rotate(-14deg);
   }
 
+  .primary-dock {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100vw - 1.5rem);
+    padding: 5px;
+    border-radius: 999px;
+    isolation: isolate;
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .primary-dock-surface {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid rgb(255 255 255 / 0.11);
+    border-radius: inherit;
+    background: #1a1b1e;
+    box-shadow:
+      0 18px 42px -18px rgb(0 0 0 / 0.9),
+      0 5px 16px rgb(0 0 0 / 0.38),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+    pointer-events: none;
+  }
+
+  .dock-link {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: #a4a6ad;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    isolation: isolate;
+    transition:
+      color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .dock-link[aria-current] {
+    color: #17181b;
+  }
+
+  .dock-link:active {
+    transform: scale(0.975);
+  }
+
+  .dock-link:focus-visible,
+  .dock-theme:focus-visible {
+    outline: 2px solid var(--focus-highlight);
+    outline-offset: 3px;
+  }
+
+  .dock-active-capsule {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 999px;
+    background: #ecebe5;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.9),
+      0 8px 20px -10px rgb(0 0 0 / 0.8);
+  }
+
+  .dock-icon,
+  .dock-label {
+    position: relative;
+    z-index: 1;
+  }
+
+  .dock-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .dock-icon svg {
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .dock-link[aria-current] .dock-icon svg {
+    transform: translateY(-1px);
+  }
+
+  .dock-label {
+    display: inline-block;
+  }
+
+  .dock-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: #35363b;
+  }
+
+  .dock-theme {
+    position: relative;
+    display: grid;
+    width: 40px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: #a4a6ad;
+    opacity: 0.68;
+    cursor: not-allowed;
+    transition: color 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .dock-theme-icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dock-link:hover:not([aria-current]) {
+      color: #f0f0f2;
+      background: #25262a;
+    }
+
+    .dock-link:hover:not([aria-current]) .dock-icon svg {
+      transform: translateY(-1px);
+    }
+
+    .dock-theme:hover {
+      border-color: #3a3b40;
+      color: #d7d8dc;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .primary-dock {
+      gap: 1px;
+      padding: 4px;
+    }
+
+    .dock-link {
+      width: 46px;
+      height: 46px;
+      justify-content: center;
+      gap: 0;
+      padding: 0;
+    }
+
+    .dock-label {
+      display: none;
+    }
+
+    .dock-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .dock-divider {
+      height: 18px;
+      margin: 0 2px;
+    }
+
+    .dock-theme {
+      width: 38px;
+      height: 42px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock-link,
+    .dock-icon svg,
+    .dock-theme {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  /* Compact command rail: icon-first, with a sliding active tile and hover labels. */
+  .primary-dock {
+    gap: 3px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+
+  .primary-dock-surface {
+    border-color: #303136;
+    border-radius: 16px;
+    background: #17181b;
+    box-shadow:
+      0 18px 44px -20px rgb(0 0 0 / 0.92),
+      0 5px 16px rgb(0 0 0 / 0.4),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+
+  .dock-link {
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    border-radius: 11px;
+    color: #8b8e96;
+  }
+
+  .dock-link[aria-current] {
+    color: #f3f1eb;
+  }
+
+  .dock-link:active {
+    transform: scale(0.94);
+  }
+
+  .dock-active-tile {
+    position: absolute;
+    inset: 2px;
+    z-index: 0;
+    border: 1px solid #35363c;
+    border-radius: 10px;
+    background: #25262b;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 5px 14px -8px rgb(0 0 0 / 0.65);
+  }
+
+  .dock-active-tile::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .dock-link[aria-current] .dock-icon svg {
+    transform: translateY(-1px);
+  }
+
+  .dock-label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    z-index: 5;
+    padding: 5px 8px;
+    border: 1px solid #34353a;
+    border-radius: 7px;
+    background: #1d1e22;
+    color: #e7e7ea;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    transition:
+      opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .dock-link:hover .dock-label,
+  .dock-link:focus-visible .dock-label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .dock-divider {
+    height: 18px;
+    margin: 0 4px;
+  }
+
+  .dock-theme {
+    width: 38px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .dock-theme-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dock-link:hover:not([aria-current]) {
+      color: #f0f0f2;
+      background: #202126;
+    }
+
+    .dock-theme:hover {
+      border-color: #34353a;
+      color: #d7d8dc;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .primary-dock {
+      gap: 1px;
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .primary-dock-surface {
+      border-radius: 14px;
+    }
+
+    .dock-link {
+      width: 44px;
+      height: 44px;
+    }
+
+    .dock-label {
+      display: none;
+    }
+
+    .dock-divider {
+      height: 16px;
+      margin: 0 2px;
+    }
+
+    .dock-theme {
+      width: 36px;
+      height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock-label {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  /* Floating orbit controls: separate circles with one traveling active disc. */
+  .orbit-dock {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 0 4px;
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .orbit-item {
+    position: relative;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #303136;
+    border-radius: 50%;
+    background: #17181b;
+    color: #92959d;
+    text-decoration: none;
+    isolation: isolate;
+    transform: translateY(0);
+    box-shadow:
+      0 10px 24px -12px rgb(0 0 0 / 0.85),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
+    transition:
+      color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .orbit-item[aria-current] {
+    color: #17181b;
+    transform: translateY(-3px);
+  }
+
+  .orbit-item:active {
+    transform: translateY(1px) scale(0.94);
+  }
+
+  .orbit-item:focus-visible,
+  .orbit-theme:focus-visible {
+    outline: 2px solid var(--focus-highlight);
+    outline-offset: 4px;
+  }
+
+  .orbit-active-disc {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 50%;
+    background: #ecebe5;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.9),
+      0 8px 20px -10px rgb(0 0 0 / 0.8);
+  }
+
+  .orbit-active-disc::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .orbit-icon,
+  .orbit-label {
+    position: relative;
+    z-index: 1;
+  }
+
+  .orbit-icon {
+    display: inline-flex;
+  }
+
+  .orbit-icon svg {
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .orbit-item[aria-current] .orbit-icon svg {
+    transform: translateY(-1px);
+  }
+
+  .orbit-label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px);
+    z-index: 5;
+    padding: 5px 8px;
+    border: 1px solid #34353a;
+    border-radius: 999px;
+    background: #1d1e22;
+    color: #e7e7ea;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    transition:
+      opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .orbit-item:hover .orbit-label,
+  .orbit-item:focus-visible .orbit-label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .orbit-theme {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    margin-bottom: 3px;
+    place-items: center;
+    border: 1px solid #2b2c30;
+    border-radius: 50%;
+    background: #121316;
+    color: #85888f;
+    opacity: 0.64;
+    cursor: not-allowed;
+    transition: color 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .orbit-theme-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .orbit-item:hover:not([aria-current]) {
+      border-color: #3b3c42;
+      background: #202126;
+      color: #f0f0f2;
+      transform: translateY(-2px);
+    }
+
+    .orbit-item:hover:not([aria-current]) .orbit-icon svg {
+      transform: translateY(-1px);
+    }
+
+    .orbit-theme:hover {
+      border-color: #34353a;
+      color: #d7d8dc;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .orbit-dock {
+      gap: 6px;
+      padding: 0;
+    }
+
+    .orbit-item {
+      width: 42px;
+      height: 42px;
+    }
+
+    .orbit-label {
+      display: none;
+    }
+
+    .orbit-theme {
+      width: 34px;
+      height: 34px;
+      margin-bottom: 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-item,
+    .orbit-icon svg,
+    .orbit-label,
+    .orbit-theme {
+      transition-duration: 0.01ms;
+    }
+  }
+
   .site-footer {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .signature-mark-shell {
-    width: min(100%, var(--signature-max-width, 25rem));
+    width: min(100%, var(--signature-max-width, 36rem));
     aspect-ratio: var(--signature-aspect, 2.35);
     opacity: 0;
     transform: translateY(10px);

@@ -15,7 +15,7 @@ export function MusicWatchSection({
   playlists: readonly MusicPlaylistView[];
 }) {
   return (
-    <section aria-labelledby="music-heading" id="music" className="scroll-mt-6 pb-16 pt-10 sm:pb-24 sm:pt-12">
+    <section aria-labelledby="music-heading" id="music" className="scroll-mt-6 pb-8 pt-10 sm:pb-10 sm:pt-12">
       <PublicContainer>
         <SectionHeading id="music-heading" icon={AudioLines} title={title} />
         <p className="mt-2 max-w-[42rem] text-sm leading-6 text-ink-muted sm:text-base">{intro}</p>
