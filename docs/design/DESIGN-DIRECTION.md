@@ -58,9 +58,9 @@ The dock contains exactly:
 The dedicated `/about` route remains available but is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
 - A single floating smoked-glass capsule holds the four links and the disabled theme control. It uses a translucent neutral tint, a static backdrop blur with saturation, a thin inset rim and a soft shadow; no enclosing bar is used.
-- A traveling liquid-glass lens and frosted highlight pill rest behind the active item. Hovering previews another item, the lens becomes clear glass while traveling, and a horizontal pointer drag follows the finger and selects the nearest item on release. The lens combines the existing WebGL liquid engine with an SVG backdrop-refraction layer so the labels bend through the glass. Clicks and keyboard navigation remain ordinary links.
-- The active item uses bright ink and a slight icon lift; inactive items stay soft. The lens springs between positions and settles as a flat pill; press ripples are brief and subtle.
-- Reduced motion replaces the traveling lens with an instant CSS pill jump. Reduced transparency removes backdrop filtering and refraction, keeping an opaque fallback. No decorative lines are rendered.
+- The dock uses the Liquid Glass UI `GlassLens` engine (MIT) adapted through its supported custom-markup path: the four dock items are real links marked as GlassLens options, and the active link owns the frosted `data-glass-highlight` pill. The lens bends and magnifies the labels it passes.
+- A quick click sends the lens travelling; press-and-hold opens glass under the press; a horizontal drag follows the pointer and release selects the nearest link. There is no hover preview. Clicks and keyboard navigation remain ordinary link behavior.
+- Reduced motion or missing WebGL2 replaces the traveling lens with an instant highlight jump. No decorative lines are rendered.
 - The theme control remains explicitly disabled until theme behavior is implemented.
 - Mobile keeps a compact full-width glass bar with icon-and-label items and no horizontal overflow.
 
