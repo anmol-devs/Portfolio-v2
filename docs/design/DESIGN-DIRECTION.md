@@ -57,12 +57,12 @@ The dock contains exactly:
 
 The dedicated `/about` route remains available but is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
-- A single floating smoked-glass capsule holds the four links and the disabled theme control. It uses a translucent neutral tint, a static backdrop blur with saturation, a thin inset rim and a soft shadow; no enclosing bar is used.
-- The dock keeps the Liquid Glass UI segmented-control visual language through a lightweight, link-first implementation: a static backdrop-blurred glass track and a Motion-driven frosted highlight that travels between links. The full GlassLens canvas engine is intentionally not used for cross-page navigation because the reference documents that use as unsupported and profiling showed its DOM snapshot/pixel readback stalling route changes; labels stay crisp DOM text.
-- A click or keyboard selection travels the highlight; a brief press scales the dock; a horizontal drag snaps the highlight to the nearest link and release selects it. There is no hover preview.
-- Reduced motion replaces the traveling highlight with an instant jump. No decorative lines are rendered.
+- A single floating capsule holds the four links and the disabled theme control. It uses the reference track tint, padding and pill geometry with no extra rim, shadow or backdrop blur; no enclosing bar is used.
+- The dock uses the Liquid Glass UI `GlassLens` segmented-control markup and optics, adapted to four real anchor links through `data-glass-option`. The selected link owns the neutral-700 resting highlight, hides it while the lens travels, and gives its label the reference travelling colour; the lens paints and visibly bends and magnifies the labels it passes.
+- The lens engine mounts after idle and omits only the off-dock page-reflection pass so route changes stay responsive; the label painting, glass optics and resting/travelling states are unchanged. Hover and focus prefetch every route. Quick clicks, press-and-hold and horizontal drag-release all select links; there is no hover preview.
+- Reduced motion or missing WebGL2 replaces the travelling lens with an instant highlight jump. No decorative lines are rendered.
 - The theme control remains explicitly disabled until theme behavior is implemented.
-- Mobile keeps a compact full-width glass bar with icon-and-label items and no horizontal overflow.
+- Mobile keeps the same reference capsule with compact label-only segments below 520 px, preserving the theme control and fitting without horizontal overflow down to 320 px.
 
 ## Home Sections
 

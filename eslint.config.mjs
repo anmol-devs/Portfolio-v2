@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     ".taste-skill/**",
     ".artifacts/**",
     ".impeccable/**",
+    // Vendored MIT Liquid Glass UI engine, copied verbatim apart from documented adaptations.
+    "src/components/liquid-glass/**",
     "next-env.d.ts",
   ]),
 ]);

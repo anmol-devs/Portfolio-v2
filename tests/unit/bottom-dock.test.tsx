@@ -77,16 +77,16 @@ describe("BottomDock", () => {
     expect(toggle).toHaveAttribute("data-theme-toggle", "dark");
   });
 
-  it("renders the lightweight glass dock around the navigation items", () => {
+  it("renders the reference glass tabs around the navigation items", () => {
     pathname.mockReturnValue("/");
     const { container } = render(<BottomDock />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(navigation).toHaveClass("liquid-dock");
     expect(navigation).toHaveAttribute("data-dock", "liquid");
     expect(navigation).toHaveAttribute("data-active-index", "0");
-    expect(container.querySelectorAll(".liquid-dock-item")).toHaveLength(4);
-    expect(container.querySelector(".liquid-dock-highlight")).toBeInTheDocument();
+    expect(container.querySelector("[data-glass-host]")).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-glass-option]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-glass-highlight]")).toHaveLength(1);
     expect(container.querySelector(".orbit-dock")).not.toBeInTheDocument();
   });
 
