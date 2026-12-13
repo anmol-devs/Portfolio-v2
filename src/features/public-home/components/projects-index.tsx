@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FolderKanban } from "lucide-react";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
 import type { ProjectView } from "@/features/public-home/types";
@@ -126,12 +125,9 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
 
   return (
     <>
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <FolderKanban aria-hidden="true" className="size-6 shrink-0 text-ink-muted sm:size-7" strokeWidth={1.8} />
-        <h1 id="projects-heading" className="font-display text-4xl italic tracking-[-0.02em] text-balance sm:text-5xl">
-          {title}
-        </h1>
-      </div>
+      <h1 id="projects-heading" className="font-geist text-[0.9375rem] font-semibold leading-tight tracking-[-0.02em] text-balance sm:text-[1.125rem]">
+        {title}
+      </h1>
 
       <div
         ref={wrapperRef}
@@ -151,7 +147,7 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
               {projects.map((project, index) => {
                 const dimmed = activeIndex !== null && activeIndex !== index;
                 return (
-                  <li key={project.id} data-project-row className="border-b border-line first:border-t">
+                  <li key={project.id} data-project-row className="border-b border-white/25 first:border-t">
                     <Link
                       href={`/projects/${project.id}`}
                       onPointerEnter={(event) => showPreview(index, event)}
@@ -165,7 +161,7 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
                         initial={false}
                         animate={{ x: activeIndex === index && !reduceMotion ? 10 : 0 }}
                         transition={TITLE_TRANSITION}
-                        className="font-display text-[2rem] italic leading-none tracking-[-0.025em] text-ink sm:text-[2.65rem]"
+                        className="font-geist text-[2rem] font-medium leading-none tracking-[-0.025em] text-ink sm:text-[2.65rem]"
                       >
                         {project.title}
                       </motion.span>
@@ -214,7 +210,7 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
                           className="object-cover"
                         />
                       ) : (
-                        <div className="grid size-full place-items-center bg-surface font-display text-4xl italic text-ink-muted">
+                        <div className="grid size-full place-items-center bg-surface font-geist text-4xl font-medium text-ink-muted">
                           {project.title.slice(0, 1)}
                         </div>
                       )}

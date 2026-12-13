@@ -268,6 +268,7 @@ test("opens a project case study from the interactive projects index", async ({ 
   const index = page.locator("[data-project-index]");
   const rows = index.locator("[data-project-row]");
   await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Grid view" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "List view" })).toHaveCount(0);
 
