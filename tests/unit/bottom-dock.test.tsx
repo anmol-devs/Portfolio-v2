@@ -77,18 +77,20 @@ describe("BottomDock", () => {
     expect(toggle).toHaveAttribute("data-theme-toggle", "dark");
   });
 
-  it("renders the floating orbit controls around the navigation items", () => {
+  it("renders the liquid glass lens dock around the navigation items", () => {
     pathname.mockReturnValue("/");
     const { container } = render(<BottomDock />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(navigation).toHaveClass("orbit-dock");
+    expect(navigation).toHaveClass("liquid-nav");
     expect(navigation).toHaveAttribute("data-tone", "dark");
-    expect(navigation).toHaveAttribute("data-dock", "orbit");
-    expect(container.querySelector(".orbit-active-disc")).toBeInTheDocument();
-    expect(container.querySelector("canvas")).not.toBeInTheDocument();
-    expect(container.querySelectorAll(".orbit-item")).toHaveLength(4);
-    expect(container.querySelectorAll(".orbit-icon")).toHaveLength(4);
+    expect(navigation).toHaveAttribute("data-dock", "liquid");
+    expect(navigation).toHaveAttribute("data-active-index", "0");
+    expect(container.querySelector(".liquid-glass")).toBeInTheDocument();
+    expect(container.querySelector("canvas.liquid-water")).toBeInTheDocument();
+    expect(container.querySelectorAll(".liquid-item")).toHaveLength(4);
+    expect(container.querySelectorAll(".liquid-icon")).toHaveLength(4);
+    expect(container.querySelector(".orbit-dock")).not.toBeInTheDocument();
   });
 
   it("moves the selected state in the same frame as a skipped-item liquid transition", () => {

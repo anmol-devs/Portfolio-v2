@@ -57,11 +57,12 @@ The dock contains exactly:
 
 The dedicated `/about` route remains available but is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
-- A floating orbit dock replaces the liquid-glass capsule and any enclosing bar. Four separate 44px graphite circles form a shallow arc, followed by a smaller disabled light-theme circle; there is no shared background, gradient, backdrop refraction, WebGL canvas or liquid overlay.
-- The active item is a warm-ivory disc that springs between the circular targets and carries a small orange dot. Inactive circles stay graphite with thin neutral borders. Labels appear as compact pills above an item only on hover or keyboard focus; below 520px labels are hidden and the circles tighten to 42px.
-- The active disc and dock entrance use Motion springs, while icon lift, hover labels and press feedback use short CSS transitions with a strong ease-out curve. Navigation state updates immediately on selection.
-- Reduced motion disables the disc spring and movement, retaining only instant state changes and focus visibility. The surfaces stay fully solid under reduced transparency.
-- No decorative lines, ripples, droplets, icon-specific effects or pointer-drag behavior are rendered. The theme control remains explicitly disabled until theme behavior is implemented.
+- A single floating smoked-glass capsule holds the four links and the disabled theme control. It uses a translucent neutral tint, a static backdrop blur with saturation, a thin inset rim and a soft shadow; no enclosing bar is used.
+- A traveling liquid-glass lens and frosted highlight pill rest behind the active item. Hovering previews another item, the lens becomes clear glass while traveling, and a horizontal pointer drag follows the finger and selects the nearest item on release. The lens combines the existing WebGL liquid engine with an SVG backdrop-refraction layer so the labels bend through the glass. Clicks and keyboard navigation remain ordinary links.
+- The active item uses bright ink and a slight icon lift; inactive items stay soft. The lens springs between positions and settles as a flat pill; press ripples are brief and subtle.
+- Reduced motion replaces the traveling lens with an instant CSS pill jump. Reduced transparency removes backdrop filtering and refraction, keeping an opaque fallback. No decorative lines are rendered.
+- The theme control remains explicitly disabled until theme behavior is implemented.
+- Mobile keeps a compact full-width glass bar with icon-and-label items and no horizontal overflow.
 
 ## Home Sections
 

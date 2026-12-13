@@ -187,6 +187,7 @@ export function LensRefraction({ elementRef }: { elementRef: RefObject<HTMLSpanE
   const [filter, setFilter] = useState<{ id: string; svg: string } | null>(null);
 
   useEffect(() => {
+    if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) return;
     if (prefersReducedTransparency() || !supportsUrlBackdropFilter()) return;
 
     let cancelled = false;

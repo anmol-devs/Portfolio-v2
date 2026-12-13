@@ -148,6 +148,7 @@ function makeState(): LiquidState {
 }
 
 function createGL(canvas: HTMLCanvasElement): GLScene | null {
+  if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) return null;
   let gl: WebGLRenderingContext | null = null;
 
   try {

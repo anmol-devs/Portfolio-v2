@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
 
-test("renders the public route shell and four-item orbit dock", async ({ page }) => {
+test("renders the public route shell and liquid glass dock", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
@@ -24,18 +24,18 @@ test("renders the public route shell and four-item orbit dock", async ({ page })
   await expect(primaryNavigation.getByRole("link", { name: "Contact" })).toBeVisible();
   await expect(primaryNavigation.getByRole("link", { name: "About" })).toHaveCount(0);
   await expect(primaryNavigation.getByRole("button", { name: "Switch to light theme" })).toHaveAttribute("aria-disabled", "true");
-  await expect(primaryNavigation).toHaveClass(/orbit-dock/);
-  await expect(primaryNavigation.locator(".orbit-active-disc")).toBeVisible();
+  await expect(primaryNavigation).toHaveClass(/liquid-nav/);
   await expect(primaryNavigation).toHaveAttribute("data-tone", "dark");
-  await expect(primaryNavigation).toHaveAttribute("data-dock", "orbit");
-  await expect(primaryNavigation.locator("canvas")).toHaveCount(0);
-  const dockStyle = await primaryNavigation.locator(".orbit-item").first().evaluate((node) => {
+  await expect(primaryNavigation).toHaveAttribute("data-dock", "liquid");
+  await expect(primaryNavigation).toHaveAttribute("data-active-index", "0");
+  await expect(primaryNavigation.locator(".liquid-glass")).toHaveCount(1);
+  await expect(primaryNavigation.locator("canvas.liquid-water")).toHaveCount(1);
+  const glassStyle = await primaryNavigation.locator(".liquid-glass").evaluate((node) => {
     const style = getComputedStyle(node);
-    return { background: style.backgroundColor, backgroundImage: style.backgroundImage, backdrop: style.backdropFilter };
+    return { background: style.backgroundColor, backdrop: style.backdropFilter, image: style.backgroundImage };
   });
-  expect(dockStyle.background).toBe("rgb(23, 24, 27)");
-  expect(dockStyle.backgroundImage).toBe("none");
-  expect(dockStyle.backdrop).toBe("none");
+  expect(glassStyle.backdrop).toContain("blur");
+  expect(glassStyle.background).not.toBe("rgb(23, 24, 27)");
 });
 
 test("uses the reduced scale for every home section heading", async ({ page }) => {
@@ -56,21 +56,19 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
   }
 });
 
-test("keeps the orbit controls solid and gradient-free", async ({ page }) => {
+test("keeps a usable dock fallback when transparency is reduced", async ({ page }) => {
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   await page.goto("/");
 
-  const dockStyle = await page.getByRole("navigation", { name: "Primary" }).locator(".orbit-active-disc").evaluate((node) => {
+  const glassStyle = await page.getByRole("navigation", { name: "Primary" }).locator(".liquid-glass").evaluate((node) => {
     const style = getComputedStyle(node);
-    return { background: style.backgroundColor, backgroundImage: style.backgroundImage, backdrop: style.backdropFilter };
+    return { backdrop: style.backdropFilter };
   });
 
-  expect(dockStyle.background).toBe("rgb(236, 235, 229)");
-  expect(dockStyle.backgroundImage).toBe("none");
-  expect(dockStyle.backdrop).toBe("none");
+  expect(glassStyle.backdrop).toBe("none");
 });
 
 test("aligns the desktop hero with the Projects column", async ({ page }) => {
@@ -439,25 +437,50 @@ test("moves focus to the skip link first and keeps About outside the dock", asyn
   await expect(page.getByRole("banner")).toBeVisible();
 });
 
-test("moves the active orbit disc and keeps one current item", async ({ page }) => {
+test("moves the active glass lens state and keeps one current item", async ({ page }) => {
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const projects = navigation.getByRole("link", { name: "Projects" });
-  await expect(navigation.locator(".orbit-active-disc")).toHaveCount(1);
+  await expect(navigation).toHaveAttribute("data-active-index", "0");
 
   await projects.click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(projects).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
-  await expect(navigation.locator(".orbit-active-disc")).toHaveCount(1);
+  await expect(navigation).toHaveAttribute("data-active-index", "1");
+});
 
-  await page.waitForTimeout(350);
-  const tileBox = await navigation.locator(".orbit-active-disc").boundingBox();
-  const projectBox = await projects.boundingBox();
-  expect(tileBox).not.toBeNull();
-  expect(projectBox).not.toBeNull();
-  expect(tileBox!.x).toBeGreaterThanOrEqual(projectBox!.x - 1);
-  expect(tileBox!.x + tileBox!.width).toBeLessThanOrEqual(projectBox!.x + projectBox!.width + 1);
+test("previews the glass lens on hover", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const resume = navigation.getByRole("link", { name: "Resume" });
+
+  await resume.hover();
+  await expect(navigation).toHaveAttribute("data-previewing", "true");
+  await expect(resume).toHaveAttribute("data-preview", "true");
+
+  await page.mouse.move(10, 10);
+  await expect(navigation).toHaveAttribute("data-previewing", "false");
+});
+
+test("drags the glass lens to select a dock item", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Pointer drag is verified on the desktop viewport.");
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const home = navigation.getByRole("link", { name: "Home" });
+  const projects = navigation.getByRole("link", { name: "Projects" });
+  const homeBox = await home.boundingBox();
+  const projectsBox = await projects.boundingBox();
+  expect(homeBox).not.toBeNull();
+  expect(projectsBox).not.toBeNull();
+
+  await page.mouse.move(homeBox!.x + homeBox!.width / 2, homeBox!.y + homeBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(projectsBox!.x + projectsBox!.width / 2, projectsBox!.y + projectsBox!.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(navigation.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
 });
 
 test("keeps the Contact dock state stable on the contact route", async ({ page }) => {
