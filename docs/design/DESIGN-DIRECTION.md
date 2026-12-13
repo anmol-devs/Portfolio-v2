@@ -62,7 +62,7 @@ The dedicated `/about` route remains available but is not a dock item or footer 
 - The lens engine mounts after idle and omits only the off-dock page-reflection pass so route changes stay responsive; the label painting, glass optics and resting/travelling states are unchanged. Hover and focus prefetch every route. Quick clicks, press-and-hold and horizontal drag-release all select links; there is no hover preview.
 - Reduced motion or missing WebGL2 replaces the travelling lens with an instant highlight jump. No decorative lines are rendered.
 - The theme control remains explicitly disabled until theme behavior is implemented.
-- Mobile keeps the same reference capsule with compact label-only segments below 520 px, preserving the theme control and fitting without horizontal overflow down to 320 px.
+- Mobile keeps the same reference capsule and horizontal width below 520 px, with each tab icon stacked above its label and a taller vertical footprint; the theme control remains in the capsule and the dock fits without horizontal overflow down to 320 px.
 
 ## Home Sections
 

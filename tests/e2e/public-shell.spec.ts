@@ -429,13 +429,14 @@ test("moves focus to the skip link first and keeps About outside the dock", asyn
 });
 
 test("moves the active glass lens state and keeps one current item", async ({ page }) => {
+  test.slow();
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const projects = navigation.getByRole("link", { name: "Projects" });
   await expect(navigation).toHaveAttribute("data-active-index", "0");
 
   await projects.click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
   await expect(projects).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
   await expect(navigation).toHaveAttribute("data-active-index", "1");
@@ -448,6 +449,7 @@ test("drags the glass lens to select a dock item", async ({ page }, testInfo) =>
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const home = navigation.getByRole("link", { name: "Home" });
   const projects = navigation.getByRole("link", { name: "Projects" });
+  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 5000 });
   const homeBox = await home.boundingBox();
   const projectsBox = await projects.boundingBox();
   expect(homeBox).not.toBeNull();

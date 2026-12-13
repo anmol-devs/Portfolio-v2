@@ -38,15 +38,16 @@ export function BottomDock() {
   }, [pathname]);
 
   useEffect(() => {
-    let timer = 0;
     let idle = 0;
     const enable = () => setLensReady(true);
+    const timer = window.setTimeout(enable, 350);
     if (typeof window.requestIdleCallback === "function") {
-      idle = window.requestIdleCallback(enable, { timeout: 1200 });
-      return () => window.cancelIdleCallback(idle);
+      idle = window.requestIdleCallback(enable, { timeout: 800 });
     }
-    timer = window.setTimeout(enable, 700);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
   }, []);
 
   useEffect(() => () => {
@@ -97,7 +98,7 @@ export function BottomDock() {
                 onClick={() => handleSelect(item, index)}
                 onPointerEnter={() => router.prefetch(item.href)}
                 onFocus={() => router.prefetch(item.href)}
-                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-7 max-[520px]:gap-1 max-[520px]:px-2.5 max-[520px]:text-[11px] ${
+                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-11 max-[520px]:flex-col max-[520px]:gap-0.5 max-[520px]:px-2.5 max-[520px]:text-[11px] max-[520px]:leading-none ${
                   selected
                     ? "text-white [[data-glass-traveling]_&]:text-neutral-400"
                     : "text-neutral-400 hover:text-white"
@@ -110,7 +111,7 @@ export function BottomDock() {
                     className="absolute inset-0 rounded-full bg-neutral-700 [[data-glass-moving]_&]:opacity-0"
                   />
                 ) : null}
-                <span className="relative z-20 flex max-[520px]:hidden">
+                <span className="relative z-20 flex">
                   <DockGlyph name={item.glyph} />
                 </span>
                 <span className="relative z-20">{item.label}</span>
@@ -122,7 +123,7 @@ export function BottomDock() {
             aria-label="Switch to light theme"
             aria-disabled="true"
             title="Light theme switching will be enabled later"
-            className="relative z-20 grid size-10 cursor-default place-items-center rounded-full text-neutral-400 transition-colors duration-200 hover:text-white max-[520px]:size-7"
+            className="relative z-20 grid size-10 cursor-default place-items-center rounded-full text-neutral-400 transition-colors duration-200 hover:text-white max-[520px]:h-11 max-[520px]:w-7"
             data-theme-toggle="dark"
             onClick={(event) => event.preventDefault()}
           >
