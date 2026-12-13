@@ -47,7 +47,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 ### Public
 
 - `/` - Hero, About, Selected Projects, Experience, GitHub Activity, Music & Live Watch, Footer
-- `/projects` - Complete published-project browser with Grid and List views
+- `/projects` - Cursor-following project index with one shared cover, keyboard focus preview and touch-safe rows
 - `/projects/[slug]` - Project case study with shared-element cover transition, narrative, technologies and adjacent-project navigation
 - `/about` - Extended biography, education, current focus and working principles
 - `/contact` - Dark two-tab contact surface with a 40-day book-a-call calendar and direct message form

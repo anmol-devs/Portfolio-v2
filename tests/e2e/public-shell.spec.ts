@@ -262,12 +262,29 @@ test("opens a project case study from the homepage folder", async ({ page }) => 
   await expect(page.locator("figure")).toHaveCount(2);
 });
 
-test("opens a project case study from the complete projects page", async ({ page }) => {
+test("opens a project case study from the interactive projects index", async ({ page }, testInfo) => {
+  test.slow();
   await page.goto("/projects");
-  await expect(page.locator('a[href="/projects/crodonian"]')).toHaveAttribute("href", "/projects/crodonian");
-  await page.goto("/projects/crodonian");
+  const index = page.locator("[data-project-index]");
+  const rows = index.locator("[data-project-row]");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Grid view" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "List view" })).toHaveCount(0);
 
-  await expect(page).toHaveURL(/\/projects\/crodonian$/);
+  const crodonian = page.locator('a[href="/projects/crodonian"]').first();
+  if (testInfo.project.name === "desktop") {
+    await crodonian.hover();
+    await expect(index).toHaveAttribute("data-active-project", "crodonian");
+    await expect(page.locator('[data-project-cover="crodonian"]')).toHaveAttribute("vt-name", "project-crodonian");
+    await expect(page.locator('[data-project-cover="crodonian"]')).toHaveCSS("opacity", "1");
+    await expect(page.locator('a[href="/projects/staywise"]')).toHaveCSS("opacity", "0.35");
+  } else {
+    await expect(page.locator("[data-project-hover-card]")).toBeHidden();
+  }
+
+  await crodonian.click();
+
+  await expect(page).toHaveURL(/\/projects\/crodonian$/, { timeout: 15_000 });
   await expect(page.getByText("PORTFOLIO / 2026")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: /Crodonian\. Products built for scale/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "crodonian.com" })).toHaveAttribute("href", "https://crodonian.com");
@@ -287,6 +304,116 @@ test("opens a project case study from the complete projects page", async ({ page
   await expect(page.locator("[data-project-detail]").getByRole("link", { name: /GitHub/i })).toHaveCount(0);
   await expect(page.locator('[vt-name="project-crodonian"]')).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Next project" }).getByRole("link")).toHaveAttribute("href", "/projects/staywise");
+});
+
+test("moves and crossfades the shared project cover", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Pointer-following behavior is verified on the desktop viewport.");
+  await page.goto("/projects");
+  const index = page.locator("[data-project-index]");
+  const card = page.locator("[data-project-hover-card]");
+  const crodonian = page.locator('a[href="/projects/crodonian"]').first();
+  const staywise = page.locator('a[href="/projects/staywise"]').first();
+  const crodonianLabel = crodonian.locator("[data-project-label]");
+  const crodonianBox = await crodonian.boundingBox();
+  const staywiseBox = await staywise.boundingBox();
+  expect(crodonianBox).not.toBeNull();
+  expect(staywiseBox).not.toBeNull();
+
+  await page.mouse.move(crodonianBox!.x + crodonianBox!.width * 0.35, crodonianBox!.y + crodonianBox!.height / 2);
+  await expect(index).toHaveAttribute("data-active-project", "crodonian");
+  await expect(page.locator('[data-project-cover="crodonian"]')).toHaveCSS("opacity", "1");
+  await expect.poll(async () => crodonianLabel.evaluate((node) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+    return matrix.e;
+  })).toBeGreaterThan(5);
+  const initialCardTransform = await card.evaluate((node) => getComputedStyle(node).transform);
+
+  await page.mouse.move(crodonianBox!.x + crodonianBox!.width * 0.82, crodonianBox!.y + crodonianBox!.height / 2, { steps: 12 });
+  await expect.poll(() => card.evaluate((node) => getComputedStyle(node).transform)).not.toBe(initialCardTransform);
+
+  await page.mouse.move(staywiseBox!.x + staywiseBox!.width * 0.55, staywiseBox!.y + staywiseBox!.height / 2, { steps: 8 });
+  await expect(index).toHaveAttribute("data-active-project", "staywise");
+  await expect(page.locator('[data-project-cover="staywise"]')).toHaveCSS("opacity", "1");
+  await expect(page.locator('[data-project-cover="crodonian"]')).toHaveCSS("opacity", "0");
+
+  await page.mouse.move(1300, 120, { steps: 6 });
+  await expect(index).toHaveAttribute("data-active-project", "none");
+  await expect(page.locator('[data-project-cover="staywise"]')).toHaveCSS("opacity", "0");
+  await expect(crodonian).toHaveCSS("opacity", "1");
+  await expect(staywise).toHaveCSS("opacity", "1");
+});
+
+test("keeps the project cover still for reduced motion", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Hover motion is verified on the desktop viewport.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  const crodonian = page.locator('a[href="/projects/crodonian"]').first();
+  const card = page.locator("[data-project-hover-card]");
+  const box = await crodonian.boundingBox();
+  expect(box).not.toBeNull();
+
+  await page.mouse.move(box!.x + box!.width * 0.4, box!.y + box!.height / 2);
+  await page.mouse.move(box!.x + box!.width * 0.8, box!.y + box!.height / 2, { steps: 12 });
+  await expect(page.locator('[data-project-cover="crodonian"]')).toHaveCSS("opacity", "1");
+  await expect(crodonian.locator("[data-project-label]")).toHaveCSS("transform", "none");
+  await expect.poll(async () => card.evaluate((node) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+    return `${Math.abs(matrix.b).toFixed(3)}:${Math.abs(matrix.c).toFixed(3)}`;
+  })).toBe("0.000:0.000");
+});
+
+test("reveals the project cover from keyboard focus", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Keyboard hover preview is verified on desktop.");
+  await page.goto("/projects");
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    await page.keyboard.press("Tab");
+    const href = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    if (href === "/projects/crodonian") break;
+  }
+  await expect(page.locator('a[href="/projects/crodonian"]').first()).toBeFocused();
+  await expect(page.locator("[data-project-index]")).toHaveAttribute("data-active-project", "crodonian");
+  await expect(page.locator('[data-project-cover="crodonian"]')).toHaveCSS("opacity", "1");
+});
+
+test("keeps touch navigation image-free", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Touch behavior is verified on the mobile project.");
+  test.slow();
+  const coverRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "image" && request.url().includes("crodonian-studio-cover")) coverRequests.push(request.url());
+  });
+  await page.goto("/projects");
+  await page.waitForTimeout(600);
+  const crodonian = page.locator('a[href="/projects/crodonian"]').first();
+  const box = await crodonian.boundingBox();
+  expect(box).not.toBeNull();
+  await expect(page.locator("[data-project-index]")).toHaveAttribute("data-active-project", "none");
+  await expect(page.locator("[data-project-hover-card]")).toBeHidden();
+  expect(coverRequests).toEqual([]);
+  await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(page).toHaveURL(/\/projects\/crodonian$/, { timeout: 15_000 });
+});
+
+test("keeps the interactive projects index inside the viewport", async ({ page }, testInfo) => {
+  test.slow();
+  for (const width of [1440, 1024, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/projects");
+    await expect(page.locator("[data-project-row]")).toHaveCount(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+    if (testInfo.project.name === "desktop" && width >= 768) {
+      const row = page.locator("[data-project-row]").first();
+      const box = await row.boundingBox();
+      expect(box).not.toBeNull();
+      await page.mouse.move(box!.x + 2, box!.y + box!.height / 2);
+      await expect(page.locator("[data-project-index]")).toHaveAttribute("data-active-project", "crodonian");
+      const cardBox = await page.locator("[data-project-hover-card]").boundingBox();
+      expect(cardBox).not.toBeNull();
+      expect(cardBox!.x).toBeGreaterThanOrEqual(-1);
+      expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(width + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+    }
+  }
 });
 
 test("navigates between adjacent project case studies", async ({ page }) => {
