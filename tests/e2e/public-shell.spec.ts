@@ -27,9 +27,8 @@ test("renders the public route shell and liquid glass dock", async ({ page }) =>
   await expect(primaryNavigation).toHaveClass(/liquid-dock/);
   await expect(primaryNavigation).toHaveAttribute("data-dock", "liquid");
   await expect(primaryNavigation).toHaveAttribute("data-active-index", "0");
-  await expect(primaryNavigation).toHaveAttribute("data-glass-host");
-  await expect(primaryNavigation.locator("canvas")).toHaveCount(1);
-  await expect(primaryNavigation.locator("[data-glass-highlight]")).toHaveCount(1);
+  expect(await primaryNavigation.evaluate((node) => getComputedStyle(node).backdropFilter)).toContain("blur");
+  await expect(primaryNavigation.locator(".liquid-dock-highlight")).toHaveCount(1);
 });
 
 test("uses the reduced scale for every home section heading", async ({ page }) => {
@@ -57,7 +56,7 @@ test("keeps the glass dock usable with reduced motion", async ({ page }) => {
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await expect(navigation).toBeVisible();
   await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
-  await expect(navigation.locator("[data-glass-highlight]")).toHaveCount(1);
+  await expect(navigation.locator(".liquid-dock-highlight")).toHaveCount(1);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
@@ -439,7 +438,7 @@ test("moves the active glass lens state and keeps one current item", async ({ pa
   await expect(projects).toHaveAttribute("aria-current", "page");
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
   await expect(navigation).toHaveAttribute("data-active-index", "1");
-  await expect(projects.locator("[data-glass-highlight]")).toHaveCount(1);
+  await expect(projects.locator(".liquid-dock-highlight")).toHaveCount(1);
 });
 
 test("drags the glass lens to select a dock item", async ({ page }, testInfo) => {
@@ -462,7 +461,7 @@ test("drags the glass lens to select a dock item", async ({ page }, testInfo) =>
   await expect(navigation.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
 });
 
-test("opens the reference glass lens on press", async ({ page }, testInfo) => {
+test("shows press feedback on the dock", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Pointer press is verified on the desktop viewport.");
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
@@ -472,8 +471,9 @@ test("opens the reference glass lens on press", async ({ page }, testInfo) => {
 
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
-  await expect(navigation).toHaveAttribute("data-glass-moving", /.*/, { timeout: 3000 });
+  await expect(navigation).toHaveAttribute("data-pressed", "true");
   await page.mouse.up();
+  await expect(navigation).toHaveAttribute("data-pressed", "false");
 });
 
 test("keeps the Contact dock state stable on the contact route", async ({ page }) => {

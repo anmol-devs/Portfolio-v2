@@ -77,7 +77,7 @@ describe("BottomDock", () => {
     expect(toggle).toHaveAttribute("data-theme-toggle", "dark");
   });
 
-  it("renders the liquid glass lens dock around the navigation items", () => {
+  it("renders the lightweight glass dock around the navigation items", () => {
     pathname.mockReturnValue("/");
     const { container } = render(<BottomDock />);
 
@@ -85,8 +85,6 @@ describe("BottomDock", () => {
     expect(navigation).toHaveClass("liquid-dock");
     expect(navigation).toHaveAttribute("data-dock", "liquid");
     expect(navigation).toHaveAttribute("data-active-index", "0");
-    expect(navigation).toHaveAttribute("data-glass-host");
-    expect(container.querySelector("canvas")).toBeInTheDocument();
     expect(container.querySelectorAll(".liquid-dock-item")).toHaveLength(4);
     expect(container.querySelector(".liquid-dock-highlight")).toBeInTheDocument();
     expect(container.querySelector(".orbit-dock")).not.toBeInTheDocument();
