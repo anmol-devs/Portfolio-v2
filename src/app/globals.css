@@ -1558,11 +1558,65 @@
 
   .project-composition {
     display: grid;
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    column-gap: 1rem;
+    container-type: inline-size;
+    transition: row-gap 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-composition[data-open="true"] {
+    row-gap: 1rem;
   }
 
   .project-copy-column {
     display: contents;
+  }
+
+  .project-copy-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    min-width: 0;
+    transition: grid-template-rows 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-composition[data-open="true"] .project-copy-reveal {
+    grid-template-rows: 1fr;
+  }
+
+  .project-copy-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+    filter: blur(6px);
+    clip-path: inset(0 0 14% 0 round 10px);
+    transition:
+      opacity 180ms ease-in,
+      transform 220ms ease-in,
+      filter 180ms ease-in,
+      clip-path 220ms ease-in;
+  }
+
+  .project-composition[data-open="true"] .project-copy-inner {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+    clip-path: inset(0 0 0 0 round 0);
+    transition-duration: 480ms, 480ms, 360ms, 480ms;
+    transition-timing-function:
+      cubic-bezier(0.22, 1, 0.36, 1),
+      cubic-bezier(0.22, 1, 0.36, 1),
+      cubic-bezier(0.22, 1, 0.36, 1),
+      cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-composition[data-open="true"] .project-copy-first .project-copy-inner {
+    transition-delay: 80ms, 80ms, 80ms, 80ms;
+  }
+
+  .project-composition[data-open="true"] .project-copy-second .project-copy-inner {
+    transition-delay: 140ms, 140ms, 140ms, 140ms;
   }
 
   .project-copy-first,
@@ -1582,6 +1636,10 @@
     display: flex;
     justify-content: center;
     grid-row: 2;
+  }
+
+  [data-home-projects-folder] {
+    transform: translate3d(0, 0, 0);
   }
 
   @media (min-width: 1024px) {
@@ -1612,6 +1670,32 @@
       justify-content: flex-end;
       margin-top: -34px;
     }
+
+    [data-home-projects-folder] {
+      transform: translate3d(calc((var(--project-folder-width, 216px) - 100cqw) / 2), 0, 0);
+      transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .project-composition[data-open="true"] [data-home-projects-folder] {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-composition,
+  .project-copy-reveal,
+  .project-copy-inner,
+  [data-home-projects-folder],
+  button[aria-controls="projects-details"] svg {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .project-copy-inner {
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
   }
 }
 

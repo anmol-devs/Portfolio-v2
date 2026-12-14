@@ -1,8 +1,13 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { PublicContainer } from "@/components/ui/public-container";
 import { EditorialProse } from "@/features/public-home/components/editorial-prose";
 import { HomeProjectsFolder } from "@/features/public-home/components/home-projects-folder";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
 import type { ProjectView } from "@/features/public-home/types";
+import { cn } from "@/lib/cn";
 
 const PROJECT_PARAGRAPHS = [
   <>
@@ -16,17 +21,51 @@ const PROJECT_PARAGRAPHS = [
 ] as const;
 
 export function ProjectsSection({ projects, title }: { projects: readonly ProjectView[]; title: string }) {
+  const [open, setOpen] = useState(false);
+
   return (
     <section aria-labelledby="projects-heading" id="projects" className="scroll-mt-6 pt-10 sm:pt-12">
       <PublicContainer>
-        <SectionHeading id="projects-heading" title={title} />
-        <div className="project-composition mt-4">
-          <div className="project-copy-column">
-            <div className="project-copy-first max-w-[34rem]" data-project-intro>
-              <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[0]]} />
+        <SectionHeading
+          id="projects-heading"
+          title={title}
+          aside={
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="projects-details"
+              aria-label={open ? "Hide project details" : "Show project details"}
+              onClick={() => setOpen((value) => !value)}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-surface/50 text-ink-muted transition-[color,background-color,border-color] duration-200 hover:border-white/20 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("size-4 transition-transform duration-[260ms] ease-out", open && "rotate-180")}
+                strokeWidth={1.8}
+              />
+            </button>
+          }
+        />
+        <div className="project-composition mt-4" data-open={open ? "true" : "false"}>
+          <div
+            id="projects-details"
+            className="project-copy-column"
+            aria-hidden={!open}
+            inert={!open}
+          >
+            <div className="project-copy-reveal project-copy-first" data-project-intro>
+              <div className="project-copy-inner">
+                <div className="max-w-[34rem]">
+                  <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[0]]} />
+                </div>
+              </div>
             </div>
-            <div className="project-copy-second max-w-[34rem]" data-project-outro>
-              <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[1]]} />
+            <div className="project-copy-reveal project-copy-second" data-project-outro>
+              <div className="project-copy-inner">
+                <div className="max-w-[34rem]">
+                  <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[1]]} />
+                </div>
+              </div>
             </div>
           </div>
           <div className="project-folder-column">

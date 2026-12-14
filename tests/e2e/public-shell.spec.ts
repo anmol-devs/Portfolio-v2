@@ -150,6 +150,10 @@ test("keeps About directly below the hero on mobile", async ({ page }) => {
 
 test("highlights the opening phrase and a supporting detail in About and Projects", async ({ page }) => {
   await page.goto("/");
+  const projects = page.locator("#projects");
+  await projects.getByRole("button", { name: "Show project details" }).click();
+  await expect(projects.getByRole("button", { name: "Hide project details" })).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(750);
 
   for (const sectionId of ["about", "projects"]) {
     const paragraphs = page.locator(`#${sectionId} p`);
@@ -167,6 +171,111 @@ test("highlights the opening phrase and a supporting detail in About and Project
   }
 });
 
+test("expands the centered project folder into the written details layout", async ({ page }, testInfo) => {
+  test.slow();
+  await page.goto("/");
+  const projects = page.locator("#projects");
+  const toggle = projects.locator('button[aria-controls="projects-details"]');
+  const composition = projects.locator(".project-composition");
+  const folder = projects.locator("[data-home-projects-folder]");
+  const details = projects.locator("#projects-details");
+
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveAccessibleName("Show project details");
+  await expect(details).toHaveAttribute("aria-hidden", "true");
+  await expect(details).toHaveAttribute("inert", "");
+  await projects.scrollIntoViewIfNeeded();
+
+  const closedComposition = await composition.boundingBox();
+  const closedFolder = await folder.boundingBox();
+  expect(closedComposition).not.toBeNull();
+  expect(closedFolder).not.toBeNull();
+  expect(Math.abs((closedFolder!.x + closedFolder!.width / 2) - (closedComposition!.x + closedComposition!.width / 2))).toBeLessThanOrEqual(1);
+
+  if (testInfo.project.name === "desktop") {
+    await page.evaluate(() => {
+      const testWindow = window as Window & {
+        __projectFolderNode?: Element | null;
+        __projectDropdownSamples?: Array<{ t: number; x: number; height: number }>;
+        __projectDropdownStart?: number;
+      };
+      testWindow.__projectFolderNode = document.querySelector("[data-home-projects-folder]");
+      testWindow.__projectDropdownSamples = [];
+      testWindow.__projectDropdownStart = performance.now();
+      const sample = () => {
+        const currentFolder = document.querySelector("[data-home-projects-folder]")?.getBoundingClientRect();
+        const currentComposition = document.querySelector(".project-composition")?.getBoundingClientRect();
+        if (currentFolder && currentComposition) {
+          testWindow.__projectDropdownSamples?.push({
+            t: performance.now() - (testWindow.__projectDropdownStart ?? 0),
+            x: currentFolder.x,
+            height: currentComposition.height,
+          });
+        }
+        if (performance.now() - (testWindow.__projectDropdownStart ?? 0) < 950) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+  }
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName("Hide project details");
+  await expect(details).toHaveAttribute("aria-hidden", "false");
+  await expect(details).not.toHaveAttribute("inert");
+  await page.waitForTimeout(750);
+
+  const openComposition = await composition.boundingBox();
+  const openFolder = await folder.boundingBox();
+  const intro = await projects.locator("[data-project-intro]").boundingBox();
+  const outro = await projects.locator("[data-project-outro]").boundingBox();
+  expect(openComposition).not.toBeNull();
+  expect(openFolder).not.toBeNull();
+  expect(intro).not.toBeNull();
+  expect(outro).not.toBeNull();
+  expect(openComposition!.height).toBeGreaterThan(closedComposition!.height);
+
+  if (testInfo.project.name === "desktop") {
+    expect(Math.abs((openFolder!.x + openFolder!.width) - (openComposition!.x + openComposition!.width))).toBeLessThanOrEqual(1);
+    expect(intro!.x).toBeLessThan(openFolder!.x);
+    expect(outro!.x).toBeLessThan(openFolder!.x);
+    const motion = await page.evaluate(() => {
+      const testWindow = window as Window & {
+        __projectFolderNode?: Element | null;
+        __projectDropdownSamples?: Array<{ t: number; x: number; height: number }>;
+      };
+      const samples = testWindow.__projectDropdownSamples ?? [];
+      const sameFolderNode = testWindow.__projectFolderNode === document.querySelector("[data-home-projects-folder]");
+      let maxXStep = 0;
+      let maxHeightStep = 0;
+      for (let index = 1; index < samples.length; index += 1) {
+        maxXStep = Math.max(maxXStep, Math.abs(samples[index].x - samples[index - 1].x));
+        maxHeightStep = Math.max(maxHeightStep, Math.abs(samples[index].height - samples[index - 1].height));
+      }
+      return { sameFolderNode, maxXStep, maxHeightStep, finalX: samples.at(-1)?.x };
+    });
+    expect(motion.sameFolderNode).toBe(true);
+    expect(motion.maxXStep).toBeLessThan(100);
+    expect(motion.maxHeightStep).toBeLessThan(80);
+  } else {
+    expect(Math.abs((openFolder!.x + openFolder!.width / 2) - (openComposition!.x + openComposition!.width / 2))).toBeLessThanOrEqual(1);
+    expect(intro!.y).toBeLessThan(openFolder!.y);
+    expect(outro!.y).toBeGreaterThan(openFolder!.y + openFolder!.height - 1);
+  }
+
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(details).toHaveAttribute("aria-hidden", "true");
+  await page.waitForTimeout(750);
+  const reclosedFolder = await folder.boundingBox();
+  expect(reclosedFolder).not.toBeNull();
+  expect(Math.abs(reclosedFolder!.x - closedFolder!.x)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("Space");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+});
+
 test("renders the three-project glass folder and opens its files", async ({ page }, testInfo) => {
   await page.goto("/");
 
@@ -181,6 +290,9 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("button", { name: "Grid view" })).toHaveCount(0);
   await folder.scrollIntoViewIfNeeded();
   await expect(projects.locator("[data-home-projects-folder] .gf-root")).toHaveAttribute("data-entered", "true");
+  await projects.getByRole("button", { name: "Show project details" }).click();
+  await expect(projects.getByRole("button", { name: "Hide project details" })).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(750);
 
   const folderBox = await folder.boundingBox();
   const folderRootBox = await projects.locator("[data-home-projects-folder] .gf-root").boundingBox();
@@ -240,6 +352,28 @@ test("renders the three-project glass folder and opens its files", async ({ page
   await expect(projects.getByRole("button", { name: /Open Selected work, 3 projects/ })).toHaveAttribute("aria-expanded", "false");
 });
 
+test("switches project details without motion when reduced motion is enabled", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Reduced-motion geometry is verified on desktop.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const projects = page.locator("#projects");
+  const toggle = projects.locator('button[aria-controls="projects-details"]');
+  const composition = projects.locator(".project-composition");
+  const folder = projects.locator("[data-home-projects-folder]");
+  const compositionBox = await composition.boundingBox();
+  expect(compositionBox).not.toBeNull();
+
+  await toggle.click();
+  await expect.poll(async () => {
+    const box = await folder.boundingBox();
+    return box ? Math.abs((box.x + box.width) - (compositionBox!.x + compositionBox!.width)) : Number.POSITIVE_INFINITY;
+  }, { timeout: 2000 }).toBeLessThanOrEqual(1);
+  await expect(projects.locator(".project-copy-inner").first()).toHaveCSS("opacity", "1");
+  await expect(projects.locator(".project-copy-inner").first()).toHaveCSS("filter", "none");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
 test("opens a project case study from the homepage folder", async ({ page }) => {
   await page.addInitScript(() => {
     const original = document.startViewTransition?.bind(document);
@@ -259,7 +393,7 @@ test("opens a project case study from the homepage folder", async ({ page }) => 
   await expect(page).toHaveURL(/\/projects\/intervor$/);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("project-view-transition"))).toBe("started");
   await expect(page.locator("[data-project-detail] h1")).toContainText("Intervor AI. Voice, code, feedback");
-  await expect(page.locator("figure")).toHaveCount(2);
+  await expect(page.locator("[data-project-detail] figure")).toHaveCount(2);
 });
 
 test("opens a project case study from the interactive projects index", async ({ page }, testInfo) => {

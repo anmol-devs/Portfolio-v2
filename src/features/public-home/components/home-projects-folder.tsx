@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import GlassFolder, { type FolderFile } from "@/components/motion/glass-folder";
 import type { ProjectView } from "@/features/public-home/types";
 
@@ -35,7 +35,10 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
   }));
 
   return (
-    <div data-home-projects-folder>
+    <div
+      data-home-projects-folder
+      style={{ "--project-folder-width": `${width}px` } as CSSProperties}
+    >
       <div ref={containerRef} className="flex w-full justify-center lg:justify-end">
         <GlassFolder
           label="Selected work"
