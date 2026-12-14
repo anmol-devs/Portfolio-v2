@@ -186,6 +186,15 @@ test("expands the centered project folder into the written details layout", asyn
   await expect(details).toHaveAttribute("inert", "");
   await projects.scrollIntoViewIfNeeded();
 
+  const headingBox = await projects.getByRole("heading", { name: "Projects", exact: true }).boundingBox();
+  const toggleBox = await toggle.boundingBox();
+  expect(headingBox).not.toBeNull();
+  expect(toggleBox).not.toBeNull();
+  expect(toggleBox!.width).toBe(32);
+  expect(toggleBox!.height).toBe(32);
+  expect(toggleBox!.x - (headingBox!.x + headingBox!.width)).toBeGreaterThanOrEqual(6);
+  expect(toggleBox!.x - (headingBox!.x + headingBox!.width)).toBeLessThanOrEqual(10);
+
   const closedComposition = await composition.boundingBox();
   const closedFolder = await folder.boundingBox();
   expect(closedComposition).not.toBeNull();

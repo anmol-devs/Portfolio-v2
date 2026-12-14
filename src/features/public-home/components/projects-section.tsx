@@ -29,18 +29,18 @@ export function ProjectsSection({ projects, title }: { projects: readonly Projec
         <SectionHeading
           id="projects-heading"
           title={title}
-          aside={
+          titleAction={
             <button
               type="button"
               aria-expanded={open}
               aria-controls="projects-details"
               aria-label={open ? "Hide project details" : "Show project details"}
               onClick={() => setOpen((value) => !value)}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-surface/50 text-ink-muted transition-[color,background-color,border-color] duration-200 hover:border-white/20 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-ink-muted transition-colors duration-200 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <ChevronDown
                 aria-hidden="true"
-                className={cn("size-4 transition-transform duration-[260ms] ease-out", open && "rotate-180")}
+                className={cn("size-4 transition-transform duration-[300ms] ease-[cubic-bezier(0.45,0,0.15,1)]", open && "rotate-180")}
                 strokeWidth={1.8}
               />
             </button>
