@@ -147,7 +147,7 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
               {projects.map((project, index) => {
                 const dimmed = activeIndex !== null && activeIndex !== index;
                 return (
-                  <li key={project.id} data-project-row className="border-b border-white/25 first:border-t">
+                  <li key={project.id} data-project-row className="border-b border-white/35 first:border-t">
                     <Link
                       href={`/projects/${project.id}`}
                       onPointerEnter={(event) => showPreview(index, event)}
