@@ -70,6 +70,7 @@ export function ScrollFadeEdge() {
     const updateLayout = (animate: boolean) => {
       bandHeight = readBandHeight();
       overlay.style.setProperty("--scroll-fade-height", `${bandHeight}px`);
+      overlay.style.setProperty("--scroll-fade-bottom-offset", `${bandHeight}px`);
       updateAmount(animate);
     };
 
@@ -98,6 +99,7 @@ export function ScrollFadeEdge() {
       overlay.style.transition = "none";
       overlay.style.removeProperty("--scroll-fade-bottom");
       overlay.style.removeProperty("--scroll-fade-height");
+      overlay.style.removeProperty("--scroll-fade-bottom-offset");
       delete overlay.dataset.active;
     };
   }, [pathname]);

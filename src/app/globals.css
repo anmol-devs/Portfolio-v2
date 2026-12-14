@@ -1433,7 +1433,7 @@
   .scroll-fade-edge {
     position: fixed;
     inset-inline: 0;
-    bottom: 0;
+    bottom: var(--scroll-fade-bottom-offset, 0px);
     z-index: 40;
     height: var(--scroll-fade-height, 0px);
     pointer-events: none;

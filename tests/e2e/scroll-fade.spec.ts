@@ -26,8 +26,9 @@ test("anchors the bottom fade to the dock without covering it", async ({ page })
   expect(dockBox).not.toBeNull();
   expect(fadeBox).not.toBeNull();
   expect(viewport).not.toBeNull();
-  expect(Math.abs(fadeBox!.y - dockBox!.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(fadeBox!.y + fadeBox!.height - viewport!.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fadeBox!.y + fadeBox!.height - dockBox!.y)).toBeLessThanOrEqual(1);
+  expect(fadeBox!.y).toBeGreaterThanOrEqual(0);
+  expect(fadeBox!.height).toBeGreaterThan(0);
 
   const state = await fadeState(page);
   expect(state.backdropFilter).toContain("blur(2px)");
@@ -35,6 +36,7 @@ test("anchors the bottom fade to the dock without covering it", async ({ page })
   expect(state.pointerEvents).toBe("none");
   expect(await overlay(page).getAttribute("aria-hidden")).toBe("true");
   expect(await overlay(page).evaluate((element) => getComputedStyle(element).zIndex)).toBe("40");
+  expect(dockBox!.y - (fadeBox!.y + fadeBox!.height)).toBeLessThanOrEqual(1);
 });
 
 test("follows the final fade ramp and clears at the page bottom", async ({ page }) => {
