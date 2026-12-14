@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BottomDock } from "@/components/layout/bottom-dock";
 import { PublicHeader } from "@/components/layout/public-header";
+import { ScrollFadeEdge } from "@/components/layout/scroll-fade-edge";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { getSiteView } from "@/server/portfolio/queries";
 
@@ -36,6 +37,7 @@ export default async function PublicLayout({ children }: { children: React.React
         {children}
       </main>
       <SiteFooter profile={site.profile} />
+      <ScrollFadeEdge />
     </>
   );
 }

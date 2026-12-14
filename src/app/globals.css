@@ -1430,6 +1430,33 @@
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
+  .scroll-fade-edge {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: var(--scroll-fade-height, 0px);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: var(--scroll-fade-bottom, 0);
+    background: var(--canvas);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 100%);
+  }
+
+  .scroll-fade-edge[data-active="true"] {
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .scroll-fade-edge {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   .signature-mark-shell {
     width: min(100%, var(--signature-max-width, 36rem));
     aspect-ratio: var(--signature-aspect, 2.35);
