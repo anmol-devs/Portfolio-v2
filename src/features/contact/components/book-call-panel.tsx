@@ -10,6 +10,7 @@ import {
   Globe2,
   Mail,
   MapPin,
+  UserRound,
   Video,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -101,16 +102,6 @@ function calendarCells(value: Date) {
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
-}
-
-function initials(value: string) {
-  return value
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 }
 
 let clientToday: Date | null = null;
@@ -216,13 +207,14 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
               alt=""
               width={56}
               height={56}
-              sizes="56px"
+              sizes="112px"
+              quality={85}
               onError={() => setPortraitFailed(true)}
-              className="size-14 rounded-full object-cover"
+              className="size-14 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <span className="grid size-14 place-items-center rounded-full bg-ink text-sm font-semibold text-canvas">
-              {initials(profile.name)}
+            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-surface-raised text-ink-muted">
+              <UserRound className="size-6" strokeWidth={1.6} />
             </span>
           )}
           <div>

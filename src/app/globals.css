@@ -1435,6 +1435,20 @@
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
+  .contact-tabs-shell {
+    --contact-tabs-surface: var(--surface-raised);
+    --contact-tabs-surface: color-mix(in oklab, var(--surface-raised) 55%, var(--canvas));
+    background: var(--canvas) !important;
+  }
+
+  .contact-tabs-panel {
+    background: var(--contact-tabs-surface) !important;
+  }
+
+  .contact-tabs-active-tab {
+    color: var(--contact-tabs-surface) !important;
+  }
+
   .scroll-fade-edge {
     position: fixed;
     inset-inline: 0;

@@ -61,22 +61,74 @@ test("reserves clear breathing room above the contact masthead", async ({ page }
   expect(paddingTop).toBe("104px");
 });
 
-test("matches the contact tab shell to the page canvas", async ({ page }) => {
+test("gives the contact main surface soft contrast while keeping the page background seamless", async ({ page }) => {
   await page.goto("/contact");
+  await expect(page.locator('[role="tabpanel"] [class*="bg-white/[0.035]"]')).toBeVisible();
+  await expect(page.locator('svg[class*="h-[108px]"]')).toBeVisible();
 
   const colors = await page.evaluate(() => {
     const tablist = document.querySelector('[role="tablist"]');
     const shell = tablist?.closest(".relative.isolate");
     const panel = document.querySelector('[role="tabpanel"]');
+    const inner = panel?.querySelector('[class*="bg-white/[0.035]"]');
+    const activeTab = shell?.querySelector('svg[class*="h-[108px]"]');
+    if (!shell || !panel || !inner || !activeTab) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const toRgb = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
     return {
-      body: getComputedStyle(document.body).backgroundColor,
-      shell: shell ? getComputedStyle(shell).backgroundColor : null,
-      panel: panel ? getComputedStyle(panel).backgroundColor : null,
+      body: toRgb(getComputedStyle(document.body).backgroundColor),
+      shell: toRgb(getComputedStyle(shell).backgroundColor),
+      panel: toRgb(getComputedStyle(panel).backgroundColor),
+      inner: toRgb(getComputedStyle(inner).backgroundColor),
+      activeTab: toRgb(getComputedStyle(activeTab).color),
     };
   });
 
-  expect(colors.shell).toBe(colors.body);
-  expect(colors.panel).not.toBe(colors.body);
+  expect(colors).not.toBeNull();
+  expect(colors!.shell).toEqual(colors!.body);
+  const panelLift = colors!.panel[0] - colors!.body[0];
+  expect(panelLift).toBeGreaterThanOrEqual(4);
+  expect(panelLift).toBeLessThanOrEqual(10);
+  expect(colors!.activeTab).toEqual(colors!.panel);
+  expect(colors!.inner).not.toEqual(colors!.panel);
+});
+
+test("shows the homepage hero portrait in the booking panel instead of initials", async ({ page }) => {
+  await page.goto("/");
+  const heroPortrait = page.locator('section[aria-labelledby="intro-title"] img[sizes="320px"]');
+  await expect(heroPortrait).toBeVisible();
+  await expect.poll(() => heroPortrait.evaluate((image) => {
+    const imageElement = image as HTMLImageElement;
+    return imageElement.complete && imageElement.naturalWidth > 0;
+  })).toBe(true);
+  const heroPortraitUrl = await heroPortrait.evaluate((image) => {
+    const imageElement = image as HTMLImageElement;
+    return new URL(imageElement.currentSrc || imageElement.src).searchParams.get("url");
+  });
+
+  await page.goto("/contact");
+  const avatar = page.getByRole("tabpanel").locator("img").first();
+  await avatar.scrollIntoViewIfNeeded();
+  await expect(avatar).toBeVisible();
+  await expect.poll(() => avatar.evaluate((image) => {
+    const imageElement = image as HTMLImageElement;
+    return imageElement.complete && imageElement.naturalWidth > 0;
+  })).toBe(true);
+  const contactPortraitUrl = await avatar.evaluate((image) => {
+    const imageElement = image as HTMLImageElement;
+    return new URL(imageElement.currentSrc || imageElement.src).searchParams.get("url");
+  });
+
+  expect(contactPortraitUrl).toBe(heroPortraitUrl);
+  await expect(page.getByRole("tabpanel").getByText("AS", { exact: true })).toHaveCount(0);
 });
 
 test("uses pointer cursors for every enabled contact action", async ({ page }) => {
