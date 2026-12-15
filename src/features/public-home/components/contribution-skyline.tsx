@@ -300,6 +300,7 @@ export interface ContributionSkylineProps {
 
 const FG_FALLBACK: RGB = [23, 23, 23]
 const BG_FALLBACK: RGB = [255, 255, 255]
+const CANVAS_BG = "#121210"
 
 // Any CSS colour → sRGB, by letting the browser paint it. Handles oklch, color-mix, names…
 let probe: CanvasRenderingContext2D | null = null
@@ -531,7 +532,7 @@ export default function ContributionSkyline({
     const canvas = canvasRef.current
     const tip = tipRef.current
     if (!root || !stage || !canvas || !tip) return
-    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true })
+    const ctx = canvas.getContext("2d", { alpha: true })
     if (!ctx) return
 
     const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -623,8 +624,9 @@ export default function ContributionSkyline({
 
     const retheme = () => {
       const cs = getComputedStyle(root)
+      const stageCs = getComputedStyle(stage)
       fg = toRGB(cs.color, FG_FALLBACK) ?? FG_FALLBACK
-      const b = toRGB(cs.backgroundColor, null)
+      const b = toRGB(stageCs.backgroundColor, null)
       bg = b ?? (luminance(fg) > 0.5 ? [10, 10, 10] : BG_FALLBACK)
       isDark = luminance(bg) < 0.45
       font = "400 10px " + (cs.fontFamily || "sans-serif")
@@ -726,6 +728,8 @@ export default function ContributionSkyline({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, Hmax)
+      ctx.fillStyle = CANVAS_BG
+      ctx.fillRect(0, 0, W, Hmax)
 
       order.sort((a, c) => (wk[a] + 0.5) * sn + (dy[a] + 0.5) * cs - ((wk[c] + 0.5) * sn + (dy[c] + 0.5) * cs))
 
@@ -1257,7 +1261,7 @@ export default function ContributionSkyline({
           <div
             ref={stageRef}
             className="relative w-full overflow-hidden rounded-md outline-offset-4 has-[:focus-visible]:outline-2"
-            style={{ height: 150, outlineColor: "var(--focus-ring, var(--color-foreground, #171717))" }}
+            style={{ height: 150, background: CANVAS_BG, outlineColor: "var(--focus-ring, var(--color-foreground, #171717))" }}
           >
             <canvas
               ref={canvasRef}
@@ -1268,7 +1272,7 @@ export default function ContributionSkyline({
                 ", shown as a " + (is3d ? "3D skyline" : "heat map") + ". Use the arrow keys to read individual days."
               }
               className="absolute top-0 left-0 block outline-none"
-              style={{ maxWidth: "none", touchAction: is3d && orbit ? "pan-y" : "auto" }}
+              style={{ maxWidth: "none", background: CANVAS_BG, touchAction: is3d && orbit ? "pan-y" : "auto" }}
             />
 
             {showStats && corners && (

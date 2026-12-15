@@ -647,6 +647,18 @@ test("renders live blue GitHub activity with flat and skyline views", async ({ p
   const canvas = github.locator("canvas[role='img']");
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("aria-label", /3D skyline/);
+  const innerBackground = await canvas.evaluate((element) => {
+    const canvasElement = element as HTMLCanvasElement;
+    const context = canvasElement.getContext("2d");
+    return {
+      canvas: getComputedStyle(canvasElement).backgroundColor,
+      stage: getComputedStyle(canvasElement.parentElement!).backgroundColor,
+      corner: context ? [...context.getImageData(2, 2, 1, 1).data] : [],
+    };
+  });
+  expect(innerBackground.canvas).toBe("rgb(18, 18, 16)");
+  expect(innerBackground.stage).toBe("rgb(18, 18, 16)");
+  expect(innerBackground.corner).toEqual([18, 18, 16, 255]);
 
   const skylineButton = github.getByRole("button", { name: "3D skyline" });
   const flatButton = github.getByRole("button", { name: "Flat heat map" });

@@ -143,7 +143,7 @@ The home page has no separate Skills section. Technology names appear only as ba
 - The section heading is paired with a `View Profile` link; no leading GitHub mark is rendered.
 - It identifies the database-derived GitHub username as the owner of the activity, with no fabricated editor-status copy.
 - The contribution map uses the MIT-licensed Contribution Skyline component with a blue-only palette.
-- The GitHub chart card uses the raised surface token rather than the base canvas so the contribution panel never reads as a black hole against the page.
+- The GitHub chart card uses the raised surface token, while the inner chart viewport paints `#121210` so the visualization area stays lighter than pure black and never relies on transparent canvas compositing.
 - The flat heat map and 3D skyline share one canvas; users can switch views, hover or tap days, filter legend levels, drag to orbit in 3D and navigate with arrow keys.
 - The chart starts flat and auto-raises into 3D once on its first scroll into view. After that, scrolling never changes the view; the 2D/3D toggle is the only control, and a manual choice is preserved.
 - The component collapses stats below the chart on narrow screens and never causes page-level horizontal overflow.
