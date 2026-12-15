@@ -664,15 +664,6 @@ export function MorphingTabs({
                     )}
                   >
                     <span
-                      aria-hidden="true"
-                      className={cn(
-                        "pointer-events-none absolute inset-x-1 top-1 opacity-0 transition-opacity group-focus-visible:opacity-100",
-                        isActive
-                          ? "bottom-0 rounded-t-[1.25rem] border-x-2 border-t-2 border-white/25"
-                          : "bottom-2 rounded-[1rem] border-2 border-white/60",
-                      )}
-                    />
-                    <span
                       className={cn(
                         "min-w-0 truncate whitespace-nowrap text-center text-[13px] font-medium leading-none tracking-[-0.02em] min-[360px]:text-sm sm:text-base",
                         classNames?.label,

@@ -73,7 +73,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
               <dd className="mt-2">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="block break-words text-[15px] font-medium leading-6 text-ink decoration-white/20 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus/30"
+                  className="block break-words text-[15px] font-medium leading-6 text-ink decoration-white/20 underline-offset-4 outline-none hover:underline"
                 >
                   {emailLocal}
                   <wbr />@{emailDomain}

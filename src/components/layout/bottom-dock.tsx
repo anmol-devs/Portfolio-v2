@@ -98,7 +98,7 @@ export function BottomDock() {
                 onClick={() => handleSelect(item, index)}
                 onPointerEnter={() => router.prefetch(item.href)}
                 onFocus={() => router.prefetch(item.href)}
-                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-11 max-[520px]:flex-col max-[520px]:gap-0.5 max-[520px]:px-2.5 max-[520px]:text-[11px] max-[520px]:leading-none ${
+                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-11 max-[520px]:flex-col max-[520px]:gap-0.5 max-[520px]:px-2.5 max-[520px]:text-[11px] max-[520px]:leading-none ${
                   selected
                     ? "text-white [[data-glass-traveling]_&]:text-neutral-400"
                     : "text-neutral-400 hover:text-white"

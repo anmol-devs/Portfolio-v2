@@ -1242,7 +1242,7 @@ export default function ContributionSkyline({
                 className="relative z-10 grid h-7 w-8 cursor-pointer place-items-center rounded border-0 bg-transparent p-0 transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                 style={{
                   color: view === v ? "var(--color-background, #ffffff)" : MUTED,
-                  outlineColor: "var(--color-foreground, #171717)",
+                  outlineColor: "var(--focus-ring, var(--color-foreground, #171717))",
                 }}
               >
                 {v === "2d" ? <GridIcon /> : <CubeIcon />}
@@ -1257,7 +1257,7 @@ export default function ContributionSkyline({
           <div
             ref={stageRef}
             className="relative w-full overflow-hidden rounded-md outline-offset-4 has-[:focus-visible]:outline-2"
-            style={{ height: 150, outlineColor: "var(--color-foreground, #171717)" }}
+            style={{ height: 150, outlineColor: "var(--focus-ring, var(--color-foreground, #171717))" }}
           >
             <canvas
               ref={canvasRef}
@@ -1395,7 +1395,7 @@ export default function ContributionSkyline({
                   className="h-[11px] w-[11px] cursor-pointer rounded-[2px] border-0 p-0 transition-[background-color,transform] duration-500 hover:scale-125 focus-visible:outline-2 focus-visible:outline-offset-1 motion-reduce:transition-none"
                   style={{
                     background: c,
-                    outlineColor: "var(--color-foreground, #171717)",
+                    outlineColor: "var(--focus-ring, var(--color-foreground, #171717))",
                     boxShadow: "inset 0 0 0 1px rgba(127,127,127,0.12)",
                   }}
                 />

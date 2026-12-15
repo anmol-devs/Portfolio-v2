@@ -115,7 +115,7 @@ test("uses one crisp outline on every contact field", async ({ page }) => {
     const style = await field.evaluate((element) => {
       const computed = getComputedStyle(element);
       const focusProbe = document.createElement("span");
-      focusProbe.style.color = "color-mix(in oklab, var(--focus-highlight) 60%, transparent)";
+      focusProbe.style.color = "color-mix(in oklab, var(--focus-ring) 60%, transparent)";
       document.body.appendChild(focusProbe);
       const expectedOutlineColor = getComputedStyle(focusProbe).color;
       focusProbe.remove();
@@ -149,6 +149,55 @@ test("uses one crisp outline on every contact field", async ({ page }) => {
   await panel.getByRole("button", { name: "Next", exact: true }).click();
   await expectSingleOutline(panel.getByLabel("Your name"));
   await expectSingleOutline(panel.getByLabel("Email", { exact: true }));
+});
+
+test("uses one calm focus outline without duplicate rings on dock, tabs, and contact links", async ({ page }) => {
+  await page.goto("/contact");
+  const expectedFocusColor = async () => {
+    return page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "color-mix(in oklab, var(--focus-ring) 60%, transparent)";
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+  };
+  const expectedColor = await expectedFocusColor();
+  const expectSingleOutline = async (locator: ReturnType<typeof page.locator>) => {
+    await page.keyboard.press("Tab");
+    await locator.evaluate((element) => (element as HTMLElement).focus());
+    await expect(locator).toBeFocused();
+    await expect.poll(() => locator.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => locator.evaluate((element) => getComputedStyle(element).outlineColor)).toBe(expectedColor);
+    const style = await locator.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return {
+        focusVisible: element.matches(":focus-visible"),
+        outlineColor: computed.outlineColor,
+        outlineStyle: computed.outlineStyle,
+        outlineWidth: computed.outlineWidth,
+        boxShadow: computed.boxShadow,
+      };
+    });
+    expect(style.focusVisible).toBe(true);
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.outlineWidth).toBe("2px");
+    expect(style.outlineColor).toBe(expectedColor);
+    expect(style.boxShadow).toBe("none");
+  };
+
+  const dock = page.getByRole("navigation", { name: "Primary" });
+  await expectSingleOutline(dock.getByRole("link", { name: "Home" }));
+
+  const tablist = page.getByRole("tablist", { name: "Contact options" });
+  const panel = page.getByRole("tabpanel");
+  await expectSingleOutline(tablist.getByRole("tab", { name: "Book a call" }));
+
+  await tablist.getByRole("tab", { name: "Direct contact" }).click();
+  const directHeading = panel.getByRole("heading", { name: "Get in touch" });
+  await expect(directHeading).toBeVisible();
+  await expectSingleOutline(directHeading.locator("xpath=..").locator('a[href^="mailto:"]').first());
 });
 
 test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
