@@ -623,6 +623,27 @@ test("renders live blue GitHub activity with flat and skyline views", async ({ p
   );
   await expect(github.getByText("anmol-devs's proof of progress")).toBeVisible();
 
+  const chartBackground = await github.locator("section").first().evaluate((element) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const toRgb = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const probe = document.createElement("span");
+    probe.style.color = "var(--surface-raised)";
+    document.body.appendChild(probe);
+    const raised = getComputedStyle(probe).color;
+    probe.remove();
+    return { actual: toRgb(getComputedStyle(element).backgroundColor), raised: toRgb(raised) };
+  });
+  expect(chartBackground).not.toBeNull();
+  expect(chartBackground!.actual).toEqual(chartBackground!.raised);
+
   const canvas = github.locator("canvas[role='img']");
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("aria-label", /3D skyline/);

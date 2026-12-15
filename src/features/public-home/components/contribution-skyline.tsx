@@ -1202,7 +1202,7 @@ export default function ContributionSkyline({
       ref={rootRef}
       className={"relative w-full rounded-xl border p-4 font-sans sm:p-5 " + className}
       style={{
-        background: "var(--color-background, #ffffff)",
+        background: "var(--surface-raised, var(--color-background, #ffffff))",
         color: "var(--color-foreground, #171717)",
         borderColor: "var(--color-border, #e5e5e5)",
       }}

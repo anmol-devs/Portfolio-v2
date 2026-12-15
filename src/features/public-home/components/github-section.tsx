@@ -44,7 +44,7 @@ export function GitHubSection({ title, activity }: { title: string; activity: Gi
               palette={BLUE_PALETTE}
             />
           ) : (
-            <div role="status" className="rounded-xl border border-line bg-surface p-8 text-center">
+            <div role="status" className="rounded-xl border border-line bg-surface-raised p-8 text-center">
               <p className="font-medium text-ink">Contribution data is temporarily unavailable.</p>
               <p className="mt-2 text-sm leading-6 text-ink-muted">The live chart will return automatically after GitHub responds.</p>
               <a href={activity.profileUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">
