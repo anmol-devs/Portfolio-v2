@@ -30,7 +30,7 @@
 
 :root {
   color-scheme: dark;
-  --canvas: oklch(0.135 0.002 80);
+  --canvas: oklch(0.18 0.002 80);
   --surface: oklch(0.185 0.003 80);
   --surface-raised: oklch(0.225 0.004 80);
   --paper: oklch(0.97 0.002 80);
