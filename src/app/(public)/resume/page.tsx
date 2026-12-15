@@ -12,11 +12,10 @@ export default async function ResumePage() {
   const { site, resume } = await getResumePageData();
 
   return (
-    <section aria-labelledby="resume-heading" className="pb-24 pt-4 sm:pt-6">
+    <section aria-labelledby="resume-heading" className="pb-24 pt-24 sm:pt-32">
       <PublicContainer>
-        <p className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-ink-muted">Resume</p>
-        <div className="mt-4 border-b border-line/80 pb-6">
-          <h1 id="resume-heading" className="font-display text-[2.8rem] italic leading-[0.94] tracking-[-0.045em] sm:text-[4.4rem]">
+        <div className="border-b border-line/80 pb-6">
+          <h1 id="resume-heading" className="font-geist text-[2.8rem] leading-[0.94] tracking-[-0.045em] sm:text-[4.4rem]">
             Resume
           </h1>
           <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

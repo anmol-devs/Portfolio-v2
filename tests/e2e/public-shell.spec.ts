@@ -807,7 +807,22 @@ test("keeps the Contact dock state stable on the contact route", async ({ page }
 test("renders the resume page with an inline PDF and download actions", async ({ page }) => {
   await page.goto("/resume");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Resume" })).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "AS — Anmol Singh home" })).toHaveCount(0);
+  await expect(page.getByText("Portfolio / 2026", { exact: true })).toHaveCount(0);
+  await expect(page.locator('section[aria-labelledby="resume-heading"] p', { hasText: /^Resume$/ })).toHaveCount(0);
+
+  const heading = page.getByRole("heading", { level: 1, name: "Resume" });
+  await expect(heading).toBeVisible();
+  const headingDetails = await heading.evaluate((element) => {
+    const section = element.closest("section");
+    return {
+      fontFamily: getComputedStyle(element).fontFamily.toLowerCase(),
+      topPadding: section ? Number.parseFloat(getComputedStyle(section).paddingTop) : 0,
+    };
+  });
+  expect(headingDetails.fontFamily).toContain("geist");
+  expect(headingDetails.topPadding).toBeGreaterThanOrEqual(64);
   await expect(page.getByText("View and download my professional resume.")).toBeVisible();
 
   const frame = page.locator('iframe[title="Anmol Singh resume PDF"]');
