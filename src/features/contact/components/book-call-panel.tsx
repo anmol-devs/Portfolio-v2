@@ -14,13 +14,17 @@ import {
   Video,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { MediaImageView, ProfileView } from "@/features/public-home/types";
+import {
+  BOOKING_TIME_SLOTS,
+  BOOKING_WINDOW_DAYS,
+  dateToInputString,
+  getIndiaCalendarDate,
+} from "@/lib/contact-booking";
 import { cn } from "@/lib/cn";
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
-const TIME_SLOTS = ["9:00 AM", "9:30 AM", "11:00 AM", "1:00 PM", "3:00 PM", "4:30 PM"] as const;
-const BOOKING_WINDOW_DAYS = 40;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 type Step = "schedule" | "details" | "booked";
@@ -107,7 +111,7 @@ function calendarCells(value: Date) {
 let clientToday: Date | null = null;
 
 function getClientToday() {
-  if (!clientToday) clientToday = startOfDay(new Date());
+  if (!clientToday) clientToday = getIndiaCalendarDate();
   return clientToday;
 }
 
@@ -150,6 +154,9 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
   const [step, setStep] = useState<Step>("schedule");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const submissionIdRef = useRef("");
 
   const cells = viewMonth ? calendarCells(viewMonth) : [];
   const canGoPrev = Boolean(
@@ -170,12 +177,14 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
     setViewMonthOverride(next);
     setSelectedDateOverride(nextDate);
     setSelectedTime(null);
+    setSubmitError("");
   };
 
   const selectDay = (day: Date) => {
     if (!today || !windowEnd || !isAvailable(day, today, windowEnd)) return;
     setSelectedDateOverride(day);
     setSelectedTime(null);
+    setSubmitError("");
   };
 
   const resetBooking = () => {
@@ -186,6 +195,8 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
     setSelectedTime(null);
     setName("");
     setEmail("");
+    setSubmitError("");
+    setSubmitting(false);
     setSelectedDateOverride(next);
     setViewMonthOverride(startOfMonth(next));
   };
@@ -349,12 +360,15 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                     {formatSelectedDate(selectedDate)}
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
-                    {TIME_SLOTS.map((time) => (
+                    {BOOKING_TIME_SLOTS.map((time) => (
                       <button
                         key={time}
                         type="button"
                         aria-pressed={selectedTime === time}
-                        onClick={() => setSelectedTime(time)}
+                        onClick={() => {
+                          setSelectedTime(time);
+                          setSubmitError("");
+                        }}
                         className={cn(
                           "h-10 rounded-lg border text-sm font-medium tabular-nums transition-colors",
                           selectedTime === time
@@ -409,9 +423,38 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
 
               <form
                 className="mt-6 flex flex-1 flex-col gap-4"
-                onSubmit={(event) => {
+                onSubmit={async (event) => {
                   event.preventDefault();
-                  setStep("booked");
+                  if (submitting || !selectedTime) return;
+                  submissionIdRef.current ||= crypto.randomUUID();
+                  setSubmitting(true);
+                  setSubmitError("");
+                  try {
+                    const response = await fetch("/api/contact", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        type: "book_call",
+                        name,
+                        email,
+                        preferredDate: dateToInputString(selectedDate),
+                        preferredTime: selectedTime,
+                        website: "",
+                        submissionId: submissionIdRef.current,
+                      }),
+                    });
+                    const payload = (await response.json().catch(() => ({}))) as { error?: string; fieldError?: string };
+                    if (!response.ok) {
+                      setSubmitError(payload.fieldError ?? payload.error ?? "The booking inquiry could not be sent.");
+                      return;
+                    }
+                    submissionIdRef.current = "";
+                    setStep("booked");
+                  } catch {
+                    setSubmitError("The booking inquiry could not be sent. Try again in a moment.");
+                  } finally {
+                    setSubmitting(false);
+                  }
                 }}
               >
                 <label className="block font-geist text-[13px] font-medium text-ink-muted">
@@ -439,10 +482,15 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                 </label>
                 <button
                   type="submit"
-                  className="mt-auto h-11 w-full rounded-lg bg-ink text-sm font-medium text-canvas transition-opacity hover:opacity-90"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  className="mt-auto h-11 w-full rounded-lg bg-ink text-sm font-medium text-canvas transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-75"
                 >
                   Confirm booking
                 </button>
+                {submitError ? (
+                  <p role="alert" className="text-sm leading-5 text-red-400">{submitError}</p>
+                ) : null}
               </form>
             </motion.div>
           ) : null}

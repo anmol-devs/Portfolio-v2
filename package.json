@@ -21,6 +21,8 @@
     "db:case-studies:backfill:apply": "tsx scripts/backfill-project-case-studies.ts --apply",
     "db:music:seed": "tsx scripts/seed-music.ts",
     "db:music:seed:apply": "tsx scripts/seed-music.ts --apply",
+    "db:admin:backfill": "tsx scripts/backfill-admin-content.ts",
+    "db:admin:backfill:apply": "tsx scripts/backfill-admin-content.ts --apply",
     "db:migrate": "tsx scripts/migrate-content.ts",
     "db:migrate:apply": "tsx scripts/migrate-content.ts --apply",
     "admin:setup": "tsx --conditions=react-server scripts/setup-admin.ts",

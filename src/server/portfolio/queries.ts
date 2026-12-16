@@ -2,10 +2,14 @@ import "server-only";
 import { isValidObjectId, type Types } from "mongoose";
 import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
+import { DEFAULT_ABOUT_TITLE, getDefaultHomepageCopy } from "@/config/homepage-copy";
 import { connectDB } from "@/server/db/connection";
 import { AboutPage, Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
 import { buildMusicPlaylists } from "@/features/public-home/music-player-logic";
+import { legacyMusicIntroRichText, legacyProjectCaptionRichText, legacyProjectParagraphRichText, normalizeRichText } from "@/lib/rich-text";
+import { toRichTextParagraphs, toRichTextSpans } from "@/server/db/models/richText";
+import { getMusicLanguages } from "@/server/music/languages";
 import type {
   AboutPageData,
   AboutView,
@@ -93,7 +97,12 @@ export async function getSiteView(): Promise<SiteView> {
       availabilityNote: settings.contact.availabilityNote,
       responseTimeNote: settings.contact.responseTimeNote,
       resumeUrl: "/resume",
-      socials: socials.map((social) => ({ platform: social.platform, href: social.url })),
+      socials: (() => {
+        const platformOrder: Record<string, number> = { LinkedIn: 0, GitHub: 1, X: 2, Other: 3 };
+        return [...socials]
+          .sort((left, right) => (platformOrder[left.platform] ?? 9) - (platformOrder[right.platform] ?? 9) || left.order - right.order)
+          .map((social) => ({ platform: social.platform, label: social.label || social.platform, href: social.url }));
+      })(),
     },
     hero: {
       artwork: resolveMediaImage(mediaById, settings.hero.artworkMediaId),
@@ -104,16 +113,31 @@ export async function getSiteView(): Promise<SiteView> {
       hireLabel: settings.hero.hireLabel || DEFAULT_HIRE_LABEL,
     },
     sectionCopy: {
+      aboutTitle: settings.sectionCopy.aboutTitle || DEFAULT_ABOUT_TITLE,
       techStackTitle: settings.sectionCopy.techStackTitle || "Tech Stack",
       projectsTitle: settings.sectionCopy.projectsTitle,
       experienceTitle: settings.sectionCopy.experienceTitle,
       githubTitle: settings.sectionCopy.githubTitle,
       musicTitle: settings.sectionCopy.musicTitle || DEFAULT_MUSIC_TITLE,
       musicIntro: settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO,
+      musicIntroRich: normalizeRichText(
+        settings.sectionCopy.musicIntroRich?.length
+          ? toRichTextSpans(settings.sectionCopy.musicIntroRich)
+          : legacyMusicIntroRichText(settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO),
+      ),
       contactTitle: settings.sectionCopy.contactTitle,
       contactCta: settings.sectionCopy.contactCta,
       footerNote: settings.sectionCopy.footerNote,
     },
+    homepageCopy: (() => {
+      const defaults = getDefaultHomepageCopy();
+      const aboutParagraphs = toRichTextParagraphs(settings.homepageCopy?.aboutParagraphs);
+      const projectParagraphs = toRichTextParagraphs(settings.homepageCopy?.projectParagraphs);
+      return {
+        aboutParagraphs: aboutParagraphs.length ? aboutParagraphs : defaults.aboutParagraphs,
+        projectParagraphs: projectParagraphs.length ? projectParagraphs : defaults.projectParagraphs,
+      };
+    })(),
     seo: {
       title: settings.seo.title,
       description: settings.seo.description,
@@ -208,19 +232,32 @@ async function loadProjectsView(filter: Record<string, unknown>, limit?: number)
       .filter((image): image is HeroImageView => Boolean(image))
       .slice(0, 2);
 
+    const tagline = project.caseStudy?.tagline?.trim() || project.category || "Project";
+    const paragraphs = project.caseStudy?.paragraphs?.map((paragraph) => paragraph.trim()).filter(Boolean).length
+      ? project.caseStudy.paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean)
+      : [project.summary];
+    const imageCaptions = project.caseStudy?.imageCaptions?.map((caption) => caption.trim()).filter(Boolean).slice(0, 2).length
+      ? project.caseStudy.imageCaptions.map((caption) => caption.trim()).filter(Boolean).slice(0, 2)
+      : project.features.slice(0, 2);
+    const storedTaglineRich = toRichTextSpans(project.caseStudy?.taglineRich);
+    const storedParagraphsRich = toRichTextParagraphs(project.caseStudy?.paragraphsRich);
+    const storedCaptionsRich = toRichTextParagraphs(project.caseStudy?.imageCaptionsRich);
     return {
       id: project.slug,
       title: project.title,
       description: project.summary,
       category: project.category || "Project",
       caseStudy: {
-        tagline: project.caseStudy?.tagline?.trim() || project.category || "Project",
-        paragraphs: project.caseStudy?.paragraphs?.map((paragraph) => paragraph.trim()).filter(Boolean).length
-          ? project.caseStudy.paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean)
-          : [project.summary],
-        imageCaptions: project.caseStudy?.imageCaptions?.map((caption) => caption.trim()).filter(Boolean).slice(0, 2).length
-          ? project.caseStudy.imageCaptions.map((caption) => caption.trim()).filter(Boolean).slice(0, 2)
-          : project.features.slice(0, 2),
+        tagline,
+        taglineRich: storedTaglineRich.length ? storedTaglineRich : normalizeRichText(tagline),
+        paragraphs,
+        paragraphsRich: storedParagraphsRich.length
+          ? storedParagraphsRich.map((paragraph) => normalizeRichText(paragraph))
+          : paragraphs.map((paragraph) => legacyProjectParagraphRichText(paragraph)),
+        imageCaptions,
+        imageCaptionsRich: storedCaptionsRich.length
+          ? storedCaptionsRich.map((caption) => normalizeRichText(caption))
+          : imageCaptions.map((caption) => legacyProjectCaptionRichText(caption)),
         images: images.length ? images : cover ? [cover, cover] : [],
       },
       features: project.features,
@@ -295,6 +332,10 @@ export async function getAboutPageView(): Promise<AboutView> {
     headline: about.headline,
     introduction: about.introduction,
     paragraphs: about.paragraphs,
+    paragraphsRich: (() => {
+      const stored = toRichTextParagraphs(about.paragraphsRich);
+      return stored.length ? stored : about.paragraphs.map((paragraph) => normalizeRichText(paragraph));
+    })(),
     education: {
       degree: about.education.degree,
       institution: about.education.institution,
@@ -317,7 +358,7 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
   await connectDB();
 
   const tracks = await MusicTrack.find({ isPublished: true })
-    .select({ title: 1, artist: 1, language: 1, durationSeconds: 1, coverMediaId: 1, audioMediaId: 1, order: 1, hasLyrics: 1 })
+    .select({ title: 1, artist: 1, language: 1, durationSeconds: 1, coverMediaId: 1, audioMediaId: 1, order: 1, hasLyrics: 1, isDefault: 1 })
     .sort({ order: 1, createdAt: 1 })
     .lean();
   const mediaIds = tracks.flatMap((track) => [track.coverMediaId, track.audioMediaId]).filter(
@@ -329,6 +370,7 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
         .lean()
     : [];
   const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset]));
+  const languages = await getMusicLanguages();
 
   return buildMusicPlaylists(tracks.map((track) => {
         const coverAsset = track.coverMediaId ? mediaById.get(track.coverMediaId.toString()) : undefined;
@@ -346,9 +388,15 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
           audioUrl: audio?.url,
           audioMimeType: audio?.mimeType,
           hasLyrics: Boolean(track.hasLyrics),
+          isDefault: Boolean(track.isDefault),
           order: track.order,
         };
-      }));
+      }), languages.map((language) => ({
+        key: language.key,
+        label: language.label,
+        order: language.order,
+        isVisible: language.isVisible,
+      })));
 }
 
 export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] | null> {

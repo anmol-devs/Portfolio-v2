@@ -1,37 +1,57 @@
-import { MUSIC_LANGUAGES, MUSIC_LANGUAGE_LABELS } from "@/config/music";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
 import type { MusicLyricLine } from "@/features/public-home/types";
 
 export type OrderedMusicTrackView = MusicTrackView & { order: number };
 
-export function buildMusicPlaylists(tracks: readonly OrderedMusicTrackView[]): MusicPlaylistView[] {
-  return MUSIC_LANGUAGES.map((language) => ({
-    language,
-    label: MUSIC_LANGUAGE_LABELS[language],
-    tracks: tracks
-      .filter((track) => track.language === language)
-      .sort((left, right) => left.order - right.order)
-      .map((track) => ({
-        id: track.id,
-        title: track.title,
-        artist: track.artist,
-        language: track.language,
-        durationSeconds: track.durationSeconds,
-        cover: track.cover,
-        audioUrl: track.audioUrl,
-        audioMimeType: track.audioMimeType,
-        hasLyrics: track.hasLyrics,
-      })),
-  }));
+export type MusicLanguageView = {
+  key: string;
+  label: string;
+  order: number;
+  isVisible?: boolean;
+};
+
+export function buildMusicPlaylists(
+  tracks: readonly OrderedMusicTrackView[],
+  languages: readonly MusicLanguageView[],
+): MusicPlaylistView[] {
+  return [...languages]
+    .filter((language) => language.isVisible !== false)
+    .sort((left, right) => left.order - right.order)
+    .map((language) => ({
+      language: language.key,
+      label: language.label,
+      tracks: tracks
+        .filter((track) => track.language === language.key)
+        .sort((left, right) => left.order - right.order)
+        .map((track) => ({
+          id: track.id,
+          title: track.title,
+          artist: track.artist,
+          language: track.language,
+          durationSeconds: track.durationSeconds,
+          cover: track.cover,
+          audioUrl: track.audioUrl,
+          audioMimeType: track.audioMimeType,
+          hasLyrics: track.hasLyrics,
+          isDefault: track.isDefault,
+        })),
+    }))
+    .filter((playlist) => playlist.tracks.length > 0);
 }
 
 export type RepeatMode = "off" | "all" | "one";
 
 export function getDefaultPlaylistIndex(playlists: readonly MusicPlaylistView[]) {
-  const punjabiIndex = playlists.findIndex((playlist) => playlist.language === "punjabi" && playlist.tracks.length > 0);
-  if (punjabiIndex >= 0) return punjabiIndex;
+  return getInitialMusicSelection(playlists).playlistIndex;
+}
+
+export function getInitialMusicSelection(playlists: readonly MusicPlaylistView[]) {
+  for (let playlistIndex = 0; playlistIndex < playlists.length; playlistIndex += 1) {
+    const trackIndex = playlists[playlistIndex].tracks.findIndex((track) => track.isDefault);
+    if (trackIndex >= 0) return { playlistIndex, trackIndex };
+  }
   const firstPlayable = playlists.findIndex((playlist) => playlist.tracks.length > 0);
-  return firstPlayable >= 0 ? firstPlayable : 0;
+  return { playlistIndex: firstPlayable >= 0 ? firstPlayable : 0, trackIndex: 0 };
 }
 
 export function getAdjacentTrackIndex({

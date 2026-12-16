@@ -23,8 +23,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { formatMusicDuration, formatMusicTimeLabel } from "@/lib/music-duration";
 import {
   getAdjacentTrackIndex,
-  getDefaultPlaylistIndex,
   getEndedAction,
+  getInitialMusicSelection,
   getQueueEntries,
   getTimeProgress,
   nextRepeatMode,
@@ -49,8 +49,8 @@ const EMPTY_TRACKS: readonly MusicTrackView[] = [];
 const QUEUE_PAGE_SIZE = 3;
 
 export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlaylistView[] }) {
-  const [playlistIndex, setPlaylistIndex] = useState(() => getDefaultPlaylistIndex(playlists));
-  const [trackIndex, setTrackIndex] = useState(0);
+  const [playlistIndex, setPlaylistIndex] = useState(() => getInitialMusicSelection(playlists).playlistIndex);
+  const [trackIndex, setTrackIndex] = useState(() => getInitialMusicSelection(playlists).trackIndex);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playRequested, setPlayRequested] = useState(false);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");

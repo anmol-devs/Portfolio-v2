@@ -1,11 +1,13 @@
 import { Schema, type Document } from "mongoose";
 import { getModel } from "@/server/db/model";
+import { richTextParagraphSchema, type StoredRichTextParagraph } from "@/server/db/models/richText";
 
 export interface IAboutPage extends Document {
   key: "about";
   headline: string;
   introduction: string;
   paragraphs: string[];
+  paragraphsRich: StoredRichTextParagraph[];
   education: {
     degree: string;
     institution: string;
@@ -52,6 +54,7 @@ const aboutPageSchema = new Schema<IAboutPage>(
         message: "About page requires at least one non-empty paragraph",
       },
     },
+    paragraphsRich: { type: [richTextParagraphSchema], default: () => [] },
     education: { type: educationSchema, required: true },
     currentFocus: { type: String, required: true, trim: true, maxlength: 300 },
     principles: {

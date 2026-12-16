@@ -1,9 +1,18 @@
 import "server-only";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
+import { DEFAULT_ABOUT_TITLE, getDefaultHomepageCopy } from "@/config/homepage-copy";
 import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
+import {
+  legacyMusicIntroRichText,
+  legacyProjectCaptionRichText,
+  legacyProjectParagraphRichText,
+  normalizeRichText,
+  richTextToPlain,
+} from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
 import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { toRichTextParagraphs, toRichTextSpans } from "@/server/db/models/richText";
 import type {
   AboutAdminData,
   ExperienceAdminData,
@@ -19,6 +28,9 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
   const settings = await SiteSettings.findOne({ key: "site" }).lean();
   if (!settings) throw new Error("Site settings are not configured.");
 
+  const defaultHomepage = getDefaultHomepageCopy();
+  const aboutParagraphs = toRichTextParagraphs(settings.homepageCopy?.aboutParagraphs);
+  const projectParagraphs = toRichTextParagraphs(settings.homepageCopy?.projectParagraphs);
   return {
     ownerName: settings.ownerName,
     professionalTitle: settings.professionalTitle,
@@ -44,9 +56,21 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
     githubTitle: settings.sectionCopy.githubTitle,
     musicTitle: settings.sectionCopy.musicTitle || DEFAULT_MUSIC_TITLE,
     musicIntro: settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO,
+    musicIntroRich: normalizeRichText(
+      settings.sectionCopy.musicIntroRich?.length
+        ? toRichTextSpans(settings.sectionCopy.musicIntroRich)
+        : legacyMusicIntroRichText(settings.sectionCopy.musicIntro || DEFAULT_MUSIC_INTRO),
+    ),
     contactTitle: settings.sectionCopy.contactTitle,
     contactCta: settings.sectionCopy.contactCta,
     footerNote: settings.sectionCopy.footerNote,
+    aboutTitle: settings.sectionCopy.aboutTitle || DEFAULT_ABOUT_TITLE,
+    homepageAboutParagraphs: aboutParagraphs.length ? aboutParagraphs : defaultHomepage.aboutParagraphs,
+    homepageProjectParagraphs: projectParagraphs.length ? projectParagraphs : defaultHomepage.projectParagraphs,
+    heroArtworkMediaId: settings.hero.artworkMediaId?.toString() ?? "",
+    heroPortraitMediaId: settings.hero.portraitMediaId?.toString() ?? "",
+    resumeMediaId: settings.resume?.mediaId?.toString() ?? "",
+    resumeFileName: settings.resume?.fileName ?? "",
   };
 }
 
@@ -59,6 +83,10 @@ export async function getAboutForAdmin(): Promise<AboutAdminData> {
     headline: about.headline,
     introduction: about.introduction,
     paragraphs: [...about.paragraphs],
+    paragraphsRich: (() => {
+      const stored = toRichTextParagraphs(about.paragraphsRich);
+      return stored.length ? stored : about.paragraphs.map((paragraph) => normalizeRichText(paragraph));
+    })(),
     educationDegree: about.education.degree,
     educationInstitution: about.education.institution,
     educationDetail: about.education.detail,
@@ -68,16 +96,52 @@ export async function getAboutForAdmin(): Promise<AboutAdminData> {
   };
 }
 
+function mapProjectRich(caseStudy: {
+  tagline?: string;
+  taglineRich?: unknown;
+  paragraphs?: string[];
+  paragraphsRich?: unknown;
+  imageCaptions?: string[];
+  imageCaptionsRich?: unknown;
+} | undefined) {
+  const storedTagline = toRichTextSpans(caseStudy?.taglineRich);
+  const storedParagraphs = toRichTextParagraphs(caseStudy?.paragraphsRich);
+  const storedCaptions = toRichTextParagraphs(caseStudy?.imageCaptionsRich);
+  const paragraphs = caseStudy?.paragraphs?.length
+    ? caseStudy.paragraphs
+    : storedParagraphs.map((paragraph) => richTextToPlain(paragraph));
+  const captions = caseStudy?.imageCaptions?.length
+    ? caseStudy.imageCaptions
+    : storedCaptions.map((caption) => richTextToPlain(caption));
+  const tagline = caseStudy?.tagline ?? (storedTagline.length ? richTextToPlain(storedTagline) : "");
+  return {
+    caseStudyTaglineRich: storedTagline.length ? storedTagline : normalizeRichText(tagline),
+    caseStudyParagraphsRich: paragraphs.map((paragraph, index) => (
+      storedParagraphs[index]?.length ? normalizeRichText(storedParagraphs[index]) : legacyProjectParagraphRichText(paragraph)
+    )),
+    caseStudyImageCaptionsRich: captions.map((caption, index) => (
+      storedCaptions[index]?.length ? normalizeRichText(storedCaptions[index]) : legacyProjectCaptionRichText(caption)
+    )),
+  };
+}
+
 export async function getProjectsForAdmin(): Promise<ProjectAdminData[]> {
   await connectDB();
   const projects = await Project.find().sort({ order: 1, publishedAt: -1 }).lean();
+  const coverIds = projects.map((project) => project.coverMediaId).filter((id): id is Types.ObjectId => Boolean(id));
+  const covers = coverIds.length
+    ? await MediaAsset.find({ _id: { $in: coverIds }, status: "active", kind: "image" }).select({ url: 1 }).lean()
+    : [];
+  const coverMap = new Map(covers.map((asset) => [asset._id.toString(), asset.url]));
   return projects.map((project) => ({
     id: project._id.toString(),
+    coverUrl: project.coverMediaId ? coverMap.get(project.coverMediaId.toString()) : undefined,
     slug: project.slug,
     title: project.title,
     summary: project.summary,
     category: project.category,
     caseStudyTagline: project.caseStudy?.tagline ?? "",
+    ...mapProjectRich(project.caseStudy),
     caseStudyParagraphs: [...(project.caseStudy?.paragraphs ?? [])],
     caseStudyImageCaptions: [...(project.caseStudy?.imageCaptions ?? [])],
     caseStudyGalleryMediaIds: (project.caseStudy?.galleryMediaIds ?? []).map((id) => id.toString()),
@@ -99,13 +163,18 @@ export async function getProjectForAdmin(id: string): Promise<ProjectAdminData |
   await connectDB();
   const project = await Project.findById(id).lean();
   if (!project) return null;
+  const cover = project.coverMediaId
+    ? await MediaAsset.findOne({ _id: project.coverMediaId, status: "active", kind: "image" }).select({ url: 1 }).lean()
+    : null;
   return {
     id: project._id.toString(),
+    coverUrl: cover?.url,
     slug: project.slug,
     title: project.title,
     summary: project.summary,
     category: project.category,
     caseStudyTagline: project.caseStudy?.tagline ?? "",
+    ...mapProjectRich(project.caseStudy),
     caseStudyParagraphs: [...(project.caseStudy?.paragraphs ?? [])],
     caseStudyImageCaptions: [...(project.caseStudy?.imageCaptions ?? [])],
     caseStudyGalleryMediaIds: (project.caseStudy?.galleryMediaIds ?? []).map((id) => id.toString()),
@@ -133,6 +202,32 @@ export async function getProjectCoverOptions(): Promise<ProjectCoverOption[]> {
     label: asset.altText ? `${asset.fileName} — ${asset.altText}` : asset.fileName,
     url: asset.url,
   }));
+}
+
+export async function getSettingsMediaOptions() {
+  await connectDB();
+  const [images, documents] = await Promise.all([
+    MediaAsset.find({ status: "active", kind: "image" })
+      .sort({ createdAt: -1 })
+      .select({ fileName: 1, altText: 1, url: 1 })
+      .lean(),
+    MediaAsset.find({ status: "active", kind: "document", mimeType: "application/pdf" })
+      .sort({ createdAt: -1 })
+      .select({ fileName: 1, url: 1 })
+      .lean(),
+  ]);
+  return {
+    imageOptions: images.map<ProjectCoverOption>((asset) => ({
+      id: asset._id.toString(),
+      label: asset.altText ? `${asset.fileName} — ${asset.altText}` : asset.fileName,
+      url: asset.url,
+    })),
+    resumeOptions: documents.map<ProjectCoverOption>((asset) => ({
+      id: asset._id.toString(),
+      label: asset.fileName,
+      url: asset.url,
+    })),
+  };
 }
 
 export async function getTechStackForAdmin(): Promise<TechStackAdminData[]> {
@@ -211,6 +306,7 @@ export async function getSocialLinksForAdmin(): Promise<SocialLinkAdminData[]> {
   return socials.map((social) => ({
     id: social._id.toString(),
     platform: social.platform,
+    label: social.label ?? "",
     url: social.url,
     isActive: social.isActive,
     order: social.order,
@@ -226,6 +322,7 @@ export async function getSocialLinkForAdmin(id: string): Promise<SocialLinkAdmin
   return {
     id: social._id.toString(),
     platform: social.platform,
+    label: social.label ?? "",
     url: social.url,
     isActive: social.isActive,
     order: social.order,

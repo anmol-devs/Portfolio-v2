@@ -1,32 +1,17 @@
 import { PublicContainer } from "@/components/ui/public-container";
+import { RichText } from "@/components/ui/rich-text";
 import { LiveWatchFace } from "@/features/public-home/components/live-watch-face";
 import { MusicPlayerCard } from "@/features/public-home/components/music-player-card";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
 import type { MusicPlaylistView } from "@/features/public-home/types";
+import { legacyMusicIntroRichText, type RichText as RichTextValue } from "@/lib/rich-text";
 
-function MusicIntro({ intro }: { intro: string }) {
-  const trimmed = intro.trim();
-  const sentenceMatch = trimmed.match(/^(.+?[.!?])(?:\s+|$)([\s\S]*)$/);
-  const firstSentence = sentenceMatch?.[1] ?? trimmed;
-  const rest = sentenceMatch?.[2]?.trim() ?? "";
-  const lastWordMatch = rest.match(/^(.*?)([\p{L}\p{N}’'-]+)([.!?]?)$/u);
-
+function MusicIntro({ intro }: { intro: string | RichTextValue }) {
+  const rich = typeof intro === "string" ? legacyMusicIntroRichText(intro) : intro;
   return (
     <div className="editorial-prose">
       <p className="mt-2 max-w-[42rem] text-sm leading-6 sm:text-base">
-        <span className="prose-emphasis">{firstSentence}</span>
-        {rest ? (
-          <>
-            {" "}
-            {lastWordMatch ? (
-              <>
-                {lastWordMatch[1]}
-                <span className="prose-emphasis underline decoration-white/35 decoration-dashed decoration-1 underline-offset-4">{lastWordMatch[2]}</span>
-                {lastWordMatch[3]}
-              </>
-            ) : rest}
-          </>
-        ) : null}
+        <RichText value={rich} />
       </p>
     </div>
   );
@@ -38,7 +23,7 @@ export function MusicWatchSection({
   playlists,
 }: {
   title: string;
-  intro: string;
+  intro: string | RichTextValue;
   playlists: readonly MusicPlaylistView[];
 }) {
   return (

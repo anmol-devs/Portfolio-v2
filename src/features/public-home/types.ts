@@ -1,7 +1,10 @@
-export type SocialPlatform = "LinkedIn" | "GitHub" | "X";
+import type { RichText } from "@/lib/rich-text";
+
+export type SocialPlatform = "LinkedIn" | "GitHub" | "X" | "Other";
 
 export type SocialLinkView = {
   platform: SocialPlatform;
+  label?: string;
   href: string;
 };
 
@@ -12,8 +15,11 @@ export type ProjectView = {
   category: string;
   caseStudy: {
     tagline: string;
+    taglineRich: RichText;
     paragraphs: readonly string[];
+    paragraphsRich: readonly RichText[];
     imageCaptions: readonly string[];
+    imageCaptionsRich: readonly RichText[];
     images: readonly MediaImageView[];
   };
   features: readonly string[];
@@ -61,18 +67,17 @@ export type MediaImageView = {
   alt: string;
 };
 
-export type MusicLanguage = import("@/config/music").MusicLanguage;
-
 export type MusicTrackView = {
   id: string;
   title: string;
   artist: string;
-  language: MusicLanguage;
+  language: string;
   durationSeconds?: number;
   cover?: MediaImageView;
   audioUrl?: string;
   audioMimeType?: string;
   hasLyrics: boolean;
+  isDefault?: boolean;
 };
 
 export type MusicLyricLine = {
@@ -81,7 +86,7 @@ export type MusicLyricLine = {
 };
 
 export type MusicPlaylistView = {
-  language: MusicLanguage;
+  language: string;
   label: string;
   tracks: readonly MusicTrackView[];
 };
@@ -96,12 +101,14 @@ export type HeroView = {
 };
 
 export type SectionCopyView = {
+  aboutTitle: string;
   techStackTitle: string;
   projectsTitle: string;
   experienceTitle: string;
   githubTitle: string;
   musicTitle: string;
   musicIntro: string;
+  musicIntroRich: RichText;
   contactTitle: string;
   contactCta: string;
   footerNote: string;
@@ -124,6 +131,10 @@ export type SiteView = {
   profile: ProfileView;
   hero: HeroView;
   sectionCopy: SectionCopyView;
+  homepageCopy: {
+    aboutParagraphs: readonly RichText[];
+    projectParagraphs: readonly RichText[];
+  };
   seo: SeoView;
 };
 
@@ -131,6 +142,7 @@ export type AboutView = {
   headline: string;
   introduction: string;
   paragraphs: readonly string[];
+  paragraphsRich: readonly RichText[];
   education: {
     degree: string;
     institution: string;

@@ -14,6 +14,7 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
   adminUpload: { id: "admin-upload", limit: 20, windowSeconds: 60 * 60 },
   adminMutation: { id: "admin-mutation", limit: 60, windowSeconds: 60 },
   cspReport: { id: "csp-report", limit: 30, windowSeconds: 60 },
+  analyticsPageview: { id: "analytics-pageview", limit: 120, windowSeconds: 60 },
 } satisfies Record<string, RateLimitPolicy>);
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;

@@ -1,3 +1,5 @@
+import type { RichText } from "@/lib/rich-text";
+
 export type ProjectAdminStatus = "draft" | "published" | "archived";
 
 export type SettingsAdminData = {
@@ -26,12 +28,21 @@ export type SettingsAdminData = {
   contactTitle: string;
   contactCta: string;
   footerNote: string;
+  aboutTitle: string;
+  musicIntroRich: RichText;
+  homepageAboutParagraphs: RichText[];
+  homepageProjectParagraphs: RichText[];
+  heroArtworkMediaId: string;
+  heroPortraitMediaId: string;
+  resumeMediaId: string;
+  resumeFileName: string;
 };
 
 export type AboutAdminData = {
   headline: string;
   introduction: string;
   paragraphs: string[];
+  paragraphsRich: RichText[];
   educationDegree: string;
   educationInstitution: string;
   educationDetail: string;
@@ -42,13 +53,17 @@ export type AboutAdminData = {
 
 export type ProjectAdminData = {
   id: string;
+  coverUrl?: string;
   slug: string;
   title: string;
   summary: string;
   category: string;
   caseStudyTagline: string;
+  caseStudyTaglineRich: RichText;
   caseStudyParagraphs: string[];
+  caseStudyParagraphsRich: RichText[];
   caseStudyImageCaptions: string[];
+  caseStudyImageCaptionsRich: RichText[];
   caseStudyGalleryMediaIds: string[];
   features: string[];
   technologies: string[];
@@ -95,7 +110,8 @@ export type ExperienceAdminData = {
 
 export type SocialLinkAdminData = {
   id: string;
-  platform: "LinkedIn" | "GitHub" | "X";
+  platform: "LinkedIn" | "GitHub" | "X" | "Other";
+  label: string;
   url: string;
   isActive: boolean;
   order: number;

@@ -12,11 +12,11 @@ export default async function HomePage() {
   return (
     <>
       <ProfileHero profile={site.profile} hero={site.hero} />
-      <AboutSection />
-      <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} />
+      <AboutSection title={site.sectionCopy.aboutTitle} paragraphs={site.homepageCopy.aboutParagraphs} />
+      <ProjectsSection projects={projects} title={site.sectionCopy.projectsTitle} paragraphs={site.homepageCopy.projectParagraphs} />
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
       <GitHubSection title={site.sectionCopy.githubTitle} activity={githubActivity} />
-      <MusicWatchSection title={site.sectionCopy.musicTitle} intro={site.sectionCopy.musicIntro} playlists={music} />
+      <MusicWatchSection title={site.sectionCopy.musicTitle} intro={site.sectionCopy.musicIntroRich} playlists={music} />
     </>
   );
 }

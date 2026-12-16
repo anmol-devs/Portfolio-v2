@@ -1,15 +1,16 @@
 import { Schema, type Document, type Types } from "mongoose";
-import { MUSIC_LANGUAGES, type MusicLanguage } from "@/config/music";
 import { getModel } from "@/server/db/model";
 import type { TimedLyricLine } from "@/server/music/lyrics";
 
 export interface IMusicTrack extends Document {
   title: string;
   artist: string;
-  language: MusicLanguage;
+  language: string;
   coverMediaId?: Types.ObjectId;
   audioMediaId?: Types.ObjectId;
   durationSeconds?: number;
+  isDefault: boolean;
+  lyricsFileName?: string;
   lyrics?: TimedLyricLine[];
   hasLyrics: boolean;
   order: number;
@@ -22,10 +23,19 @@ const musicTrackSchema = new Schema<IMusicTrack>(
   {
     title: { type: String, required: true, trim: true, maxlength: 160 },
     artist: { type: String, required: true, trim: true, maxlength: 240 },
-    language: { type: String, enum: MUSIC_LANGUAGES, required: true, index: true },
+  language: {
+    type: String,
+    required: true,
+    index: true,
+    lowercase: true,
+    trim: true,
+    match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Language key must be URL-safe"],
+  },
     coverMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     audioMediaId: { type: Schema.Types.ObjectId, ref: "MediaAsset" },
     durationSeconds: { type: Number, min: 0.1 },
+  isDefault: { type: Boolean, default: false },
+  lyricsFileName: { type: String, trim: true, maxlength: 180 },
     lyrics: {
       type: [new Schema({
         timeSeconds: { type: Number, required: true, min: 0 },
@@ -42,6 +52,7 @@ const musicTrackSchema = new Schema<IMusicTrack>(
 
 musicTrackSchema.index({ language: 1, title: 1, artist: 1 }, { unique: true });
 musicTrackSchema.index({ language: 1, isPublished: 1, order: 1 });
+musicTrackSchema.index({ isDefault: 1 }, { unique: true, partialFilterExpression: { isDefault: true } });
 
 musicTrackSchema.pre("validate", function () {
   this.title = this.title.trim();

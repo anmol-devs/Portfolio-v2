@@ -13,7 +13,9 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
   const objectIds = validIds.map((id) => new Types.ObjectId(id));
   const [settings, projects, musicTracks] = await Promise.all([
     SiteSettings.findOne({ key: "site" }).lean(),
-    Project.find({ coverMediaId: { $in: objectIds } }).select({ title: 1, coverMediaId: 1 }).lean(),
+    Project.find({ $or: [{ coverMediaId: { $in: objectIds } }, { "caseStudy.galleryMediaIds": { $in: objectIds } }] })
+      .select({ title: 1, coverMediaId: 1, "caseStudy.galleryMediaIds": 1 })
+      .lean(),
     MusicTrack.find({
       $or: [{ coverMediaId: { $in: objectIds } }, { audioMediaId: { $in: objectIds } }],
     })
@@ -34,7 +36,12 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
     add(settings.hero.portraitMediaId, "Hero portrait");
     add(settings.resume.mediaId, "Current resume");
   }
-  for (const project of projects) add(project.coverMediaId, `Project cover: ${project.title}`);
+  for (const project of projects) {
+    add(project.coverMediaId, `Project cover: ${project.title}`);
+    for (const galleryId of project.caseStudy?.galleryMediaIds ?? []) {
+      add(galleryId, `Project gallery: ${project.title}`);
+    }
+  }
   for (const [id, labels] of collectMusicReferenceLabels(musicTracks)) {
     for (const label of labels) add(id, label);
   }

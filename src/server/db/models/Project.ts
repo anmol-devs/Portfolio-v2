@@ -1,6 +1,8 @@
 import { Schema, type Document, type Types } from "mongoose";
+import type { RichText } from "@/lib/rich-text";
 import { getModel } from "@/server/db/model";
 import { isOptionalHttpUrl } from "@/server/db/validation";
+import { richTextParagraphSchema, richTextSpanSchema, type StoredRichTextParagraph } from "@/server/db/models/richText";
 
 export type ProjectStatus = "draft" | "published" | "archived";
 export type ProjectLaunchStatus = "live" | "building";
@@ -10,6 +12,9 @@ export type ProjectCaseStudy = {
   paragraphs: string[];
   imageCaptions?: string[];
   galleryMediaIds?: Types.ObjectId[];
+  taglineRich?: RichText;
+  paragraphsRich?: StoredRichTextParagraph[];
+  imageCaptionsRich?: StoredRichTextParagraph[];
 };
 
 export interface IProject extends Document {
@@ -46,8 +51,11 @@ const projectSchema = new Schema<IProject>(
     category: { type: String, required: true, trim: true, maxlength: 80, default: "Project" },
     caseStudy: {
       tagline: { type: String, trim: true, maxlength: 90 },
+      taglineRich: { type: [richTextSpanSchema], default: undefined },
       paragraphs: { type: [String], default: [] },
+      paragraphsRich: { type: [richTextParagraphSchema], default: undefined },
       imageCaptions: { type: [String], default: [] },
+      imageCaptionsRich: { type: [richTextParagraphSchema], default: undefined },
       galleryMediaIds: { type: [Schema.Types.ObjectId], ref: "MediaAsset", default: [] },
     },
     features: { type: [String], default: [] },

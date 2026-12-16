@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { normalizeRichText, richTextToPlain } from "@/lib/rich-text";
 import {
   aboutContentSchema,
   cleanStringList,
   experienceContentSchema,
+  homepageSelectionIssue,
   normalizeOrderUpdates,
   parseDateInput,
   planOrderMove,
@@ -46,6 +48,19 @@ describe("admin content schemas", () => {
       contactTitle: "Contact",
       contactCta: "Let's talk",
       footerNote: "Designed & built with intent",
+      aboutTitle: "About",
+      musicIntroRich: normalizeRichText("Music keeps me in flow. Time reminds me of the goal."),
+      homepageAboutParagraphs: [
+        normalizeRichText("I like the part where a problem is still messy and open to careful exploration."),
+        normalizeRichText("Most of what I build starts with curiosity and follows ideas into useful products."),
+      ],
+      homepageProjectParagraphs: [
+        normalizeRichText("I build products around a real problem and carry them through to something useful."),
+        normalizeRichText("The system stays understandable, the interface stays clear, and the details hold up over time."),
+      ],
+      heroArtworkMediaId: "",
+      heroPortraitMediaId: "",
+      resumeMediaId: "",
     };
     expect(settingsContentSchema.safeParse(valid).success).toBe(true);
     expect(settingsContentSchema.safeParse({ ...valid, contactEmail: "invalid" }).success).toBe(false);
@@ -58,7 +73,11 @@ describe("admin content schemas", () => {
     const valid = {
       headline: "Some headline",
       introduction: "A short introduction with enough detail.",
-      paragraphs: ["First paragraph with useful detail.", "Second paragraph with useful detail.", "Third paragraph with useful detail."],
+      paragraphsRich: [
+        normalizeRichText("First paragraph with useful detail and enough context."),
+        normalizeRichText("Second paragraph with useful detail and enough context."),
+        normalizeRichText("Third paragraph with useful detail and enough context."),
+      ],
       educationDegree: "B.Tech",
       educationInstitution: "University",
       educationDetail: "9.0 CGPA",
@@ -68,7 +87,7 @@ describe("admin content schemas", () => {
       principleDescriptions: ["Explain the principle clearly."],
     };
     expect(aboutContentSchema.safeParse(valid).success).toBe(true);
-    expect(aboutContentSchema.safeParse({ ...valid, paragraphs: ["one", "two"] }).success).toBe(false);
+    expect(aboutContentSchema.safeParse({ ...valid, paragraphsRich: valid.paragraphsRich.slice(0, 2) }).success).toBe(false);
     expect(aboutContentSchema.safeParse({ ...valid, principleTitles: [], principleDescriptions: [] }).success).toBe(false);
   });
 
@@ -78,16 +97,19 @@ describe("admin content schemas", () => {
       title: "StayWise.ai",
       summary: "A full-stack hotel booking product with AI-assisted recommendations.",
       category: "Full-stack app",
-      caseStudyTagline: "AI hotel booking, end to end",
-      caseStudyParagraphs: [
-        "StayWise.ai helps visitors discover hotels through AI-assisted recommendations and a direct search flow.",
-        "The product combines booking, payments, verified reviews and management tools in one application.",
-        "Redis-backed services keep repeated data paths responsive while MongoDB stores the underlying records.",
+      caseStudyTaglineRich: normalizeRichText("AI hotel booking, end to end"),
+      caseStudyParagraphsRich: [
+        normalizeRichText("StayWise.ai helps visitors discover hotels through AI-assisted recommendations and a direct search flow."),
+        normalizeRichText("The product combines booking, payments, verified reviews and management tools in one application."),
+        normalizeRichText("Redis-backed services keep repeated data paths responsive while MongoDB stores the underlying records."),
       ],
-      caseStudyImageCaptions: ["AI hotel discovery and matching", "Booking and management dashboard"],
+      caseStudyImageCaptionsRich: [
+        normalizeRichText("AI hotel discovery and matching"),
+        normalizeRichText("Booking and management dashboard"),
+      ],
       caseStudyGalleryMediaIds: ["0123456789abcdef01234567", "89abcdef0123456789abcdef"],
       features: ["AI recommendations"],
-      technologies: ["React", "Node.js"],
+      technologies: ["React", "Node.js", "MongoDB"],
       liveUrl: "https://example.com",
       githubUrl: "https://github.com/example/repo",
       status: "published",
@@ -101,10 +123,24 @@ describe("admin content schemas", () => {
     expect(projectContentSchema.safeParse({ ...valid, slug: "Bad Slug" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, launchStatus: "retired" }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, coverMediaId: "not-an-id" }).success).toBe(false);
-    expect(projectContentSchema.safeParse({ ...valid, caseStudyTagline: "" }).success).toBe(false);
-    expect(projectContentSchema.safeParse({ ...valid, caseStudyParagraphs: [] }).success).toBe(false);
-    expect(projectContentSchema.safeParse({ ...valid, caseStudyImageCaptions: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyTaglineRich: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyParagraphsRich: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, caseStudyImageCaptionsRich: [] }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, caseStudyGalleryMediaIds: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js"] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js", "MongoDB", "Redis"] }).success).toBe(true);
+    expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js", "MongoDB", "Redis", "Python"] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({
+      ...valid,
+      status: "draft",
+      isFeatured: false,
+      caseStudyParagraphsRich: [],
+      caseStudyImageCaptionsRich: [],
+      caseStudyGalleryMediaIds: ["0123456789abcdef01234567"],
+      technologies: ["React"],
+    }).success).toBe(true);
+    expect(projectContentSchema.safeParse({ ...valid, status: "draft", isFeatured: true }).success).toBe(false);
+    expect(richTextToPlain(projectContentSchema.safeParse(valid).data?.caseStudyTaglineRich)).toBe("AI hotel booking, end to end");
   });
 
   it("validates Experience dates and contribution rules", () => {
@@ -130,6 +166,8 @@ describe("admin content schemas", () => {
     expect(socialLinkContentSchema.safeParse({ platform: "GitHub", url: "https://github.com/example", isActive: true }).success).toBe(true);
     expect(socialLinkContentSchema.safeParse({ platform: "Facebook", url: "https://example.com", isActive: true }).success).toBe(false);
     expect(socialLinkContentSchema.safeParse({ platform: "X", url: "javascript:alert(1)", isActive: true }).success).toBe(false);
+    expect(socialLinkContentSchema.safeParse({ platform: "Other", label: "Dribbble", url: "https://dribbble.com/example", isActive: true }).success).toBe(true);
+    expect(socialLinkContentSchema.safeParse({ platform: "Other", label: "", url: "https://dribbble.com/example", isActive: true }).success).toBe(false);
   });
 
   it("validates Tech Stack labels and icon keys", () => {
@@ -164,5 +202,15 @@ describe("project ordering", () => {
       { id: "b", order: 1 },
       { id: "c", order: 2 },
     ]);
+  });
+});
+
+describe("homepage project selection", () => {
+  it("allows only published projects and enforces the three-project cap", () => {
+    expect(homepageSelectionIssue({ status: "published", isFeatured: true, otherFeaturedCount: 2 })).toBeNull();
+    expect(homepageSelectionIssue({ status: "published", isFeatured: false, otherFeaturedCount: 3 })).toBeNull();
+    expect(homepageSelectionIssue({ status: "draft", isFeatured: true, otherFeaturedCount: 0 })).toMatch(/published/i);
+    expect(homepageSelectionIssue({ status: "archived", isFeatured: true, otherFeaturedCount: 0 })).toMatch(/published/i);
+    expect(homepageSelectionIssue({ status: "published", isFeatured: true, otherFeaturedCount: 3 })).toMatch(/three/);
   });
 });

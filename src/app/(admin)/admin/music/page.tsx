@@ -1,67 +1,57 @@
 import Link from "next/link";
-import { Container } from "@/components/ui/container";
+import { AdminContainer } from "@/features/admin/components/admin-container";
 import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
+import { MusicLanguageFilter } from "@/features/admin/music/components/music-language-filter";
 import { MusicTracksTable } from "@/features/admin/music/components/music-tracks-table";
-import { getMusicTracksForAdmin } from "@/server/admin/music/queries";
-import type { MusicLanguageFilter } from "@/server/admin/music/types";
-import { MUSIC_LANGUAGES, MUSIC_LANGUAGE_LABELS } from "@/config/music";
 import { requireAdmin } from "@/server/auth/access";
+import { getMusicLanguagesForAdmin, getMusicTracksForAdmin } from "@/server/admin/music/queries";
 
 export const instant = false;
 
-export default async function AdminMusicPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ language?: string }>;
-}) {
+export default async function AdminMusicPage({ searchParams }: { searchParams: Promise<{ language?: string; error?: string }> }) {
   await requireAdmin();
   const params = await searchParams;
-  const filter: MusicLanguageFilter = MUSIC_LANGUAGES.find((language) => language === params.language) ?? "all";
-  const tracks = await getMusicTracksForAdmin();
+  const [tracks, languages] = await Promise.all([getMusicTracksForAdmin(), getMusicLanguagesForAdmin()]);
+  const filter = params.language && languages.some((language) => language.key === params.language) ? params.language : "all";
   const filtered = filter === "all" ? tracks : tracks.filter((track) => track.language === filter);
-  const counts = MUSIC_LANGUAGES.map((language) => ({
-    language,
-    count: tracks.filter((track) => track.language === language).length,
-  }));
-  const missingAudio = tracks.filter((track) => !track.audioUrl).length;
+  const audioReady = tracks.filter((track) => Boolean(track.audioUrl)).length;
+  const lyricsReady = tracks.filter((track) => track.hasLyrics).length;
+  const defaultTrack = tracks.find((track) => track.isDefault);
+  const errorMessage = params.error === "default-unpublished" ? "Publish a track before making it the default." : "";
 
   return (
-    <Container className="py-10 sm:py-14">
+    <AdminContainer>
       <AdminPageHeader
-        eyebrow="Content management"
+        eyebrow="Music"
         title="Music."
-        description="Manage the supplied Punjabi and Hindi playlists, attach licensed audio and artwork, and order tracks without changing their names or artists."
-        actions={<Link href="/admin/music/new" className="inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink transition-colors hover:bg-paper/90">New track</Link>}
+        description="Manage playlist languages, default playback, track order, covers, licensed audio, and synchronized LRC lyrics. Durations are read from uploaded audio."
+        actions={
+          <>
+            <Link href="/admin/music/languages" className="inline-flex min-h-10 items-center rounded-full border border-white/10 bg-surface px-4 text-sm text-ink-muted transition-colors hover:text-ink">Manage languages</Link>
+            <Link href="/admin/music/new" className="inline-flex min-h-10 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink transition-opacity hover:opacity-90">New track</Link>
+          </>
+        }
       />
 
-      <div className="mt-8 grid gap-3 sm:max-w-2xl sm:grid-cols-3">
-        {counts.map(({ language, count }) => (
-          <div key={language} className="rounded-2xl border border-line/70 bg-surface p-4">
-            <p className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{MUSIC_LANGUAGE_LABELS[language]}</p>
-            <p className="mt-2 font-display text-3xl text-ink">{count}</p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["Total tracks", tracks.length, `${languages.length} languages`],
+          ["Audio ready", audioReady, `${tracks.length - audioReady} awaiting audio`],
+          ["Lyrics ready", lyricsReady, "timed LRC attached"],
+          ["Default track", defaultTrack?.title ?? "First published", defaultTrack ? `${defaultTrack.artist} · ${defaultTrack.language}` : "fallback order"],
+        ].map(([label, value, note], index) => (
+          <div key={String(label)} className={index === 3 ? "min-w-0 rounded-[24px] border border-white/10 bg-[#121210] p-5" : "min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5"}>
+            <p className="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
+            <p className={`mt-3 font-geist font-semibold leading-none tracking-[-0.04em] text-ink ${index === 3 ? "truncate text-2xl" : "text-3xl"}`} title={typeof value === "string" ? value : undefined}>{value}</p>
+            <p className="mt-2 truncate text-xs text-ink-muted">{note}</p>
           </div>
         ))}
-        <div className="rounded-2xl border border-accent/30 bg-accent/5 p-4">
-          <p className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">Awaiting audio</p>
-          <p className="mt-2 font-display text-3xl text-ink">{missingAudio}</p>
-        </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/music" className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${filter === "all" ? "border-ink text-ink" : "border-line text-ink-muted"}`}>All</Link>
-          {MUSIC_LANGUAGES.map((language) => (
-            <Link key={language} href={`/admin/music?language=${language}`} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${filter === language ? "border-ink text-ink" : "border-line text-ink-muted"}`}>
-              {MUSIC_LANGUAGE_LABELS[language]}
-            </Link>
-          ))}
-        </div>
-        {missingAudio > 0 ? (
-          <p className="text-xs leading-5 text-ink-muted">Playback stays disabled until licensed files are attached.</p>
-        ) : null}
-      </div>
+      {errorMessage ? <p role="alert" className="mt-5 rounded-2xl border border-red-400/30 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">{errorMessage}</p> : null}
 
-      <div className="mt-5"><MusicTracksTable tracks={filtered} filter={filter} /></div>
-    </Container>
+      <div className="mt-5"><MusicLanguageFilter languages={languages} filter={filter} /></div>
+      <div className="mt-5"><MusicTracksTable tracks={filtered} languages={languages} filter={filter} /></div>
+    </AdminContainer>
   );
 }

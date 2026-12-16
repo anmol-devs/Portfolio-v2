@@ -28,6 +28,10 @@
   --color-primary-foreground: var(--canvas);
 }
 
+.admin-theme {
+  --ink-muted: oklch(0.75 0.006 80);
+}
+
 :root {
   color-scheme: dark;
   --canvas: oklch(0.18 0.002 80);
@@ -237,6 +241,12 @@
     height: 14px;
     border: 0;
     opacity: 0;
+  }
+
+  .rich-text-editor:empty::before {
+    content: attr(data-placeholder);
+    color: color-mix(in oklab, var(--ink-muted) 60%, transparent);
+    pointer-events: none;
   }
 
   .metallic-button {

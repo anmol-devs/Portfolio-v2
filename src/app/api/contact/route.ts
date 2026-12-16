@@ -45,16 +45,28 @@ export async function POST(request: Request) {
   }
 
   await connectDB();
+  const inquiry = parsed.data;
+  const isBooking = inquiry.type === "book_call";
+  const storedSubject = isBooking
+    ? inquiry.subject || `Book a Call — ${inquiry.preferredDate} at ${inquiry.preferredTime}`
+    : inquiry.subject || undefined;
+  const storedMessage = isBooking
+    ? inquiry.message || `Booked a call for ${inquiry.preferredDate} at ${inquiry.preferredTime} (Asia/Kolkata).`
+    : inquiry.message;
   let message;
   try {
     message = await ContactMessage.create({
-      name: parsed.data.name,
-      email: parsed.data.email.toLowerCase(),
-      subject: parsed.data.subject || undefined,
-      message: parsed.data.message,
+      type: inquiry.type,
+      name: inquiry.name,
+      email: inquiry.email.toLowerCase(),
+      subject: storedSubject,
+      message: storedMessage,
+      booking: isBooking
+        ? { date: inquiry.preferredDate, time: inquiry.preferredTime, timezone: "Asia/Kolkata" }
+        : undefined,
       notificationStatus: "pending",
       requestId: randomUUID(),
-      submissionId: parsed.data.submissionId,
+      submissionId: inquiry.submissionId,
     });
   } catch (error) {
     if (duplicateKey(error)) return json({ status: "received" });
@@ -71,6 +83,10 @@ export async function POST(request: Request) {
       email: message.email,
       subject: message.subject ?? "",
       message: message.message,
+      type: inquiry.type,
+      booking: message.booking
+        ? { date: message.booking.date, time: message.booking.time, timezone: message.booking.timezone }
+        : undefined,
     });
     message.notificationStatus = "sent";
     message.notificationError = undefined;

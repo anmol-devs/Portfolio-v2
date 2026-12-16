@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Container } from "@/components/ui/container";
+import { AdminContainer } from "@/features/admin/components/admin-container";
 import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
 import { MediaGrid } from "@/features/admin/media/components/media-grid";
 import { MediaUploadForm } from "@/features/admin/media/components/media-upload-form";
@@ -23,7 +23,7 @@ export default async function AdminMediaPage({
   const [media, counts] = await Promise.all([getMediaForAdmin({ query, status }), getMediaCounts()]);
 
   return (
-    <Container className="py-10 sm:py-14">
+    <AdminContainer>
       <AdminPageHeader
         eyebrow="Content management"
         title="Media library."
@@ -38,22 +38,22 @@ export default async function AdminMediaPage({
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.72fr)_minmax(20rem,0.38fr)]">
         <div className="space-y-5">
-          <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-ink">Image and PDF upload</h2>
+          <section className="rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6">
+            <h2 className="font-geist text-lg font-semibold text-ink">Image and PDF upload</h2>
             <p className="mt-1 text-xs leading-5 text-ink-muted">JPEG, PNG, WebP, AVIF or PDF. Files are limited to 4 MB for reliable server uploads.</p>
             <div className="mt-5"><MediaUploadForm configured={isBlobConfigured()} /></div>
           </section>
-          <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-ink">Audio upload</h2>
+          <section className="rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6">
+            <h2 className="font-geist text-lg font-semibold text-ink">Audio upload</h2>
             <p className="mt-1 text-xs leading-5 text-ink-muted">MP3 or M4A up to 25 MB. Large files bypass the server request limit with a direct browser-to-Blob upload.</p>
             <div className="mt-5"><AudioUploadForm configured={isBlobConfigured()} storagePrefix={getAudioUploadPrefix()} /></div>
           </section>
         </div>
-        <section className="rounded-2xl border border-line/70 bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-ink">Library</h2>
+        <section className="rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6">
+          <h2 className="font-geist text-lg font-semibold text-ink">Library</h2>
           <dl className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-line bg-canvas p-4"><dt className="font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">Active</dt><dd className="mt-2 font-display text-3xl text-ink">{counts.active}</dd></div>
-            <div className="rounded-xl border border-line bg-canvas p-4"><dt className="font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">Trash</dt><dd className="mt-2 font-display text-3xl text-ink">{counts.trash}</dd></div>
+            <div className="rounded-xl border border-white/10 bg-canvas p-4"><dt className="font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">Active</dt><dd className="mt-2 font-geist text-3xl font-semibold tracking-[-0.04em] text-ink">{counts.active}</dd></div>
+            <div className="rounded-xl border border-white/10 bg-canvas p-4"><dt className="font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">Trash</dt><dd className="mt-2 font-geist text-3xl font-semibold tracking-[-0.04em] text-ink">{counts.trash}</dd></div>
           </dl>
           <p className="mt-4 text-xs leading-5 text-ink-muted">Referenced media is protected from trash. Restoring is always available from the trash view.</p>
         </section>
@@ -72,6 +72,6 @@ export default async function AdminMediaPage({
         </form>
       </div>
       <div className="mt-5"><MediaGrid media={media} returnStatus={status} /></div>
-    </Container>
+    </AdminContainer>
   );
 }

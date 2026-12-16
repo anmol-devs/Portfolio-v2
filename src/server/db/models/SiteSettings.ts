@@ -1,7 +1,11 @@
 import { Schema, type Document, type Types } from "mongoose";
+import { DEFAULT_ABOUT_TITLE, getDefaultHomepageCopy } from "@/config/homepage-copy";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
+import { DEFAULT_MUSIC_INTRO } from "@/config/music";
+import { legacyMusicIntroRichText, type RichText } from "@/lib/rich-text";
 import { getModel } from "@/server/db/model";
 import { isEmailAddress, isHttpUrl } from "@/server/db/validation";
+import { richTextParagraphSchema, richTextSpanSchema, storeRichTextParagraphs, type StoredRichTextParagraph } from "@/server/db/models/richText";
 
 export interface ISiteSettings extends Document {
   key: "site";
@@ -32,15 +36,21 @@ export interface ISiteSettings extends Document {
     canonicalBaseUrl: string;
   };
   sectionCopy: {
+    aboutTitle: string;
     techStackTitle: string;
     projectsTitle: string;
     experienceTitle: string;
     githubTitle: string;
     musicTitle: string;
     musicIntro: string;
+    musicIntroRich: RichText;
     contactTitle: string;
     contactCta: string;
     footerNote: string;
+  };
+  homepageCopy: {
+    aboutParagraphs: StoredRichTextParagraph[];
+    projectParagraphs: StoredRichTextParagraph[];
   };
   resume: {
     mediaId?: Types.ObjectId;
@@ -106,15 +116,31 @@ const seoSchema = new Schema(
 
 const sectionCopySchema = new Schema(
   {
+    aboutTitle: { type: String, default: DEFAULT_ABOUT_TITLE, trim: true, maxlength: 60 },
     techStackTitle: { type: String, default: "Tech Stack", trim: true, maxlength: 60 },
     projectsTitle: { type: String, default: "Projects", trim: true, maxlength: 60 },
     experienceTitle: { type: String, default: "Experience", trim: true, maxlength: 60 },
     githubTitle: { type: String, default: "GitHub Activity", trim: true, maxlength: 60 },
     musicTitle: { type: String, default: "Good work needs rhythm.", trim: true, maxlength: 80 },
     musicIntro: { type: String, default: "Music keeps me in flow. Time reminds me of the goal.", trim: true, maxlength: 180 },
+    musicIntroRich: { type: [richTextSpanSchema], default: () => legacyMusicIntroRichText(DEFAULT_MUSIC_INTRO) },
     contactTitle: { type: String, default: "Contact", trim: true, maxlength: 60 },
     contactCta: { type: String, default: "Let's talk", trim: true, maxlength: 80 },
     footerNote: { type: String, default: "Designed & built with intent", trim: true, maxlength: 120 },
+  },
+  { _id: false },
+);
+
+const homepageCopySchema = new Schema(
+  {
+    aboutParagraphs: {
+      type: [richTextParagraphSchema],
+      default: () => storeRichTextParagraphs(getDefaultHomepageCopy().aboutParagraphs),
+    },
+    projectParagraphs: {
+      type: [richTextParagraphSchema],
+      default: () => storeRichTextParagraphs(getDefaultHomepageCopy().projectParagraphs),
+    },
   },
   { _id: false },
 );
@@ -139,6 +165,7 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
     contact: { type: contactSchema, required: true },
     seo: { type: seoSchema, required: true },
     sectionCopy: { type: sectionCopySchema, required: true, default: () => ({}) },
+    homepageCopy: { type: homepageCopySchema, required: true, default: () => ({}) },
     resume: { type: resumeSchema, default: () => ({}) },
   },
   { timestamps: true, versionKey: false, strict: "throw" },

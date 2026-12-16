@@ -3,6 +3,7 @@ import {
   buildMusicPlaylists,
   getAdjacentTrackIndex,
   getDefaultPlaylistIndex,
+  getInitialMusicSelection,
   getEndedAction,
   getLyricPreview,
   getQueueEntries,
@@ -18,8 +19,9 @@ import {
   type MusicSourceFile,
 } from "@/server/music/library";
 import { collectMusicReferenceLabels } from "@/server/media/reference-labels";
-import { planTrackPosition } from "@/server/admin/music/schemas";
+import { musicLanguageContentSchema, musicTrackContentSchema, planTrackPosition } from "@/server/admin/music/schemas";
 import { parseLrc } from "@/server/music/lyrics";
+import { filterLyricsForDuration } from "@/lib/lrc";
 import { findLyricsForAudio } from "@/server/music/library";
 import type { MusicPlaylistView, MusicTrackView } from "@/features/public-home/types";
 
@@ -38,6 +40,9 @@ describe("music playlist logic", () => {
       { ...track("h1", "Hindi One", "hindi"), order: 1 },
       { ...track("p2", "Two", "punjabi"), order: 2 },
       { ...track("p1", "One", "punjabi"), order: 1 },
+    ], [
+      { key: "punjabi", label: "Punjabi Songs", order: 0, isVisible: true },
+      { key: "hindi", label: "Hindi Songs", order: 1, isVisible: true },
     ]);
 
     expect(grouped.map((playlist) => playlist.language)).toEqual(["punjabi", "hindi"]);
@@ -53,6 +58,15 @@ describe("music playlist logic", () => {
       { language: "punjabi", label: "Punjabi Songs", tracks: [] },
       { language: "hindi", label: "Hindi Songs", tracks: [track("h1", "One", "hindi")] },
     ])).toBe(1);
+  });
+
+  it("selects the admin default track and falls back to the first published track", () => {
+    const withDefault: MusicPlaylistView[] = [
+      { language: "punjabi", label: "Punjabi Songs", tracks: [track("p1", "One", "punjabi"), track("p2", "Two", "punjabi")] },
+      { language: "hindi", label: "Hindi Songs", tracks: [{ ...track("h1", "Hindi One", "hindi"), isDefault: true }] },
+    ];
+    expect(getInitialMusicSelection(withDefault)).toEqual({ playlistIndex: 1, trackIndex: 0 });
+    expect(getInitialMusicSelection(playlists)).toEqual({ playlistIndex: 0, trackIndex: 0 });
   });
 
   it("wraps next and previous for a language playlist", () => {
@@ -125,6 +139,29 @@ describe("music playlist logic", () => {
     ]);
   });
 
+  it("validates dynamic language keys, track payloads, and default flags", () => {
+    expect(musicLanguageContentSchema.safeParse({ key: "english", label: "English Songs", isVisible: true }).success).toBe(true);
+    expect(musicLanguageContentSchema.safeParse({ key: "English Songs", label: "English Songs", isVisible: true }).success).toBe(false);
+
+    const trackInput = {
+      title: "New Song",
+      artist: "Artist",
+      language: "punjabi",
+      coverMediaId: "",
+      audioMediaId: "",
+      order: 1,
+      isPublished: true,
+      isDefault: true,
+      lyricsFileName: "new-song.lrc",
+      lyricsRaw: "[00:01.00]First line",
+      removeLyrics: false,
+    };
+    expect(musicTrackContentSchema.safeParse(trackInput).success).toBe(true);
+    expect(musicTrackContentSchema.safeParse({ ...trackInput, language: "Punjabi Songs" }).success).toBe(false);
+    expect(musicTrackContentSchema.safeParse({ ...trackInput, order: 0 }).success).toBe(false);
+    expect(musicTrackContentSchema.safeParse({ ...trackInput, audioMediaId: "invalid" }).success).toBe(false);
+  });
+
   it("returns the current and next timed lyric lines", () => {
     const lines = [
       { timeSeconds: 10, text: "First" },
@@ -191,6 +228,10 @@ describe("music seed intake", () => {
       { timeSeconds: 2.15, text: "First line" },
       { timeSeconds: 4.9, text: "Second line" },
     ]);
+    expect(filterLyricsForDuration(lines, 3.5)).toEqual({
+      lines: [{ timeSeconds: 1.4, text: "First line" }, { timeSeconds: 2.15, text: "First line" }],
+      omitted: 1,
+    });
   });
 
   it("matches an LRC sidecar in the same language folder", () => {

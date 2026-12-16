@@ -2,6 +2,22 @@ import type { AboutView, ExperienceView, ProfileView, ProjectView, SocialLinkVie
 import { DEFAULT_HERO_TAGLINE } from "@/config/hero";
 import { DEFAULT_TECH_STACK } from "@/config/portfolio-showcase";
 import { PROJECT_CASE_STUDIES } from "@/config/project-case-studies";
+import { legacyProjectCaptionRichText, legacyProjectParagraphRichText, normalizeRichText } from "@/lib/rich-text";
+
+function previewCaseStudy(caseStudy: (typeof PROJECT_CASE_STUDIES)[keyof typeof PROJECT_CASE_STUDIES]): ProjectView["caseStudy"] {
+  const paragraphs = [...caseStudy.paragraphs];
+  const imageCaptions = [...(caseStudy.imageCaptions ?? [])];
+  return {
+    ...caseStudy,
+    tagline: caseStudy.tagline ?? "",
+    taglineRich: normalizeRichText(caseStudy.tagline ?? ""),
+    paragraphs,
+    paragraphsRich: paragraphs.map((paragraph) => legacyProjectParagraphRichText(paragraph)),
+    imageCaptions,
+    imageCaptionsRich: imageCaptions.map((caption) => legacyProjectCaptionRichText(caption)),
+    images: [],
+  };
+}
 
 export const previewProfile = {
   name: "Anmol Singh",
@@ -27,7 +43,7 @@ export const previewProjects: ProjectView[] = [
     title: "Crodonian",
     description: "A company site that turns brand direction, web development and automation into one clear digital presence.",
     category: "Company website",
-    caseStudy: { ...PROJECT_CASE_STUDIES.crodonian, images: [] },
+    caseStudy: previewCaseStudy(PROJECT_CASE_STUDIES.crodonian),
     features: ["Brand-led experience", "Service and contact journeys"],
     technologies: ["React", "Node.js", "MongoDB"],
     liveUrl: "https://crodonian.com",
@@ -38,7 +54,7 @@ export const previewProjects: ProjectView[] = [
     title: "StayWise.ai",
     description: "AI-assisted hotel booking with Redis-backed performance, secure payments and a complete management dashboard.",
     category: "Full-stack app",
-    caseStudy: { ...PROJECT_CASE_STUDIES.staywise, images: [] },
+    caseStudy: previewCaseStudy(PROJECT_CASE_STUDIES.staywise),
     features: ["AI recommendations", "Razorpay payments", "Hotel dashboard"],
     technologies: ["React", "Node.js", "MongoDB", "Redis", "Tailwind CSS"],
     liveUrl: "https://staywiseai.vercel.app/",
@@ -50,7 +66,7 @@ export const previewProjects: ProjectView[] = [
     title: "Intervor AI",
     description: "A technical interview workspace with real-time voice, live coding and immediate AI feedback.",
     category: "AI platform",
-    caseStudy: { ...PROJECT_CASE_STUDIES.intervor, images: [] },
+    caseStudy: previewCaseStudy(PROJECT_CASE_STUDIES.intervor),
     features: ["Voice interviews", "Coding workspace", "AI feedback"],
     technologies: ["React", "TypeScript", "Node.js", "MongoDB", "Python"],
     liveUrl: "https://intervor.vercel.app/",
@@ -102,6 +118,11 @@ export const previewAbout = {
     "My focus is on the parts that make software hold up: clear boundaries, fast interactions, secure workflows and code a team can keep changing.",
     "I'm currently exploring AI-assisted product experiences and looking for work where I can own meaningful engineering problems.",
   ],
+  paragraphsRich: [
+    "I work across the MERN stack: shaping data models, building APIs, and carrying the product through to responsive, considered interfaces.",
+    "My focus is on the parts that make software hold up: clear boundaries, fast interactions, secure workflows and code a team can keep changing.",
+    "I'm currently exploring AI-assisted product experiences and looking for work where I can own meaningful engineering problems.",
+  ].map((paragraph) => normalizeRichText(paragraph)),
   education: {
     degree: "B.Tech in Computer Science (Full Stack)",
     institution: "JECRC University, Jaipur",

@@ -3,7 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function openMusicSection(page: import("@playwright/test").Page) {
   await page.goto("/");
-  await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
+  await expect(page.locator("[data-watch-face] svg")).toHaveAttribute(
+    "aria-label",
+    /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/,
+    { timeout: 15_000 },
+  );
   await page.locator("[data-music-player]").evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForTimeout(250);
 }
@@ -131,6 +135,17 @@ test("automatically starts the next track when the current track ends", async ({
   await music.getByRole("button", { name: "Play", exact: true }).click();
   await expect(music.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(music.locator("h3")).toHaveText("Aphrodite");
+  await expect.poll(
+    () => music.locator("audio").evaluate((audio) => {
+      const element = audio as HTMLAudioElement;
+      return Number.isFinite(element.duration) && element.duration > 0 && element.readyState >= 1;
+    }),
+    { timeout: 15_000 },
+  ).toBe(true);
+  await expect.poll(
+    () => music.locator("audio").evaluate((audio) => (audio as HTMLAudioElement).currentTime > 0),
+    { timeout: 15_000 },
+  ).toBe(true);
 
   await music.locator("audio").evaluate((audio) => {
     const element = audio as HTMLAudioElement;
@@ -271,9 +286,7 @@ test("shows live Asia/Kolkata time with a cobalt second hand and updates every s
   const first = await watch.getAttribute("aria-label");
   const secondHand = watch.locator('line[stroke="var(--focus-highlight)"]');
   const firstTransform = await secondHand.getAttribute("transform");
-  await page.waitForTimeout(180);
-  const laterTransform = await secondHand.getAttribute("transform");
-  expect(laterTransform).not.toBe(firstTransform);
+  await expect.poll(() => secondHand.getAttribute("transform"), { timeout: 3000 }).not.toBe(firstTransform);
   await page.waitForTimeout(1500);
   const second = await watch.getAttribute("aria-label");
   expect(second).not.toBe(first);

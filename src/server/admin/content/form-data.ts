@@ -8,6 +8,7 @@ import {
   slugify,
   techStackContentSchema,
 } from "@/server/admin/content/schemas";
+import { normalizeRichText, type RichText } from "@/lib/rich-text";
 
 export function readFormString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -31,6 +32,23 @@ export function readFormParagraphs(formData: FormData, key: string) {
     .split(/\r?\n\s*\r?\n/)
     .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
     .filter(Boolean);
+}
+
+function parseRichTextJson(value: string): RichText {
+  if (!value) return [];
+  try {
+    return normalizeRichText(JSON.parse(value) as RichText, { collapseWhitespace: false });
+  } catch {
+    return [];
+  }
+}
+
+export function readFormRichText(formData: FormData, key: string) {
+  return parseRichTextJson(readFormString(formData, key));
+}
+
+export function readFormRichTextList(formData: FormData, key: string) {
+  return formData.getAll(key).map((value) => parseRichTextJson(String(value)));
 }
 
 export function parseSettingsForm(formData: FormData) {
@@ -57,9 +75,16 @@ export function parseSettingsForm(formData: FormData) {
     githubTitle: readFormString(formData, "githubTitle"),
     musicTitle: readFormString(formData, "musicTitle"),
     musicIntro: readFormString(formData, "musicIntro"),
+    musicIntroRich: readFormRichText(formData, "musicIntroRich"),
     contactTitle: readFormString(formData, "contactTitle"),
     contactCta: readFormString(formData, "contactCta"),
     footerNote: readFormString(formData, "footerNote"),
+    aboutTitle: readFormString(formData, "aboutTitle"),
+    homepageAboutParagraphs: readFormRichTextList(formData, "homepageAboutParagraphs"),
+    homepageProjectParagraphs: readFormRichTextList(formData, "homepageProjectParagraphs"),
+    heroArtworkMediaId: readFormString(formData, "heroArtworkMediaId"),
+    heroPortraitMediaId: readFormString(formData, "heroPortraitMediaId"),
+    resumeMediaId: readFormString(formData, "resumeMediaId"),
   });
 }
 
@@ -67,7 +92,7 @@ export function parseAboutForm(formData: FormData) {
   return aboutContentSchema.safeParse({
     headline: readFormString(formData, "headline"),
     introduction: readFormString(formData, "introduction"),
-    paragraphs: formData.getAll("paragraphs").map((value) => String(value).trim()).filter(Boolean),
+    paragraphsRich: readFormRichTextList(formData, "paragraphsRich"),
     educationDegree: readFormString(formData, "educationDegree"),
     educationInstitution: readFormString(formData, "educationInstitution"),
     educationDetail: readFormString(formData, "educationDetail"),
@@ -86,9 +111,9 @@ export function parseProjectForm(formData: FormData) {
     title,
     summary: readFormString(formData, "summary"),
     category: readFormString(formData, "category"),
-    caseStudyTagline: readFormString(formData, "caseStudyTagline"),
-    caseStudyParagraphs: readFormParagraphs(formData, "caseStudyParagraphs"),
-    caseStudyImageCaptions: readFormLines(formData, "caseStudyImageCaptions"),
+    caseStudyTaglineRich: readFormRichText(formData, "caseStudyTaglineRich"),
+    caseStudyParagraphsRich: readFormRichTextList(formData, "caseStudyParagraphsRich").filter((item) => item.some((span) => span.text.trim().length > 0)),
+    caseStudyImageCaptionsRich: readFormRichTextList(formData, "caseStudyImageCaptionsRich").filter((item) => item.some((span) => span.text.trim().length > 0)),
     caseStudyGalleryMediaIds: readFormList(formData, "caseStudyGalleryMediaIds"),
     features: readFormList(formData, "features"),
     technologies: readFormList(formData, "technologies"),
@@ -119,6 +144,7 @@ export function parseExperienceForm(formData: FormData) {
 export function parseSocialLinkForm(formData: FormData) {
   return socialLinkContentSchema.safeParse({
     platform: readFormString(formData, "platform"),
+    label: readFormString(formData, "label"),
     url: readFormString(formData, "url"),
     isActive: readFormBoolean(formData, "isActive"),
   });

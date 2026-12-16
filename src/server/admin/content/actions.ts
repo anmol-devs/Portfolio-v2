@@ -9,15 +9,16 @@ import {
   parseProjectForm,
   parseSettingsForm,
   parseSocialLinkForm,
-  parseTechStackForm,
   firstIssueMessage,
   readFormString,
 } from "@/server/admin/content/form-data";
 import { auditAdminMutation, beginAdminMutation } from "@/server/admin/content/mutation-context";
-import { normalizeOrderUpdates, parseDateInput, planOrderMove } from "@/server/admin/content/schemas";
+import { homepageSelectionIssue, normalizeOrderUpdates, parseDateInput, planOrderMove } from "@/server/admin/content/schemas";
 import type { ContentActionState } from "@/server/admin/content/types";
+import { richTextToPlain } from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { storeRichTextParagraphs, storeRichTextSpans } from "@/server/db/models/richText";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
 function errorState(message: string, fieldError?: string): ContentActionState {
@@ -52,14 +53,6 @@ async function normalizeSocialLinkOrder() {
   }
 }
 
-async function normalizeTechStackOrder() {
-  const entries = await TechStackItem.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
-  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
-  if (updates.length > 0) {
-    await TechStackItem.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
-  }
-}
-
 async function validateProjectCover(coverMediaId: string, status: "draft" | "published" | "archived") {
   if (!coverMediaId) {
     return status === "published"
@@ -75,17 +68,23 @@ async function validateProjectCover(coverMediaId: string, status: "draft" | "pub
 
 async function validateCaseStudyGallery(mediaIds: string[], status: "draft" | "published" | "archived") {
   const uniqueIds = [...new Set(mediaIds)];
-  if (uniqueIds.length === 0) {
-    return status === "published"
-      ? { ok: false as const, message: "Choose two case-study images before publishing." }
-      : { ok: true as const, value: [] };
+  if (status === "published" && uniqueIds.length !== 2) {
+    return { ok: false as const, message: "Choose two case-study images before publishing." };
   }
-  if (uniqueIds.length !== 2 || uniqueIds.some((id) => !isValidObjectId(id))) {
-    return { ok: false as const, message: "Choose two valid case-study images." };
+  if (uniqueIds.length === 0) return { ok: true as const, value: [] };
+  if (uniqueIds.length > 2 || uniqueIds.some((id) => !isValidObjectId(id))) {
+    return { ok: false as const, message: "Choose valid case-study images." };
   }
   const media = await MediaAsset.find({ _id: { $in: uniqueIds }, kind: "image", status: "active" }).select({ _id: 1 }).lean();
-  if (media.length !== 2) return { ok: false as const, message: "One or more case-study images are unavailable." };
-  return { ok: true as const, value: media.map((asset) => asset._id) };
+  if (media.length !== uniqueIds.length) return { ok: false as const, message: "One or more case-study images are unavailable." };
+  const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset._id]));
+  return {
+    ok: true as const,
+    value: uniqueIds.flatMap((id) => {
+      const match = mediaById.get(id);
+      return match ? [match] : [];
+    }),
+  };
 }
 
 export async function updateSettingsAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
@@ -99,6 +98,25 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   const settings = await SiteSettings.findOne({ key: "site" });
   if (!settings) return errorState("Site settings are not configured.");
 
+  const [artwork, portrait, resume] = await Promise.all([
+    parsed.data.heroArtworkMediaId
+      ? MediaAsset.findOne({ _id: parsed.data.heroArtworkMediaId, kind: "image", status: "active" }).select({ _id: 1 }).lean()
+      : null,
+    parsed.data.heroPortraitMediaId
+      ? MediaAsset.findOne({ _id: parsed.data.heroPortraitMediaId, kind: "image", status: "active" }).select({ _id: 1 }).lean()
+      : null,
+    parsed.data.resumeMediaId
+      ? MediaAsset.findOne({ _id: parsed.data.resumeMediaId, kind: "document", mimeType: "application/pdf", status: "active" })
+          .select({ _id: 1, fileName: 1 })
+          .lean()
+      : null,
+  ]);
+  if (parsed.data.heroArtworkMediaId && !artwork) return errorState("The selected hero artwork is unavailable.");
+  if (parsed.data.heroPortraitMediaId && !portrait) return errorState("The selected hero portrait is unavailable.");
+  if (parsed.data.resumeMediaId && !resume) return errorState("The selected resume PDF is unavailable.");
+
+  const previousResumeId = settings.resume.mediaId?.toString() ?? "";
+
   settings.ownerName = parsed.data.ownerName;
   settings.professionalTitle = parsed.data.professionalTitle;
   settings.location = parsed.data.location;
@@ -108,6 +126,8 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.hero.focus = parsed.data.heroFocus;
   settings.hero.rotatingRoles = parsed.data.heroRotatingRoles;
   settings.hero.hireLabel = parsed.data.hireLabel;
+  settings.hero.artworkMediaId = artwork?._id;
+  settings.hero.portraitMediaId = portrait?._id;
   settings.contact.email = parsed.data.contactEmail;
   settings.contact.phone = parsed.data.contactPhone || undefined;
   settings.contact.availabilityNote = parsed.data.availabilityNote;
@@ -120,10 +140,21 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.sectionCopy.experienceTitle = parsed.data.experienceTitle;
   settings.sectionCopy.githubTitle = parsed.data.githubTitle;
   settings.sectionCopy.musicTitle = parsed.data.musicTitle;
-  settings.sectionCopy.musicIntro = parsed.data.musicIntro;
+  settings.sectionCopy.musicIntro = richTextToPlain(parsed.data.musicIntroRich);
+  settings.sectionCopy.musicIntroRich = storeRichTextSpans(parsed.data.musicIntroRich);
+  settings.sectionCopy.aboutTitle = parsed.data.aboutTitle;
   settings.sectionCopy.contactTitle = parsed.data.contactTitle;
   settings.sectionCopy.contactCta = parsed.data.contactCta;
   settings.sectionCopy.footerNote = parsed.data.footerNote;
+  settings.set("homepageCopy.aboutParagraphs", storeRichTextParagraphs(parsed.data.homepageAboutParagraphs));
+  settings.set("homepageCopy.projectParagraphs", storeRichTextParagraphs(parsed.data.homepageProjectParagraphs));
+  settings.resume.mediaId = resume?._id;
+  settings.resume.fileName = resume?.fileName;
+  if (!resume) {
+    settings.resume.lastUpdatedAt = undefined;
+  } else if (previousResumeId !== resume._id.toString() || !settings.resume.lastUpdatedAt) {
+    settings.resume.lastUpdatedAt = new Date();
+  }
 
   try {
     await settings.save();
@@ -136,7 +167,8 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
     targetType: "SiteSettings",
     targetId: settings._id.toString(),
   });
-  invalidatePortfolioContent(["site"]);
+  invalidatePortfolioContent(["site", "media"]);
+  revalidatePath("/admin/settings");
   return { status: "success", message: "Site settings saved. Public pages will refresh from the new tag." };
 }
 
@@ -153,7 +185,8 @@ export async function updateAboutAction(_previous: ContentActionState, formData:
 
   about.headline = parsed.data.headline;
   about.introduction = parsed.data.introduction;
-  about.paragraphs = parsed.data.paragraphs;
+  about.paragraphs = parsed.data.paragraphsRich.map((paragraph) => richTextToPlain(paragraph));
+  about.set("paragraphsRich", storeRichTextParagraphs(parsed.data.paragraphsRich));
   about.education.degree = parsed.data.educationDegree;
   about.education.institution = parsed.data.educationInstitution;
   about.education.detail = parsed.data.educationDetail;
@@ -190,18 +223,39 @@ export async function createProjectAction(_previous: ContentActionState, formDat
   if (!cover.ok) return errorState(cover.message, cover.message);
   const gallery = await validateCaseStudyGallery(parsed.data.caseStudyGalleryMediaIds, parsed.data.status);
   if (!gallery.ok) return errorState(gallery.message, gallery.message);
+  const featuredCount = parsed.data.isFeatured
+    ? await Project.countDocuments({ status: "published", isFeatured: true })
+    : 0;
+  const selectionIssue = homepageSelectionIssue({
+    status: parsed.data.status,
+    isFeatured: parsed.data.isFeatured,
+    otherFeaturedCount: featuredCount,
+  });
+  if (selectionIssue) return errorState(selectionIssue, selectionIssue);
   const last = await Project.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
-  const { caseStudyTagline, caseStudyParagraphs, caseStudyImageCaptions, caseStudyGalleryMediaIds, ...projectFields } = parsed.data;
+  const {
+    caseStudyTaglineRich,
+    caseStudyParagraphsRich,
+    caseStudyImageCaptionsRich,
+    caseStudyGalleryMediaIds,
+    ...projectFields
+  } = parsed.data;
   void caseStudyGalleryMediaIds;
+  const tagline = richTextToPlain(caseStudyTaglineRich);
+  const paragraphs = caseStudyParagraphsRich.map((paragraph) => richTextToPlain(paragraph));
+  const imageCaptions = caseStudyImageCaptionsRich.map((caption) => richTextToPlain(caption));
 
   let project;
   try {
     project = await Project.create({
       ...projectFields,
       caseStudy: {
-        tagline: caseStudyTagline || undefined,
-        paragraphs: caseStudyParagraphs,
-        imageCaptions: caseStudyImageCaptions,
+        tagline: tagline || undefined,
+        taglineRich: storeRichTextSpans(caseStudyTaglineRich),
+        paragraphs,
+        paragraphsRich: storeRichTextParagraphs(caseStudyParagraphsRich),
+        imageCaptions,
+        imageCaptionsRich: storeRichTextParagraphs(caseStudyImageCaptionsRich),
         galleryMediaIds: gallery.value,
       },
       coverMediaId: cover.value,
@@ -239,15 +293,31 @@ export async function updateProjectAction(_previous: ContentActionState, formDat
   if (!cover.ok) return errorState(cover.message, cover.message);
   const gallery = await validateCaseStudyGallery(parsed.data.caseStudyGalleryMediaIds, parsed.data.status);
   if (!gallery.ok) return errorState(gallery.message, gallery.message);
+  const featuredCount = parsed.data.isFeatured
+    ? await Project.countDocuments({ status: "published", isFeatured: true, _id: { $ne: id } })
+    : 0;
+  const selectionIssue = homepageSelectionIssue({
+    status: parsed.data.status,
+    isFeatured: parsed.data.isFeatured,
+    otherFeaturedCount: featuredCount,
+  });
+  if (selectionIssue) return errorState(selectionIssue, selectionIssue);
+
+  const tagline = richTextToPlain(parsed.data.caseStudyTaglineRich);
+  const paragraphs = parsed.data.caseStudyParagraphsRich.map((paragraph) => richTextToPlain(paragraph));
+  const imageCaptions = parsed.data.caseStudyImageCaptionsRich.map((caption) => richTextToPlain(caption));
 
   project.slug = parsed.data.slug;
   project.title = parsed.data.title;
   project.summary = parsed.data.summary;
   project.category = parsed.data.category;
   project.caseStudy = {
-    tagline: parsed.data.caseStudyTagline || undefined,
-    paragraphs: parsed.data.caseStudyParagraphs,
-    imageCaptions: parsed.data.caseStudyImageCaptions,
+    tagline: tagline || undefined,
+    taglineRich: storeRichTextSpans(parsed.data.caseStudyTaglineRich),
+    paragraphs,
+    paragraphsRich: storeRichTextParagraphs(parsed.data.caseStudyParagraphsRich),
+    imageCaptions,
+    imageCaptionsRich: storeRichTextParagraphs(parsed.data.caseStudyImageCaptionsRich),
     galleryMediaIds: gallery.value,
   };
   project.features = parsed.data.features;
@@ -275,6 +345,7 @@ export async function updateProjectAction(_previous: ContentActionState, formDat
   });
   invalidatePortfolioContent(["projects"]);
   revalidatePath("/admin/projects");
+  revalidatePath("/admin");
   return { status: "success", message: "Project saved." };
 }
 
@@ -308,25 +379,38 @@ export async function moveProjectAction(formData: FormData) {
   redirect("/admin/projects");
 }
 
-export async function deleteProjectAction(formData: FormData) {
+export async function setProjectHomepageAction(formData: FormData) {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) throw new Error(mutation.message);
   const id = readFormString(formData, "projectId");
+  const selected = readFormString(formData, "selected") === "true";
   if (!isValidObjectId(id)) throw new Error("Project not found.");
 
   await connectDB();
-  const project = await Project.findByIdAndDelete(id);
+  const project = await Project.findById(id);
   if (!project) throw new Error("Project not found.");
-  await normalizeProjectOrder();
-
+  if (selected) {
+    const featuredCount = await Project.countDocuments({ status: "published", isFeatured: true, _id: { $ne: id } });
+    const selectionIssue = homepageSelectionIssue({
+      status: project.status,
+      isFeatured: true,
+      otherFeaturedCount: featuredCount,
+    });
+    if (selectionIssue) {
+      redirect(project.status !== "published" ? "/admin/projects?error=homepage-unpublished" : "/admin/projects?error=homepage-full");
+    }
+  }
+  project.isFeatured = selected && project.status === "published";
+  await project.save();
   await auditAdminMutation(mutation.context, {
-    action: "content.project.deleted",
+    action: "content.project.homepage-updated",
     targetType: "Project",
     targetId: id,
-    metadata: { slug: project.slug },
+    metadata: { isFeatured: project.isFeatured },
   });
   invalidatePortfolioContent(["projects"]);
   revalidatePath("/admin/projects");
+  revalidatePath("/admin");
   redirect("/admin/projects");
 }
 
@@ -428,27 +512,6 @@ export async function moveExperienceAction(formData: FormData) {
   redirect("/admin/experience");
 }
 
-export async function deleteExperienceAction(formData: FormData) {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) throw new Error(mutation.message);
-  const id = readFormString(formData, "experienceId");
-  if (!isValidObjectId(id)) throw new Error("Experience entry not found.");
-
-  await connectDB();
-  const experience = await Experience.findByIdAndDelete(id);
-  if (!experience) throw new Error("Experience entry not found.");
-  await normalizeExperienceOrder();
-  await auditAdminMutation(mutation.context, {
-    action: "content.experience.deleted",
-    targetType: "Experience",
-    targetId: id,
-    metadata: { company: experience.company, role: experience.role },
-  });
-  invalidatePortfolioContent(["experience"]);
-  revalidatePath("/admin/experience");
-  redirect("/admin/experience");
-}
-
 export async function createSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
@@ -459,9 +522,15 @@ export async function createSocialLinkAction(_previous: ContentActionState, form
   const last = await SocialLink.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
   let social;
   try {
-    social = await SocialLink.create({ ...parsed.data, order: (last?.order ?? -1) + 1 });
+    social = await SocialLink.create({
+      platform: parsed.data.platform,
+      label: parsed.data.platform === "Other" ? parsed.data.label : undefined,
+      url: parsed.data.url,
+      isActive: parsed.data.isActive,
+      order: (last?.order ?? -1) + 1,
+    });
   } catch (error) {
-    if (duplicateKey(error)) return errorState("That social platform already exists.", "Choose a different platform.");
+    if (duplicateKey(error)) return errorState("That social link already exists.", "Choose a different platform or label.");
     return errorState("Could not create the social link. Check the values and try again.");
   }
 
@@ -469,13 +538,12 @@ export async function createSocialLinkAction(_previous: ContentActionState, form
     action: "content.social-link.created",
     targetType: "SocialLink",
     targetId: social._id.toString(),
-    metadata: { platform: social.platform },
+    metadata: { platform: social.platform, label: social.label },
   });
   invalidatePortfolioContent(["social"]);
-  revalidatePath("/admin/social-links");
-  redirect(`/admin/social-links/${social._id.toString()}/edit`);
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?tab=social");
 }
-
 export async function updateSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
@@ -488,13 +556,14 @@ export async function updateSocialLinkAction(_previous: ContentActionState, form
   const social = await SocialLink.findById(id);
   if (!social) return errorState("Social link not found.");
   social.platform = parsed.data.platform;
+  social.label = parsed.data.platform === "Other" ? parsed.data.label : undefined;
   social.url = parsed.data.url;
   social.isActive = parsed.data.isActive;
 
   try {
     await social.save();
   } catch (error) {
-    if (duplicateKey(error)) return errorState("That social platform already exists.", "Choose a different platform.");
+    if (duplicateKey(error)) return errorState("That social link already exists.", "Choose a different platform or label.");
     return errorState("Could not save the social link. Check the values and try again.");
   }
 
@@ -502,10 +571,10 @@ export async function updateSocialLinkAction(_previous: ContentActionState, form
     action: "content.social-link.updated",
     targetType: "SocialLink",
     targetId: social._id.toString(),
-    metadata: { platform: social.platform, isActive: social.isActive },
+    metadata: { platform: social.platform, label: social.label, isActive: social.isActive },
   });
   invalidatePortfolioContent(["social"]);
-  revalidatePath("/admin/social-links");
+  revalidatePath("/admin/settings");
   return { status: "success", message: "Social link saved." };
 }
 
@@ -517,9 +586,11 @@ export async function moveSocialLinkAction(formData: FormData) {
   if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
 
   await connectDB();
-  const links = await SocialLink.find().select({ order: 1 }).lean();
+  const target = await SocialLink.findById(id).select({ platform: 1 }).lean();
+  if (!target) redirect("/admin/settings?tab=social");
+  const links = await SocialLink.find({ platform: target.platform }).select({ order: 1 }).lean();
   const changes = planOrderMove(links.map((link) => ({ id: link._id.toString(), order: link.order })), id, direction);
-  if (changes.length === 0) redirect("/admin/social-links");
+  if (changes.length === 0) redirect("/admin/settings?tab=social");
 
   await SocialLink.bulkWrite(
     changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
@@ -532,135 +603,6 @@ export async function moveSocialLinkAction(formData: FormData) {
     metadata: { direction },
   });
   invalidatePortfolioContent(["social"]);
-  revalidatePath("/admin/social-links");
-  redirect("/admin/social-links");
-}
-
-export async function deleteSocialLinkAction(formData: FormData) {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) throw new Error(mutation.message);
-  const id = readFormString(formData, "socialLinkId");
-  if (!isValidObjectId(id)) throw new Error("Social link not found.");
-
-  await connectDB();
-  const social = await SocialLink.findByIdAndDelete(id);
-  if (!social) throw new Error("Social link not found.");
-  await normalizeSocialLinkOrder();
-  await auditAdminMutation(mutation.context, {
-    action: "content.social-link.deleted",
-    targetType: "SocialLink",
-    targetId: id,
-    metadata: { platform: social.platform },
-  });
-  invalidatePortfolioContent(["social"]);
-  revalidatePath("/admin/social-links");
-  redirect("/admin/social-links");
-}
-
-export async function createTechStackAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) return errorState(mutation.message);
-  const parsed = parseTechStackForm(formData);
-  if (!parsed.success) return errorState("Review the technology values.", firstIssueMessage(parsed));
-
-  await connectDB();
-  const last = await TechStackItem.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
-  let item;
-  try {
-    item = await TechStackItem.create({ ...parsed.data, order: (last?.order ?? -1) + 1 });
-  } catch (error) {
-    if (duplicateKey(error)) return errorState("That technology already exists.", "Choose a unique label.");
-    return errorState("Could not create the technology. Check the values and try again.");
-  }
-
-  await auditAdminMutation(mutation.context, {
-    action: "content.tech-stack.created",
-    targetType: "TechStackItem",
-    targetId: item._id.toString(),
-    metadata: { label: item.label, iconKey: item.iconKey },
-  });
-  invalidatePortfolioContent(["tech-stack"]);
-  revalidatePath("/admin/tech-stack");
-  redirect(`/admin/tech-stack/${item._id.toString()}/edit`);
-}
-
-export async function updateTechStackAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) return errorState(mutation.message);
-  const id = readFormString(formData, "techStackId");
-  if (!isValidObjectId(id)) return errorState("Technology not found.");
-  const parsed = parseTechStackForm(formData);
-  if (!parsed.success) return errorState("Review the technology values.", firstIssueMessage(parsed));
-
-  await connectDB();
-  const item = await TechStackItem.findById(id);
-  if (!item) return errorState("Technology not found.");
-  item.label = parsed.data.label;
-  item.iconKey = parsed.data.iconKey;
-  item.isVisible = parsed.data.isVisible;
-
-  try {
-    await item.save();
-  } catch (error) {
-    if (duplicateKey(error)) return errorState("That technology already exists.", "Choose a unique label.");
-    return errorState("Could not save the technology. Check the values and try again.");
-  }
-
-  await auditAdminMutation(mutation.context, {
-    action: "content.tech-stack.updated",
-    targetType: "TechStackItem",
-    targetId: item._id.toString(),
-    metadata: { label: item.label, iconKey: item.iconKey, isVisible: item.isVisible },
-  });
-  invalidatePortfolioContent(["tech-stack"]);
-  revalidatePath("/admin/tech-stack");
-  return { status: "success", message: "Technology saved." };
-}
-
-export async function moveTechStackAction(formData: FormData) {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) throw new Error(mutation.message);
-  const id = readFormString(formData, "techStackId");
-  const direction = readFormString(formData, "direction");
-  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
-
-  await connectDB();
-  const entries = await TechStackItem.find().select({ order: 1 }).lean();
-  const changes = planOrderMove(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })), id, direction);
-  if (changes.length === 0) redirect("/admin/tech-stack");
-
-  await TechStackItem.bulkWrite(
-    changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
-  );
-  await normalizeTechStackOrder();
-  await auditAdminMutation(mutation.context, {
-    action: "content.tech-stack.reordered",
-    targetType: "TechStackItem",
-    targetId: id,
-    metadata: { direction },
-  });
-  invalidatePortfolioContent(["tech-stack"]);
-  revalidatePath("/admin/tech-stack");
-  redirect("/admin/tech-stack");
-}
-
-export async function deleteTechStackAction(formData: FormData) {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) throw new Error(mutation.message);
-  const id = readFormString(formData, "techStackId");
-  if (!isValidObjectId(id)) throw new Error("Technology not found.");
-
-  await connectDB();
-  const item = await TechStackItem.findByIdAndDelete(id);
-  if (!item) throw new Error("Technology not found.");
-  await normalizeTechStackOrder();
-  await auditAdminMutation(mutation.context, {
-    action: "content.tech-stack.deleted",
-    targetType: "TechStackItem",
-    targetId: id,
-    metadata: { label: item.label },
-  });
-  invalidatePortfolioContent(["tech-stack"]);
-  revalidatePath("/admin/tech-stack");
-  redirect("/admin/tech-stack");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?tab=social");
 }

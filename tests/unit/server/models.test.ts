@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContactMessage, Experience, MediaAsset, MusicTrack, Project, SocialLink, TechStackItem } from "@/server/db/models";
+import { ContactMessage, Experience, MediaAsset, MusicLanguage, MusicTrack, Project, SocialLink, TechStackItem } from "@/server/db/models";
 
 const validProject = {
   slug: "staywise-ai",
@@ -117,12 +117,37 @@ describe("MusicTrack model", () => {
       { language: 1, title: 1, artist: 1 },
       { unique: true },
     ]);
+    const defaultIndexes = MusicTrack.schema.indexes().filter(([spec]) => JSON.stringify(spec) === JSON.stringify({ isDefault: 1 }));
+    expect(defaultIndexes).toHaveLength(1);
+    expect(defaultIndexes[0]?.[1]).toMatchObject({
+      unique: true,
+      partialFilterExpression: { isDefault: true },
+    });
 
-    const invalid = new MusicTrack({ title: " ", artist: "", language: "english", order: -1 });
+    const invalid = new MusicTrack({ title: " ", artist: "", language: "Bad Language", order: -1 });
     const error = await invalid.validate().catch((validationError) => validationError);
     expect(error.errors.title).toBeDefined();
     expect(error.errors.artist).toBeDefined();
     expect(error.errors.language).toBeDefined();
+    expect(error.errors.order).toBeDefined();
+  });
+});
+
+describe("MusicLanguage model", () => {
+  it("validates dynamic language keys and enforces unique keys and ordering", async () => {
+    const language = new MusicLanguage({ key: "english", label: "English Songs", order: 2, isVisible: true });
+    await expect(language.validate()).resolves.toBeUndefined();
+
+    expect(MusicLanguage.schema.indexes()).toContainEqual([{ key: 1 }, { unique: true }]);
+
+    const generated = new MusicLanguage({ key: "english", order: 0 });
+    await expect(generated.validate()).resolves.toBeUndefined();
+    expect(generated.label).toBe("English Songs");
+
+    const invalid = new MusicLanguage({ key: "English Songs", label: "x".repeat(81), order: -1 });
+    const error = await invalid.validate().catch((validationError) => validationError);
+    expect(error.errors.key).toBeDefined();
+    expect(error.errors.label).toBeDefined();
     expect(error.errors.order).toBeDefined();
   });
 });

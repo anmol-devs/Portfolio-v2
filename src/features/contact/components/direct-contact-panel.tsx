@@ -36,6 +36,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          type: "direct_contact",
           name: formData.get("name"),
           email: formData.get("email"),
           subject: "Website contact",

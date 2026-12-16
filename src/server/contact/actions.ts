@@ -25,8 +25,9 @@ export async function setMessageReadAction(formData: FormData) {
     targetType: "ContactMessage",
     targetId: id,
   });
-  revalidatePath("/admin/messages");
-  revalidatePath(`/admin/messages/${id}`);
+  revalidatePath("/admin/inquiries");
+  revalidatePath(`/admin/inquiries/${id}`);
+  revalidatePath("/admin");
 }
 
 export async function replyToMessageAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
@@ -46,7 +47,7 @@ export async function replyToMessageAction(_previous: ContentActionState, formDa
     await sendContactReply({
       to: message.email,
       name: message.name,
-      subject: message.subject || "Your message to Anmol Singh",
+      subject: message.subject || (message.type === "book_call" ? "Your call booking inquiry" : "Your message to Anmol Singh"),
       reply: parsed.data.reply,
     });
   } catch {
@@ -60,7 +61,8 @@ export async function replyToMessageAction(_previous: ContentActionState, formDa
     targetType: "ContactMessage",
     targetId: message._id.toString(),
   });
-  revalidatePath("/admin/messages");
-  revalidatePath(`/admin/messages/${message._id.toString()}`);
+  revalidatePath("/admin/inquiries");
+  revalidatePath(`/admin/inquiries/${message._id.toString()}`);
+  revalidatePath("/admin");
   return { status: "success", message: "Reply sent." };
 }

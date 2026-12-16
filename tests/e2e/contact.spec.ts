@@ -253,6 +253,15 @@ test("uses one calm focus outline without duplicate rings on dock, tabs, and con
 });
 
 test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
+  let submittedPayload: Record<string, unknown> | undefined;
+  await page.route("**/api/contact", async (route) => {
+    submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "received" }),
+    });
+  });
   await page.goto("/contact");
 
   const panel = page.getByRole("tabpanel");
@@ -272,6 +281,14 @@ test("completes the book-a-call flow from calendar to confirmation", async ({ pa
   await panel.getByRole("button", { name: "Confirm booking" }).click();
 
   await expect(panel.getByRole("heading", { name: /You're booked/ })).toBeVisible();
+  expect(submittedPayload).toMatchObject({
+    type: "book_call",
+    name: "Anmol Singh",
+    email: "anmolbhambra24@gmail.com",
+    preferredTime: "9:30 AM",
+  });
+  expect(submittedPayload?.preferredDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(submittedPayload?.submissionId).toMatch(/^[0-9a-f-]{36}$/i);
   await panel.getByRole("button", { name: "Book another time" }).click();
   await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Next", exact: true })).toBeDisabled();

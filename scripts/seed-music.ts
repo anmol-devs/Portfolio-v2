@@ -6,7 +6,8 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import sharp from "sharp";
 import { del, put } from "@vercel/blob";
-import { MediaAsset, MusicTrack } from "../src/server/db/models/index.js";
+import { MediaAsset, MusicLanguage, MusicTrack } from "../src/server/db/models/index.js";
+import { LEGACY_MUSIC_LANGUAGE_ORDER, formatMusicLanguageLabel } from "../src/config/music.js";
 import {
   deriveMusicLibrary,
   findMissingExistingTracks,
@@ -147,8 +148,25 @@ async function main() {
     order: track.order,
     isPublished: track.isPublished,
   }));
+  let languageKeys = (await MusicLanguage.find().sort({ order: 1, createdAt: 1 }).select({ key: 1 }).lean()).map((language) => language.key);
+  if (languageKeys.length === 0) {
+    const keys = [...new Set([
+      ...LEGACY_MUSIC_LANGUAGE_ORDER,
+      ...existingTracks.map((track) => track.language),
+    ])];
+    if (apply) {
+      for (let index = 0; index < keys.length; index += 1) {
+        await MusicLanguage.updateOne(
+          { key: keys[index] },
+          { $setOnInsert: { key: keys[index], label: formatMusicLanguageLabel(keys[index]), isVisible: true, order: index } },
+          { upsert: true, runValidators: true },
+        );
+      }
+    }
+    languageKeys = keys;
+  }
 
-  const entries = deriveMusicLibrary(files, existingTracks);
+  const entries = deriveMusicLibrary(files, existingTracks, languageKeys);
   const missingTracks = findMissingExistingTracks(entries, existingTracks);
   const summary = summarizeMusicLibrary(entries, existingTracks);
   const report: Record<string, unknown> = {
@@ -321,12 +339,18 @@ async function main() {
       else missingLyrics.push(entry.title);
       update.lyrics = lyrics;
       update.hasLyrics = lyrics.length > 0;
+      update.lyricsFileName = entry.lyricsFile && lyrics.length > 0 ? path.basename(entry.lyricsFile.relativePath) : undefined;
 
       if (entry.existingTrack) {
         await MusicTrack.updateOne({ _id: entry.existingTrack.id }, { $set: update }, { runValidators: true });
       } else {
         await MusicTrack.create(update);
       }
+    }
+    const currentDefault = await MusicTrack.findOne({ isDefault: true }).select({ _id: 1 }).lean();
+    if (!currentDefault) {
+      const firstPublished = await MusicTrack.findOne({ isPublished: true }).sort({ order: 1, createdAt: 1 }).select({ _id: 1 }).lean();
+      if (firstPublished) await MusicTrack.updateOne({ _id: firstPublished._id }, { $set: { isDefault: true } });
     }
   } finally {
     await rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);

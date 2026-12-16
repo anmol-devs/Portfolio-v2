@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpLeft } from "lucide-react";
 import { PublicContainer } from "@/components/ui/public-container";
+import { RichText } from "@/components/ui/rich-text";
 import { getAboutPageData } from "@/server/portfolio/queries";
 
 export const metadata: Metadata = {
@@ -21,8 +22,10 @@ export default async function AboutPage() {
       <p className="mt-6 max-w-[52ch] text-base leading-7 text-ink-muted">{about.introduction}</p>
 
       <div className="mt-10 space-y-4 border-t border-line/80 pt-6">
-        {about.paragraphs.map((paragraph) => (
-          <p key={paragraph} className="max-w-[58ch] text-sm leading-7 text-ink-muted">{paragraph}</p>
+        {about.paragraphs.map((paragraph, index) => (
+          <p key={`${index}-${paragraph.slice(0, 24)}`} className="max-w-[58ch] text-sm leading-7 text-ink-muted">
+            <RichText value={about.paragraphsRich[index] ?? paragraph} emphasisClassName="text-ink" />
+          </p>
         ))}
       </div>
 

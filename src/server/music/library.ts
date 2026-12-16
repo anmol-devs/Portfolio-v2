@@ -1,5 +1,5 @@
 import path from "node:path";
-import { MUSIC_LANGUAGES, type MusicLanguage } from "@/config/music";
+import { LEGACY_MUSIC_LANGUAGE_ORDER } from "@/config/music";
 import { AUDIO_EXTENSIONS } from "@/server/media/audio-file";
 
 export const MUSIC_COVER_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".avif"] as const;
@@ -15,13 +15,13 @@ export type ExistingMusicTrack = {
   id: string;
   title: string;
   artist: string;
-  language: MusicLanguage;
+  language: string;
   order: number;
   isPublished: boolean;
 };
 
 export type MusicLibraryEntry = {
-  language: MusicLanguage;
+  language: string;
   title: string;
   artist: string;
   order: number;
@@ -45,11 +45,11 @@ export function normalizeMusicMatchValue(value: string) {
     .replace(/\s+/g, " ");
 }
 
-export function inferMusicLanguage(relativePath: string): MusicLanguage | undefined {
+export function inferMusicLanguage(relativePath: string): string | undefined {
   const folder = relativePath.replaceAll("\\", "/").split("/")[0]?.toLowerCase() ?? "";
-  if (folder.includes("punjabi")) return "punjabi";
-  if (folder.includes("hindi")) return "hindi";
-  return undefined;
+  if (!folder) return undefined;
+  const key = normalizeMusicMatchValue(folder).replace(/\bsongs?\b/g, "").trim().replace(/\s+/g, "-");
+  return key || undefined;
 }
 
 export function deriveMusicTitle(relativePath: string) {
@@ -124,7 +124,7 @@ export function findLyricsForAudio(audioFile: MusicSourceFile, files: readonly M
 
 function findExistingTrack(
   title: string,
-  language: MusicLanguage,
+  language: string,
   existingTracks: readonly ExistingMusicTrack[],
   usedIds: ReadonlySet<string>,
 ) {
@@ -146,7 +146,11 @@ function findExistingTrack(
     .sort((left, right) => right.score - left.score)[0]?.track;
 }
 
-export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTracks: readonly ExistingMusicTrack[]) {
+export function deriveMusicLibrary(
+  files: readonly MusicSourceFile[],
+  existingTracks: readonly ExistingMusicTrack[],
+  languageOrder: readonly string[] = LEGACY_MUSIC_LANGUAGE_ORDER,
+) {
   const uses = new Set<string>();
   const entries = audioFiles(files)
     .sort(naturalSort)
@@ -175,8 +179,14 @@ export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTr
       } satisfies MusicLibraryEntry];
     });
 
-  const missingByLanguage = new Map<MusicLanguage, ExistingMusicTrack[]>();
-  for (const language of MUSIC_LANGUAGES) {
+  const orderedLanguages = [...new Set([
+    ...languageOrder,
+    ...existingTracks.map((track) => track.language),
+    ...entries.map((entry) => entry.language),
+  ])];
+  const languageIndex = (language: string) => orderedLanguages.indexOf(language);
+  const missingByLanguage = new Map<string, ExistingMusicTrack[]>();
+  for (const language of orderedLanguages) {
     missingByLanguage.set(
       language,
       existingTracks
@@ -185,8 +195,8 @@ export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTr
     );
   }
 
-  const nextOrder = new Map<MusicLanguage, number>();
-  for (const language of MUSIC_LANGUAGES) {
+  const nextOrder = new Map<string, number>();
+  for (const language of orderedLanguages) {
     const highest = existingTracks
       .filter((track) => track.language === language)
       .reduce((maximum, track) => Math.max(maximum, track.order), -1);
@@ -204,7 +214,7 @@ export function deriveMusicLibrary(files: readonly MusicSourceFile[], existingTr
   }
 
   return entries.sort((left, right) => {
-    const languageDifference = MUSIC_LANGUAGES.indexOf(left.language) - MUSIC_LANGUAGES.indexOf(right.language);
+    const languageDifference = languageIndex(left.language) - languageIndex(right.language);
     return languageDifference || left.order - right.order;
   });
 }

@@ -6,6 +6,7 @@ import {
   MediaValidationError,
   sanitizeFileName,
 } from "@/server/media/validation";
+import { inspectAudioFile } from "@/server/media/audio-file";
 
 describe("media validation", () => {
   it("accepts a real PNG and derives trusted metadata", async () => {
@@ -55,5 +56,28 @@ describe("media validation", () => {
       id: "abc123",
     });
     expect(key).toBe("portfolio_dev/audio/2026/12/aphrodite-abc123.mp3");
+  });
+
+  it("accepts MP3 and M4A audio headers and normalizes M4A to audio/mp4", async () => {
+    const m4a = Buffer.from([
+      0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20, 0x00, 0x00, 0x00, 0x00,
+      0x4d, 0x34, 0x41, 0x20, 0x69, 0x73, 0x6f, 0x6d, 0x6d, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    const mp3 = Buffer.from([
+      0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xfb, 0x90, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ]);
+
+    await expect(inspectAudioFile({ buffer: m4a, fileName: "Track.m4a" })).resolves.toMatchObject({
+      mimeType: "audio/mp4",
+      extension: "m4a",
+      fileName: "Track.m4a",
+    });
+    await expect(inspectAudioFile({ buffer: mp3, fileName: "Track.mp3" })).resolves.toMatchObject({
+      mimeType: "audio/mpeg",
+      extension: "mp3",
+    });
+    await expect(inspectAudioFile({ buffer: Buffer.from("<html>not audio</html>"), fileName: "Fake.mp3" }))
+      .rejects.toBeInstanceOf(MediaValidationError);
   });
 });

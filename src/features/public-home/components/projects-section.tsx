@@ -3,24 +3,23 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { PublicContainer } from "@/components/ui/public-container";
+import { RichText } from "@/components/ui/rich-text";
 import { EditorialProse } from "@/features/public-home/components/editorial-prose";
 import { HomeProjectsFolder } from "@/features/public-home/components/home-projects-folder";
 import { SectionHeading } from "@/features/public-home/components/section-heading";
 import type { ProjectView } from "@/features/public-home/types";
+import type { RichText as RichTextValue } from "@/lib/rich-text";
 import { cn } from "@/lib/cn";
 
-const PROJECT_PARAGRAPHS = [
-  <>
-    <span className="prose-emphasis">I build products around a real problem, then carry them through to something <span className="underline decoration-white/35 decoration-dashed decoration-1 underline-offset-4">people can use</span>.</span>{" "}
-    The work starts with <span className="prose-emphasis">listening closely</span>, then narrowing the idea until the <span className="prose-emphasis underline decoration-white/35 decoration-dashed decoration-1 underline-offset-4">first version feels clear</span>.
-  </>,
-  <>
-    <span className="prose-emphasis">The system stays understandable, the interface stays clear, and the <span className="underline decoration-white/35 decoration-dashed decoration-1 underline-offset-4">details hold up</span> after the first impression.</span>{" "}
-    I care about the <span className="prose-emphasis">quiet decisions</span> that make a product feel <span className="prose-emphasis underline decoration-white/35 decoration-dashed decoration-1 underline-offset-4">steady when it grows</span>.
-  </>,
-] as const;
-
-export function ProjectsSection({ projects, title }: { projects: readonly ProjectView[]; title: string }) {
+export function ProjectsSection({
+  projects,
+  title,
+  paragraphs,
+}: {
+  projects: readonly ProjectView[];
+  title: string;
+  paragraphs: readonly RichTextValue[];
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -56,14 +55,14 @@ export function ProjectsSection({ projects, title }: { projects: readonly Projec
             <div className="project-copy-reveal project-copy-first" data-project-intro>
               <div className="project-copy-inner">
                 <div className="max-w-[34rem]">
-                  <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[0]]} />
+                  <EditorialProse paragraphs={[<RichText key="project-copy-first" value={paragraphs[0] ?? []} />]} />
                 </div>
               </div>
             </div>
             <div className="project-copy-reveal project-copy-second" data-project-outro>
               <div className="project-copy-inner">
                 <div className="max-w-[34rem]">
-                  <EditorialProse paragraphs={[PROJECT_PARAGRAPHS[1]]} />
+                  <EditorialProse paragraphs={[<RichText key="project-copy-second" value={paragraphs[1] ?? []} />]} />
                 </div>
               </div>
             </div>

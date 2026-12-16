@@ -32,7 +32,11 @@ export async function inspectAudioFile({ buffer, fileName }: { buffer: Buffer; f
 
   const detected = await fileTypeFromBuffer(new Uint8Array(buffer));
   const trusted = detected ? audioTypes[detected.ext] : undefined;
-  if (!trusted || !isAllowedAudioMimeType(detected?.mime ?? "")) {
+  const detectedMime = detected?.mime ?? "";
+  const mimeMatches = trusted
+    ? detectedMime === trusted.mimeType || (trusted.extension === "m4a" && detectedMime === "audio/x-m4a")
+    : false;
+  if (!trusted || !mimeMatches) {
     throw new MediaValidationError("Only MP3 and M4A audio files are allowed.");
   }
 

@@ -59,24 +59,35 @@ export async function sendContactNotification({
   email,
   subject,
   message,
+  type = "direct_contact",
+  booking,
 }: {
   recipient: string;
   name: string;
   email: string;
   subject: string;
   message: string;
+  type?: "direct_contact" | "book_call";
+  booking?: { date: string; time: string; timezone: string };
 }) {
   const resend = getResend();
   if (!resend) throw new Error("Resend is not configured.");
 
-  const emailSubject = subject || "New portfolio contact message";
+  const bookingLines = booking
+    ? `Preferred date: ${booking.date}\nPreferred time: ${booking.time} (${booking.timezone})`
+    : "";
+  const emailSubject = subject || (type === "book_call" ? "New Book a Call inquiry" : "New portfolio contact message");
+  const bodyText = [bookingLines, bookingLines ? "" : null, message].filter((line) => line !== null).join("\n");
+  const bodyHtml = `${booking && bookingLines
+    ? `<p><strong>Type:</strong> Book a Call</p><p><strong>Preferred date:</strong> ${escapeHtml(booking.date)}</p><p><strong>Preferred time:</strong> ${escapeHtml(booking.time)} (${escapeHtml(booking.timezone)})</p>`
+    : ""}${message ? `<p style="white-space:pre-wrap">${escapeHtml(message)}</p>` : ""}`;
   const { error } = await resend.client.emails.send({
     from: resend.from,
     to: recipient,
     replyTo: email,
-    subject: `Portfolio contact: ${emailSubject}`.slice(0, 180),
-    text: `Name: ${name}\nEmail: ${email}\nSubject: ${emailSubject}\n\n${message}`,
-    html: `<p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(emailSubject)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
+    subject: `${type === "book_call" ? "Portfolio call booking" : "Portfolio contact"}: ${emailSubject}`.slice(0, 180),
+    text: `Type: ${type === "book_call" ? "Book a Call" : "Direct Contact"}\nName: ${name}\nEmail: ${email}\nSubject: ${emailSubject}\n\n${bodyText}`,
+    html: `<p><strong>Type:</strong> ${type === "book_call" ? "Book a Call" : "Direct Contact"}</p><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(emailSubject)}</p>${bodyHtml}`,
   });
   if (error) throw new Error(`Resend rejected the contact notification: ${error.message}`);
 }

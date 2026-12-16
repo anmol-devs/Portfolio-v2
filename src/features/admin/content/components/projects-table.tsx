@@ -1,82 +1,140 @@
+import Image from "next/image";
 import Link from "next/link";
-import { moveProjectAction } from "@/server/admin/content/actions";
+import { ArrowDown, ArrowUp, Star } from "lucide-react";
+import { moveProjectAction, setProjectHomepageAction } from "@/server/admin/content/actions";
 import type { ProjectAdminData, ProjectAdminStatus } from "@/server/admin/content/types";
+import { cn } from "@/lib/cn";
 
 const statusClass: Record<ProjectAdminStatus, string> = {
-  published: "border-success/40 text-success",
-  draft: "border-accent/40 text-accent",
-  archived: "border-line text-ink-muted",
+  published: "border-success/35 text-success",
+  draft: "border-accent/35 text-accent",
+  archived: "border-white/12 text-ink-muted",
 };
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value));
 }
 
-export function ProjectsTable({ projects }: { projects: ProjectAdminData[] }) {
+function Cover({ project }: { project: ProjectAdminData }) {
+  if (project.coverUrl) {
+    return (
+      <span className="relative block size-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-canvas sm:size-16">
+        <Image src={project.coverUrl} alt="" fill sizes="64px" className="object-cover" />
+      </span>
+    );
+  }
+  return <span className="grid size-14 shrink-0 place-items-center rounded-xl border border-white/10 bg-canvas font-geist text-lg font-semibold text-ink-muted sm:size-16">{project.title.slice(0, 1)}</span>;
+}
+
+function HomepageControl({ project }: { project: ProjectAdminData }) {
+  if (project.status !== "published") {
+    return <span className="text-[11px] text-ink-muted">Publish to select</span>;
+  }
+  return (
+    <form action={setProjectHomepageAction}>
+      <input type="hidden" name="projectId" value={project.id} />
+      <input type="hidden" name="selected" value={project.isFeatured ? "false" : "true"} />
+      <button
+        type="submit"
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors",
+          project.isFeatured ? "border-paper/20 bg-paper text-paper-ink hover:opacity-90" : "border-white/12 text-ink-muted hover:border-white/25 hover:text-ink",
+        )}
+      >
+        <Star aria-hidden="true" className="size-3" strokeWidth={1.9} fill={project.isFeatured ? "currentColor" : "none"} />
+        {project.isFeatured ? "In homepage" : "Show on homepage"}
+      </button>
+    </form>
+  );
+}
+
+export function ProjectsTable({ projects, showOrderControls = true }: { projects: ProjectAdminData[]; showOrderControls?: boolean }) {
   if (projects.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <p className="text-lg font-medium text-ink">No projects yet.</p>
-        <p className="mt-2 text-sm text-ink-muted">Create the first project to begin building the public proof section.</p>
-        <Link href="/admin/projects/new" className="mt-5 inline-flex rounded-full bg-paper px-5 py-2.5 text-sm font-semibold text-paper-ink">
-          Create project
-        </Link>
+      <div className="rounded-[24px] border border-dashed border-white/12 bg-surface p-10 text-center">
+        <p className="font-geist text-lg font-semibold text-ink">No projects found.</p>
+        <p className="mt-2 text-sm text-ink-muted">Create a project or change the current filter.</p>
+        <Link href="/admin/projects/new" className="mt-5 inline-flex h-10 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">Create project</Link>
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line/70 bg-surface">
-      <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-line text-xs text-ink-muted">
-            <th className="px-4 py-3 font-medium">Order</th>
-            <th className="px-4 py-3 font-medium">Project</th>
-            <th className="px-4 py-3 font-medium">Status</th>
-            <th className="px-4 py-3 font-medium">Proof</th>
-            <th className="px-4 py-3 font-medium">Updated</th>
-            <th className="px-4 py-3 text-right font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {projects.map((project, index) => (
-            <tr key={project.id} className="border-b border-line/40 last:border-0">
-              <td className="px-4 py-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-5 font-mono text-xs text-ink-muted">{String(project.order + 1).padStart(2, "0")}</span>
-                  <div className="flex gap-1">
-                    <form action={moveProjectAction}>
-                      <input type="hidden" name="projectId" value={project.id} />
-                      <input type="hidden" name="direction" value="up" />
-                      <button type="submit" disabled={index === 0} aria-label={`Move ${project.title} up`} className="inline-flex size-11 items-center justify-center rounded border border-line text-sm text-ink-muted disabled:opacity-30">↑</button>
-                    </form>
-                    <form action={moveProjectAction}>
-                      <input type="hidden" name="projectId" value={project.id} />
-                      <input type="hidden" name="direction" value="down" />
-                      <button type="submit" disabled={index === projects.length - 1} aria-label={`Move ${project.title} down`} className="inline-flex size-11 items-center justify-center rounded border border-line text-sm text-ink-muted disabled:opacity-30">↓</button>
-                    </form>
-                  </div>
-                </div>
-              </td>
-              <td className="px-4 py-4">
-                <Link href={`/admin/projects/${project.id}/edit`} className="font-medium text-ink underline-offset-4 hover:underline">{project.title}</Link>
-                <p className="mt-1 font-mono text-[0.65rem] text-ink-muted">{project.slug}</p>
-              </td>
-              <td className="px-4 py-4">
-                <span className={`rounded-full border px-2.5 py-1 font-mono text-[0.6rem] uppercase tracking-[0.1em] ${statusClass[project.status]}`}>
-                  {project.status}
-                </span>
-                {project.isFeatured ? <span className="ml-2 font-mono text-[0.58rem] uppercase tracking-[0.08em] text-ink-muted">featured</span> : null}
-              </td>
-              <td className="px-4 py-4 text-xs text-ink-muted">{project.features.length} features · {project.technologies.length} technologies</td>
-              <td className="px-4 py-4 text-xs text-ink-muted">{formatDate(project.updatedAt)}</td>
-              <td className="px-4 py-4 text-right">
-                <Link href={`/admin/projects/${project.id}/edit`} className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink">Edit</Link>
-              </td>
+    <>
+      <div className="hidden overflow-x-auto rounded-[24px] border border-white/[0.08] bg-surface lg:block">
+        <table className="w-full min-w-[64rem] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-white/[0.08] text-[0.68rem] text-ink-muted">
+              {showOrderControls ? <th className="px-4 py-3.5 font-medium">Order</th> : null}
+              <th className="px-4 py-3.5 font-medium">Project</th>
+              <th className="px-4 py-3.5 font-medium">Status</th>
+              <th className="px-4 py-3.5 font-medium">Homepage</th>
+              <th className="px-4 py-3.5 font-medium">Content</th>
+              <th className="px-4 py-3.5 font-medium">Updated</th>
+              <th className="px-4 py-3.5 text-right font-medium">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {projects.map((project, index) => (
+              <tr key={project.id} className="border-b border-white/[0.06] last:border-0">
+                {showOrderControls ? (
+                  <td className="px-4 py-4">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-5 font-mono text-[0.62rem] text-ink-muted">{String(project.order + 1).padStart(2, "0")}</span>
+                      <form action={moveProjectAction}>
+                        <input type="hidden" name="projectId" value={project.id} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button type="submit" disabled={index === 0} aria-label={`Move ${project.title} up`} className="grid size-8 place-items-center rounded-full border border-white/10 text-ink-muted disabled:opacity-25 hover:text-ink"><ArrowUp aria-hidden="true" className="size-3.5" /></button>
+                      </form>
+                      <form action={moveProjectAction}>
+                        <input type="hidden" name="projectId" value={project.id} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button type="submit" disabled={index === projects.length - 1} aria-label={`Move ${project.title} down`} className="grid size-8 place-items-center rounded-full border border-white/10 text-ink-muted disabled:opacity-25 hover:text-ink"><ArrowDown aria-hidden="true" className="size-3.5" /></button>
+                      </form>
+                    </div>
+                  </td>
+                ) : null}
+                <td className="px-4 py-4">
+                  <div className="flex items-center gap-3">
+                    <Cover project={project} />
+                    <div className="min-w-0">
+                      <Link href={`/admin/projects/${project.id}/edit`} className="font-medium text-ink underline-offset-4 hover:underline">{project.title}</Link>
+                      <p className="mt-1 font-mono text-[0.62rem] text-ink-muted">{project.slug}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-4"><span className={cn("rounded-full border px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em]", statusClass[project.status])}>{project.status}</span></td>
+                <td className="px-4 py-4"><HomepageControl project={project} /></td>
+                <td className="px-4 py-4 text-xs text-ink-muted">{project.caseStudyParagraphs.length} paragraphs · {project.technologies.length} tools</td>
+                <td className="px-4 py-4 text-xs text-ink-muted">{formatDate(project.updatedAt)}</td>
+                <td className="px-4 py-4 text-right"><Link href={`/admin/projects/${project.id}/edit`} className="inline-flex min-h-10 items-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink">Edit</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+        {projects.map((project) => (
+          <article key={project.id} className="rounded-[22px] border border-white/[0.08] bg-surface p-4">
+            <div className="flex items-start gap-3">
+              <Cover project={project} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/admin/projects/${project.id}/edit`} className="truncate font-medium text-ink">{project.title}</Link>
+                  <span className={cn("shrink-0 rounded-full border px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.08em]", statusClass[project.status])}>{project.status}</span>
+                </div>
+                <p className="mt-1 truncate font-mono text-[0.6rem] text-ink-muted">{project.slug}</p>
+                <p className="mt-2 text-xs text-ink-muted">{project.caseStudyParagraphs.length} paragraphs · {project.technologies.length} tools</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
+              <HomepageControl project={project} />
+              <Link href={`/admin/projects/${project.id}/edit`} className="inline-flex h-8 items-center text-xs text-ink-muted underline underline-offset-4 hover:text-ink">Edit project</Link>
+            </div>
+          </article>
+        ))}
+      </div>
+    </>
   );
 }

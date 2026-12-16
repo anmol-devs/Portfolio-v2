@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { FileText, ImageIcon, Link2, Music2 } from "lucide-react";
 import { formatMusicDuration } from "@/lib/music-duration";
-import { ConfirmSubmitButton } from "@/features/admin/content/components/confirm-submit-button";
+import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { MediaAltForm } from "@/features/admin/media/components/media-alt-form";
-import { restoreMediaAction, trashMediaAction } from "@/server/media/actions";
+import { restoreMediaAction } from "@/server/media/actions";
 import type { MediaAdminData } from "@/server/media/types";
 
 function formatBytes(value: number) {
@@ -14,8 +14,8 @@ function formatBytes(value: number) {
 export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; returnStatus: "active" | "trash" }) {
   if (media.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <p className="text-lg font-medium text-ink">{returnStatus === "active" ? "No media yet." : "Trash is empty."}</p>
+      <div className="rounded-[24px] border border-dashed border-white/12 bg-surface p-10 text-center">
+        <p className="font-geist text-lg font-semibold text-ink">{returnStatus === "active" ? "No media yet." : "Trash is empty."}</p>
         <p className="mt-2 text-sm text-ink-muted">{returnStatus === "active" ? "Upload an image or document to begin." : "Trashed media will appear here."}</p>
       </div>
     );
@@ -27,8 +27,8 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
         const inUse = asset.references.length > 0;
         const duration = formatMusicDuration(asset.durationSeconds);
         return (
-          <article key={asset.id} className="flex h-full flex-col rounded-2xl border border-line/70 bg-surface p-4">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line/60 bg-canvas">
+          <article key={asset.id} className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-surface p-4">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-canvas">
               {asset.kind === "image" ? (
                 <Image
                   src={asset.url}
@@ -83,19 +83,22 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
 
             {asset.kind === "image" ? <MediaAltForm id={asset.id} altText={asset.altText} required /> : null}
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
               <a href={asset.kind === "image" ? asset.url : asset.downloadUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs text-ink-muted underline underline-offset-4 hover:text-ink">
                 {asset.kind === "image" ? "Open image" : asset.kind === "document" ? "Download PDF" : "Download audio"}
               </a>
               {asset.status === "active" ? (
-                <form action={trashMediaAction}>
-                  <input type="hidden" name="mediaId" value={asset.id} />
-                  {inUse ? (
-                    <span className="text-xs text-ink-muted">Remove references before trashing</span>
-                  ) : (
-                    <ConfirmSubmitButton message={`Move ${asset.fileName} to trash?`}>Move to trash</ConfirmSubmitButton>
-                  )}
-                </form>
+                inUse ? (
+                  <span className="text-xs text-ink-muted">Remove references before trashing</span>
+                ) : (
+                  <DoubleApprovalDelete
+                    entityType="media"
+                    entityId={asset.id}
+                    entityTitle={asset.fileName}
+                    description={`Move ${asset.fileName} to the Media Library trash? It will remain restorable from the Trash view.`}
+                    triggerLabel="Move to trash"
+                  />
+                )
               ) : (
                 <form action={restoreMediaAction}>
                   <input type="hidden" name="mediaId" value={asset.id} />

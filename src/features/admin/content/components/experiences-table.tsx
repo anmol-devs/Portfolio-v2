@@ -14,8 +14,8 @@ function period(experience: ExperienceAdminData) {
 export function ExperiencesTable({ experiences }: { experiences: ExperienceAdminData[] }) {
   if (experiences.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <p className="text-lg font-medium text-ink">No experience entries yet.</p>
+      <div className="rounded-[24px] border border-dashed border-white/12 bg-surface p-10 text-center">
+        <p className="font-geist text-lg font-semibold text-ink">No experience entries yet.</p>
         <p className="mt-2 text-sm text-ink-muted">Add the first role to populate the public experience timeline.</p>
         <Link href="/admin/experience/new" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">Create experience</Link>
       </div>
@@ -23,10 +23,10 @@ export function ExperiencesTable({ experiences }: { experiences: ExperienceAdmin
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line/70 bg-surface">
+    <div className="overflow-x-auto rounded-[24px] border border-white/[0.08] bg-surface">
       <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-line text-xs text-ink-muted">
+          <tr className="border-b border-white/[0.08] text-xs text-ink-muted">
             <th className="px-4 py-3 font-medium">Order</th>
             <th className="px-4 py-3 font-medium">Role</th>
             <th className="px-4 py-3 font-medium">Period</th>
@@ -36,7 +36,7 @@ export function ExperiencesTable({ experiences }: { experiences: ExperienceAdmin
         </thead>
         <tbody>
           {experiences.map((experience, index) => (
-            <tr key={experience.id} className="border-b border-line/40 last:border-0">
+            <tr key={experience.id} className="border-b border-white/[0.06] last:border-0">
               <td className="px-4 py-4">
                 <div className="flex items-center gap-2">
                   <span className="w-5 font-mono text-xs text-ink-muted">{String(experience.order + 1).padStart(2, "0")}</span>
@@ -44,12 +44,12 @@ export function ExperiencesTable({ experiences }: { experiences: ExperienceAdmin
                     <form action={moveExperienceAction}>
                       <input type="hidden" name="experienceId" value={experience.id} />
                       <input type="hidden" name="direction" value="up" />
-                      <button type="submit" disabled={index === 0} aria-label={`Move ${experience.role} at ${experience.company} up`} className="inline-flex size-11 items-center justify-center rounded border border-line text-sm text-ink-muted disabled:opacity-30">↑</button>
+                          <button type="submit" disabled={index === 0} aria-label={`Move ${experience.role} at ${experience.company} up`} className="inline-flex size-8 items-center justify-center rounded-full border border-white/10 text-sm text-ink-muted disabled:opacity-30">↑</button>
                     </form>
                     <form action={moveExperienceAction}>
                       <input type="hidden" name="experienceId" value={experience.id} />
                       <input type="hidden" name="direction" value="down" />
-                      <button type="submit" disabled={index === experiences.length - 1} aria-label={`Move ${experience.role} at ${experience.company} down`} className="inline-flex size-11 items-center justify-center rounded border border-line text-sm text-ink-muted disabled:opacity-30">↓</button>
+                          <button type="submit" disabled={index === experiences.length - 1} aria-label={`Move ${experience.role} at ${experience.company} down`} className="inline-flex size-8 items-center justify-center rounded-full border border-white/10 text-sm text-ink-muted disabled:opacity-30">↓</button>
                     </form>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { ViewTransition } from "react";
 import { PublicContainer } from "@/components/ui/public-container";
+import { RichText } from "@/components/ui/rich-text";
 import type { MediaImageView, ProjectView } from "@/features/public-home/types";
 import { getProjectDetailView } from "@/server/portfolio/queries";
 
@@ -28,11 +29,6 @@ function projectDomain(value?: string) {
   } catch {
     return null;
   }
-}
-
-function splitLead(paragraph: string) {
-  const match = paragraph.match(/^(.+?[.!?])\s+(.+)$/);
-  return match ? { lead: match[1], rest: match[2] } : { lead: paragraph, rest: "" };
 }
 
 function ProjectCover({
@@ -94,7 +90,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <header className="mt-10 grid items-center gap-8 md:mt-14 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-12">
           <div className="max-w-[26rem]">
             <h1 className="font-geist text-[2.14rem] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-ink">
-              {project.title}. <span className="font-normal text-ink-muted">{project.caseStudy.tagline}</span>
+              {project.title}.{" "}<span className="font-normal text-ink-muted"><RichText value={project.caseStudy.taglineRich} emphasisClassName="text-ink" /></span>
             </h1>
             {project.liveUrl && domain ? (
               <a
@@ -131,23 +127,19 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 />
                 <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
               </div>
-              <figcaption className="mt-3 text-sm leading-6">
-                <span className="font-medium text-ink">{caption.split(/\s+/).slice(0, 2).join(" ")}</span>{" "}
-                <span className="text-ink-muted">{caption.split(/\s+/).slice(2).join(" ")}</span>
+              <figcaption className="mt-3 text-sm leading-6 text-ink-muted">
+                <RichText value={project.caseStudy.imageCaptionsRich[index] ?? caption} emphasisClassName="font-medium text-ink" />
               </figcaption>
             </figure>
           ))}
         </section>
 
         <div data-detail-paragraphs className="mt-14 max-w-[48rem] space-y-6">
-          {project.caseStudy.paragraphs.map((paragraph) => {
-            const { lead, rest } = splitLead(paragraph);
-            return (
-              <p key={paragraph} className="text-[1.06rem] leading-[1.66] text-ink-muted">
-                <span className="text-ink">{lead}</span>{rest ? ` ${rest}` : ""}
-              </p>
-            );
-          })}
+          {project.caseStudy.paragraphs.map((paragraph, index) => (
+            <p key={`${index}-${paragraph.slice(0, 24)}`} className="text-[1.06rem] leading-[1.66] text-ink-muted">
+              <RichText value={project.caseStudy.paragraphsRich[index] ?? paragraph} emphasisClassName="text-ink" />
+            </p>
+          ))}
         </div>
 
         <p data-detail-tools className="mt-10 text-sm leading-7 text-ink-muted">

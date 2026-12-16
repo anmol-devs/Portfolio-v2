@@ -12,7 +12,6 @@ import { connectDB } from "@/server/db/connection";
 import { MediaAsset } from "@/server/db/models";
 import { isAllowedAudioStorageKey } from "@/server/media/audio";
 import { inspectAudioFile, isAllowedAudioMimeType, MAX_AUDIO_BYTES } from "@/server/media/audio-file";
-import { getMediaReferences } from "@/server/media/references";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
 function errorState(message: string): ContentActionState {
@@ -54,7 +53,7 @@ export async function registerAudioMediaAction(input: {
   fileName: string;
   sizeBytes: number;
   mimeType: string;
-}): Promise<{ status: "success" | "error"; message: string; media?: { id: string; url: string } }> {
+}): Promise<{ status: "success" | "error"; message: string; media?: { id: string; url: string; fileName: string; durationSeconds?: number } }> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return { status: "error", message: mutation.message };
   if (!isBlobConfigured()) return { status: "error", message: "Media storage is not configured yet." };
@@ -104,14 +103,14 @@ export async function registerAudioMediaAction(input: {
 
   await connectDB();
   const duplicate = await MediaAsset.findOne({ kind: "audio", status: "active", checksum: inspection.checksum })
-    .select({ _id: 1, url: 1 })
+    .select({ _id: 1, url: 1, fileName: 1, durationSeconds: 1 })
     .lean();
   if (duplicate?.url) {
     await del(blob.url, { token }).catch(() => undefined);
     return {
       status: "success",
       message: "That audio already exists in the library. The duplicate upload was discarded.",
-      media: { id: duplicate._id.toString(), url: duplicate.url },
+      media: { id: duplicate._id.toString(), url: duplicate.url, fileName: duplicate.fileName, durationSeconds: duplicate.durationSeconds ?? undefined },
     };
   }
 
@@ -148,34 +147,8 @@ export async function registerAudioMediaAction(input: {
     message: inspection.durationSeconds
       ? "Audio uploaded, validated and indexed with its duration."
       : "Audio uploaded and indexed. Duration could not be read automatically.",
-    media: { id: media._id.toString(), url: media.url },
+    media: { id: media._id.toString(), url: media.url, fileName: media.fileName, durationSeconds: media.durationSeconds ?? undefined },
   };
-}
-
-export async function trashMediaAction(formData: FormData) {
-  const mutation = await beginAdminMutation();
-  if (!mutation.ok) throw new Error(mutation.message);
-  const id = readFormString(formData, "mediaId");
-  if (!isValidObjectId(id)) throw new Error("Media asset not found.");
-
-  await connectDB();
-  const references = await getMediaReferences(id);
-  if (references.length > 0) redirect("/admin/media?error=in-use");
-
-  const media = await MediaAsset.findById(id);
-  if (!media) throw new Error("Media asset not found.");
-  media.status = "trash";
-  media.deletedAt = new Date();
-  await media.save();
-  await auditAdminMutation(mutation.context, {
-    action: "content.media.trashed",
-    targetType: "MediaAsset",
-    targetId: id,
-    metadata: { fileName: media.fileName },
-  });
-  invalidatePortfolioContent(["media"]);
-  revalidatePath("/admin/media");
-  redirect("/admin/media?status=trash");
 }
 
 export async function restoreMediaAction(formData: FormData) {

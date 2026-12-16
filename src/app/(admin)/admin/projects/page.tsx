@@ -1,38 +1,72 @@
 import Link from "next/link";
-import { Container } from "@/components/ui/container";
+import { AdminContainer } from "@/features/admin/components/admin-container";
 import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
 import { ProjectsTable } from "@/features/admin/content/components/projects-table";
-import { getProjectsForAdmin } from "@/server/admin/content/queries";
+import { ProjectFilters, type ProjectStatusFilter } from "@/features/admin/projects/components/project-filters";
 import { requireAdmin } from "@/server/auth/access";
+import { getProjectsForAdmin } from "@/server/admin/content/queries";
 
 export const instant = false;
 
-export default async function AdminProjectsPage() {
+export default async function AdminProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; q?: string; error?: string }>;
+}) {
   await requireAdmin();
-  const projects = await getProjectsForAdmin();
+  const params = await searchParams;
+  const query = params.q?.trim().toLowerCase() ?? "";
+  const status: ProjectStatusFilter = params.status === "published" || params.status === "draft" || params.status === "archived" ? params.status : "all";
+  const allProjects = await getProjectsForAdmin();
   const counts = {
-    published: projects.filter((project) => project.status === "published").length,
-    draft: projects.filter((project) => project.status === "draft").length,
-    archived: projects.filter((project) => project.status === "archived").length,
+    all: allProjects.length,
+    published: allProjects.filter((project) => project.status === "published").length,
+    draft: allProjects.filter((project) => project.status === "draft").length,
+    archived: allProjects.filter((project) => project.status === "archived").length,
   };
+  const homepageCount = allProjects.filter((project) => project.status === "published" && project.isFeatured).length;
+  const projects = allProjects.filter((project) => {
+    if (status !== "all" && project.status !== status) return false;
+    if (!query) return true;
+    return [project.title, project.slug, project.summary, project.category].some((value) => value.toLowerCase().includes(query));
+  });
+
+  const errorMessage = params.error === "homepage-full"
+    ? "The homepage folder already has three projects selected. Remove one before adding another."
+    : params.error === "homepage-unpublished"
+      ? "Only published projects can appear in the homepage folder."
+      : "";
 
   return (
-    <Container className="py-10 sm:py-14">
+    <AdminContainer>
       <AdminPageHeader
-        eyebrow="Content management"
+        eyebrow="Content"
         title="Projects."
-        description="Create, edit, order, publish and archive the projects shown on the public home page."
-        actions={<Link href="/admin/projects/new" className="inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink transition-colors hover:bg-paper/90">New project</Link>}
+        description="Create case studies, upload hero and gallery images, edit highlighted copy, and choose up to three published projects for the homepage folder."
+        actions={<Link href="/admin/projects/new" className="inline-flex min-h-10 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink transition-opacity hover:opacity-90">New project</Link>}
       />
-      <div className="mt-8 grid grid-cols-3 gap-3 sm:max-w-xl">
-        {[['Published', counts.published], ['Drafts', counts.draft], ['Archived', counts.archived]].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line/70 bg-surface p-4">
-            <p className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{label}</p>
-            <p className="mt-2 font-display text-3xl text-ink">{value}</p>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["Published", counts.published, "public portfolio"],
+          ["Drafts", counts.draft, "editable only"],
+          ["Archived", counts.archived, "retained history"],
+          ["Homepage folder", `${homepageCount}/3`, "selected projects"],
+        ].map(([label, value, note], index) => (
+          <div key={String(label)} className={index === 3 ? "rounded-[24px] border border-white/10 bg-[#121210] p-5" : "rounded-[24px] border border-white/[0.08] bg-surface p-5"}>
+            <p className="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
+            <p className="mt-3 font-geist text-3xl font-semibold leading-none tracking-[-0.04em] text-ink">{value}</p>
+            <p className="mt-2 text-xs text-ink-muted">{note}</p>
           </div>
         ))}
       </div>
-      <div className="mt-8"><ProjectsTable projects={projects} /></div>
-    </Container>
+
+      {errorMessage ? <p role="alert" className="mt-5 rounded-2xl border border-red-400/30 bg-red-400/[0.06] px-4 py-3 text-sm text-red-200">{errorMessage}</p> : null}
+
+      <div className="mt-5">
+        <ProjectFilters status={status} query={params.q?.trim() ?? ""} counts={counts} />
+      </div>
+      <div className="mt-5"><ProjectsTable projects={projects} showOrderControls={status === "all" && !query} /></div>
+    </AdminContainer>
   );
 }

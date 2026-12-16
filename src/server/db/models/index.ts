@@ -1,8 +1,10 @@
 export { AboutPage } from "@/server/db/models/AboutPage";
 export { AdminAuditLog } from "@/server/db/models/AdminAuditLog";
+export { AnalyticsDaily } from "@/server/db/models/AnalyticsDaily";
 export { ContactMessage } from "@/server/db/models/ContactMessage";
 export { Experience } from "@/server/db/models/Experience";
 export { MediaAsset } from "@/server/db/models/MediaAsset";
+export { MusicLanguage } from "@/server/db/models/MusicLanguage";
 export { MusicTrack } from "@/server/db/models/MusicTrack";
 export { Project } from "@/server/db/models/Project";
 export { SiteSettings } from "@/server/db/models/SiteSettings";
@@ -11,9 +13,11 @@ export { TechStackItem } from "@/server/db/models/TechStackItem";
 
 export type { IAboutPage } from "@/server/db/models/AboutPage";
 export type { IAdminAuditLog } from "@/server/db/models/AdminAuditLog";
+export type { IAnalyticsDaily } from "@/server/db/models/AnalyticsDaily";
 export type { IContactMessage } from "@/server/db/models/ContactMessage";
 export type { IExperience } from "@/server/db/models/Experience";
 export type { IMediaAsset } from "@/server/db/models/MediaAsset";
+export type { IMusicLanguage } from "@/server/db/models/MusicLanguage";
 export type { IMusicTrack } from "@/server/db/models/MusicTrack";
 export type { IProject, ProjectStatus } from "@/server/db/models/Project";
 export type { ISiteSettings } from "@/server/db/models/SiteSettings";

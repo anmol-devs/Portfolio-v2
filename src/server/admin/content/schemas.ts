@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TECHNOLOGY_ICON_KEYS, type TechnologyIconKey } from "@/config/technology-icons";
+import { normalizeRichText, RICH_TEXT_MARKS, richTextToPlain } from "@/lib/rich-text";
 
 const httpUrlSchema = z
   .string()
@@ -15,6 +16,28 @@ const optionalHttpUrlSchema = z
   .trim()
   .refine((value) => value === "" || httpUrlSchema.safeParse(value).success, "Only HTTP(S) URLs are allowed.")
   .transform((value) => value || undefined);
+
+const optionalMediaIdSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^[a-f0-9]{24}$/i.test(value), "Choose a valid media asset.");
+
+const richTextSpanInputSchema = z.object({
+  text: z.string().max(2000),
+  marks: z.array(z.enum(RICH_TEXT_MARKS)).default([]),
+});
+
+const richTextValueSchema = z
+  .array(richTextSpanInputSchema)
+  .max(300)
+  .transform((value) => normalizeRichText(value));
+
+function richTextBounds(min: number, max: number, label: string) {
+  return richTextValueSchema.refine((value) => {
+    const length = richTextToPlain(value).length;
+    return length >= min && length <= max;
+  }, `${label} must be between ${min} and ${max} characters.`);
+}
 
 export function cleanStringList(values: readonly string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
@@ -56,16 +79,26 @@ export const settingsContentSchema = z.object({
   githubTitle: z.string().trim().min(1).max(60),
   musicTitle: z.string().trim().min(1).max(80),
   musicIntro: z.string().trim().min(10).max(180),
+  musicIntroRich: richTextBounds(10, 180, "Music intro"),
   contactTitle: z.string().trim().min(1).max(60),
   contactCta: z.string().trim().min(1).max(80),
   footerNote: z.string().trim().min(1).max(120),
+  aboutTitle: z.string().trim().min(1).max(60),
+  homepageAboutParagraphs: z.array(richTextBounds(20, 900, "Homepage About paragraph")).length(2, "Homepage About needs exactly two paragraphs."),
+  homepageProjectParagraphs: z.array(richTextBounds(20, 900, "Homepage Projects paragraph")).length(2, "Homepage Projects needs exactly two paragraphs."),
+  heroArtworkMediaId: optionalMediaIdSchema,
+  heroPortraitMediaId: optionalMediaIdSchema,
+  resumeMediaId: optionalMediaIdSchema,
 });
 
 export const aboutContentSchema = z
   .object({
     headline: z.string().trim().min(10, "Use at least 10 characters.").max(120),
     introduction: z.string().trim().min(30, "Use at least 30 characters.").max(500),
-    paragraphs: z.array(z.string().trim().min(20, "Each paragraph needs at least 20 characters.").max(900)).min(3, "Add at least three paragraphs.").max(5, "Use no more than five paragraphs."),
+    paragraphsRich: z
+      .array(richTextBounds(20, 900, "About paragraph"))
+      .min(3, "Add at least three paragraphs.")
+      .max(5, "Use no more than five paragraphs."),
     educationDegree: z.string().trim().min(1).max(160),
     educationInstitution: z.string().trim().min(1).max(160),
     educationDetail: z.string().trim().min(1).max(80),
@@ -80,46 +113,49 @@ export const aboutContentSchema = z
     }
   });
 
-export const projectContentSchema = z.object({
-  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens."),
-  title: z.string().trim().min(1, "Enter the project title.").max(120),
-  summary: z.string().trim().min(30, "Use at least 30 characters.").max(600),
-  category: z.string().trim().min(1, "Enter a project category.").max(80),
-  caseStudyTagline: z.string().trim().max(90, "Keep the tagline under 90 characters."),
-  caseStudyParagraphs: z.array(
-    z.string().trim().min(40, "Each case-study paragraph needs at least 40 characters.").max(900),
-  ).max(4),
-  caseStudyImageCaptions: z.array(
-    z.string().trim().min(12, "Each image caption needs at least 12 characters.").max(120),
-  ).max(2),
-  caseStudyGalleryMediaIds: z.array(
-    z.string().trim().regex(/^[a-f0-9]{24}$/i, "Choose a valid gallery image."),
-  ).max(2),
-  features: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one feature.").max(8),
-  technologies: z.array(z.string().trim().min(1).max(60)).min(1, "Add at least one technology.").max(20),
-  liveUrl: optionalHttpUrlSchema,
-  githubUrl: optionalHttpUrlSchema,
-  status: z.enum(["draft", "published", "archived"]),
-  launchStatus: z.enum(["live", "building"]),
-  coverMediaId: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || /^[a-f0-9]{24}$/i.test(value), "Choose a valid cover image."),
-  isFeatured: z.boolean(),
-}).superRefine((value, context) => {
-  if (value.status === "published" && value.caseStudyTagline.length < 8) {
-    context.addIssue({ code: "custom", path: ["caseStudyTagline"], message: "Add a short public tagline before publishing." });
-  }
-  if (value.status === "published" && (value.caseStudyParagraphs.length < 3 || value.caseStudyParagraphs.length > 4)) {
-    context.addIssue({ code: "custom", path: ["caseStudyParagraphs"], message: "Published projects need three or four case-study paragraphs." });
-  }
-  if (value.status === "published" && value.caseStudyImageCaptions.length !== 2) {
-    context.addIssue({ code: "custom", path: ["caseStudyImageCaptions"], message: "Published projects need two image captions." });
-  }
-  if (value.status === "published" && value.caseStudyGalleryMediaIds.length !== 2) {
-    context.addIssue({ code: "custom", path: ["caseStudyGalleryMediaIds"], message: "Published projects need two gallery images." });
-  }
-});
+export const projectContentSchema = z
+  .object({
+    slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens."),
+    title: z.string().trim().min(1, "Enter the project title.").max(120),
+    summary: z.string().trim().min(30, "Use at least 30 characters.").max(600),
+    category: z.string().trim().min(1, "Enter a project category.").max(80),
+    caseStudyTaglineRich: richTextBounds(0, 90, "Hero tagline"),
+    caseStudyParagraphsRich: z.array(richTextBounds(40, 900, "Case-study paragraph")).max(4, "Use no more than four paragraphs."),
+    caseStudyImageCaptionsRich: z.array(richTextBounds(12, 120, "Image caption")).max(2, "Use no more than two captions."),
+    caseStudyGalleryMediaIds: z.array(
+      z.string().trim().regex(/^[a-f0-9]{24}$/i, "Choose a valid gallery image."),
+    ).max(2),
+    features: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one feature.").max(8),
+    technologies: z.array(z.string().trim().min(1).max(60)).max(20),
+    liveUrl: optionalHttpUrlSchema,
+    githubUrl: optionalHttpUrlSchema,
+    status: z.enum(["draft", "published", "archived"]),
+    launchStatus: z.enum(["live", "building"]),
+    coverMediaId: optionalMediaIdSchema,
+    isFeatured: z.boolean(),
+  })
+  .superRefine((value, context) => {
+    if (value.isFeatured && value.status !== "published") {
+      context.addIssue({ code: "custom", path: ["isFeatured"], message: "Only published projects can appear on the homepage." });
+    }
+    if (value.status === "published") {
+      if (richTextToPlain(value.caseStudyTaglineRich).length < 8) {
+        context.addIssue({ code: "custom", path: ["caseStudyTaglineRich"], message: "Add a short hero tagline before publishing." });
+      }
+      if (value.caseStudyParagraphsRich.length < 3 || value.caseStudyParagraphsRich.length > 4) {
+        context.addIssue({ code: "custom", path: ["caseStudyParagraphsRich"], message: "Published projects need three or four case-study paragraphs." });
+      }
+      if (value.caseStudyImageCaptionsRich.length !== 2) {
+        context.addIssue({ code: "custom", path: ["caseStudyImageCaptionsRich"], message: "Published projects need two image captions." });
+      }
+      if (value.caseStudyGalleryMediaIds.length !== 2) {
+        context.addIssue({ code: "custom", path: ["caseStudyGalleryMediaIds"], message: "Published projects need two gallery images." });
+      }
+      if (value.technologies.length < 3 || value.technologies.length > 4) {
+        context.addIssue({ code: "custom", path: ["technologies"], message: "Published projects need three or four tools or languages." });
+      }
+    }
+  });
 
 export const techStackContentSchema = z.object({
   label: z.string().trim().min(1, "Enter a technology label.").max(60),
@@ -162,11 +198,18 @@ export const experienceContentSchema = z
     }
   });
 
-export const socialLinkContentSchema = z.object({
-  platform: z.enum(["LinkedIn", "GitHub", "X"]),
-  url: httpUrlSchema,
-  isActive: z.boolean(),
-});
+export const socialLinkContentSchema = z
+  .object({
+    platform: z.enum(["LinkedIn", "GitHub", "X", "Other"]),
+    label: z.string().trim().max(60).optional().default(""),
+    url: httpUrlSchema,
+    isActive: z.boolean(),
+  })
+  .superRefine((value, context) => {
+    if (value.platform === "Other" && !value.label) {
+      context.addIssue({ code: "custom", path: ["label"], message: "Custom links require a label." });
+    }
+  });
 
 export type SettingsContentInput = z.infer<typeof settingsContentSchema>;
 export type AboutContentInput = z.infer<typeof aboutContentSchema>;
@@ -189,6 +232,17 @@ export function planOrderMove<T extends { id: string; order: number }>(items: re
     { id: item.id, order: target.order },
     { id: target.id, order: item.order },
   ];
+}
+
+export function homepageSelectionIssue(input: {
+  status: "draft" | "published" | "archived";
+  isFeatured: boolean;
+  otherFeaturedCount: number;
+}) {
+  if (!input.isFeatured) return null;
+  if (input.status !== "published") return "Only published projects can appear on the homepage.";
+  if (input.otherFeaturedCount >= 3) return "The homepage folder already has three projects selected.";
+  return null;
 }
 
 export function normalizeOrderUpdates<T extends { id: string }>(items: readonly T[]) {
