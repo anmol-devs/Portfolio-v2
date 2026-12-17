@@ -86,7 +86,7 @@ export function AboutForm({ about }: { about: AboutAdminData }) {
         </div>
       </AdminPanel>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <AdminPanel title="Education" description="The compact education block on the About route.">
           <div className="space-y-4">
             <AdminTextField id="educationDegree" name="educationDegree" label="Degree" defaultValue={about.educationDegree} maxLength={160} />

@@ -137,7 +137,7 @@ export function ProjectForm({
     <form action={action} className="space-y-5" onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
       {project ? <input type="hidden" name="projectId" value={project.id} /> : null}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <AdminPanel title="Listing metadata" description="The title, URL slug, category and concise summary used on the projects index and homepage folder.">
           <div className="space-y-4">
             <AdminTextField id="title" name="title" label="Project title" defaultValue={project?.title ?? ""} maxLength={120} />
@@ -187,7 +187,7 @@ export function ProjectForm({
       </div>
 
       <AdminPanel title="Detail hero" description="The project detail hero uses the project title, highlighted tagline, live website link, and hero image.">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div className="space-y-4">
             <RichTextEditor
               id="case-study-tagline-rich"
@@ -215,7 +215,7 @@ export function ProjectForm({
       </AdminPanel>
 
       <AdminPanel title="Case-study images" description="Two gallery images with individually highlighted captions are shown below the hero.">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           {[0, 1].map((index) => (
             <div key={index} className="space-y-4 rounded-[20px] border border-white/[0.08] bg-canvas/45 p-4">
               <MediaPickerField

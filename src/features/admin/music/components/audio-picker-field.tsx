@@ -133,7 +133,7 @@ export function AudioPickerField({
           onChange(next);
           onDurationChange?.(localOptions.find((option) => option.id === next)?.durationSeconds);
         }}
-        className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
+        className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
       >
         <option value="">No audio attached</option>
         {localOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -162,7 +162,7 @@ export function AudioPickerField({
         <div className="space-y-3 border-t border-white/[0.08] p-3.5">
           <label htmlFor={`${id}-file`} className="block text-xs font-medium text-ink-muted">
             Audio file
-            <input ref={fileRef} id={`${id}-file`} type="file" accept="audio/mpeg,audio/mp4,.mp3,.m4a" disabled={!uploadEnabled || uploading} className="mt-2 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-paper-ink disabled:opacity-50" />
+            <input ref={fileRef} id={`${id}-file`} type="file" accept="audio/mpeg,audio/mp4,.mp3,.m4a" disabled={!uploadEnabled || uploading} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-paper-ink disabled:opacity-50" />
           </label>
           {uploading ? (
             <div aria-live="polite" className="space-y-1.5 text-xs text-ink-muted">

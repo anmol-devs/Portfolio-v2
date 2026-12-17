@@ -82,7 +82,7 @@ export function SettingsForm({
         onSubmit={() => setDirty(false)}
       >
         <div role="tabpanel" aria-label="Profile and contact" hidden={tab !== "profile"} className="space-y-5">
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
             <AdminPanel title="Identity" description="The core identity shown across the public portfolio.">
               <div className="space-y-4">
                 <AdminTextField id="ownerName" name="ownerName" label="Owner name" defaultValue={settings.ownerName} maxLength={120} />
@@ -103,7 +103,7 @@ export function SettingsForm({
           </div>
 
           <AdminPanel title="Contact details" description="Public Gmail/contact address, response notes, and notification fallback.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
               <AdminTextField id="contactEmail" name="contactEmail" label="Gmail / public contact email" type="email" defaultValue={settings.contactEmail} hint="Used for public email links and notifications when CONTACT_NOTIFICATION_EMAIL is not configured." />
               <AdminTextField id="contactPhone" name="contactPhone" label="Phone" defaultValue={settings.contactPhone} maxLength={40} hint="Optional. Leave blank to hide it." />
               <AdminTextAreaField id="availabilityNote" name="availabilityNote" label="Availability note" defaultValue={settings.availabilityNote} maxLength={240} rows={3} />
@@ -116,11 +116,11 @@ export function SettingsForm({
           <AdminPanel title="Homepage prose" description="Exactly two paragraphs for the homepage About and Projects sections. Select text in the editor, then use Highlight or Dashed underline. Existing default copy renders identically.">
             <div className="space-y-5">
               <AdminTextField id="aboutTitle" name="aboutTitle" label="Homepage About heading" defaultValue={settings.aboutTitle} maxLength={60} hint="Defaults to About." />
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
                 <RichTextEditor id="homepage-about-1" name="homepageAboutParagraphs" label="About paragraph 1" defaultValue={settings.homepageAboutParagraphs[0] ?? []} maxLength={900} hint="Shown as the first homepage About paragraph." onChange={() => setDirty(true)} />
                 <RichTextEditor id="homepage-about-2" name="homepageAboutParagraphs" label="About paragraph 2" defaultValue={settings.homepageAboutParagraphs[1] ?? []} maxLength={900} hint="Shown as the second homepage About paragraph." onChange={() => setDirty(true)} />
               </div>
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
                 <RichTextEditor id="homepage-project-1" name="homepageProjectParagraphs" label="Projects paragraph 1" defaultValue={settings.homepageProjectParagraphs[0] ?? []} maxLength={900} hint="Left side of the project folder when details are open." onChange={() => setDirty(true)} />
                 <RichTextEditor id="homepage-project-2" name="homepageProjectParagraphs" label="Projects paragraph 2" defaultValue={settings.homepageProjectParagraphs[1] ?? []} maxLength={900} hint="Placed below the project folder when details are open." onChange={() => setDirty(true)} />
               </div>
@@ -128,7 +128,7 @@ export function SettingsForm({
           </AdminPanel>
 
           <AdminPanel title="Section headings and music intro" description="Short labels that frame the public sections, plus the highlighted music intro.">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <AdminTextField id="projectsTitle" name="projectsTitle" label="Projects title" defaultValue={settings.projectsTitle} maxLength={60} />
               <AdminTextField id="experienceTitle" name="experienceTitle" label="Experience title" defaultValue={settings.experienceTitle} maxLength={60} />
               <AdminTextField id="githubTitle" name="githubTitle" label="GitHub title" defaultValue={settings.githubTitle} maxLength={60} />
@@ -155,7 +155,7 @@ export function SettingsForm({
               uploadEnabled={uploadEnabled}
             />
           </AdminPanel>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
             <AdminPanel title="Hero artwork" description="Wide artwork shown at the top of the homepage hero.">
               <MediaPickerField id="heroArtworkMediaId" name="heroArtworkMediaId" label="Hero artwork image" value={artworkMediaId} onChange={(next) => { setArtworkMediaId(next); setDirty(true); }} options={imageOptions} uploadEnabled={uploadEnabled} emptyLabel="No hero artwork selected" />
             </AdminPanel>

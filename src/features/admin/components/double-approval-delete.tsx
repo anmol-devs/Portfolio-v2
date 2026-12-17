@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { AlertTriangle, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { confirmDeletionAction, requestDeletionApprovalAction } from "@/server/admin/deletion-actions";
@@ -37,29 +37,60 @@ export function DoubleApprovalDelete({
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, pending]);
-
-  useEffect(() => {
-    if (step === "confirm") inputRef.current?.focus();
-  }, [step]);
-
-  const close = () => {
+  const close = useCallback(() => {
     if (pending) return;
     setOpen(false);
     setStep("review");
     setApprovalToken("");
     setTypedTitle("");
     setError("");
-  };
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  }, [pending]);
+
+  useEffect(() => {
+    if (!open) return;
+    const focusable = () => {
+      const dialog = dialogRef.current;
+      if (!dialog) return [];
+      return [...dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter((element) => element.offsetParent !== null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === dialogRef.current)) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && (active === last || active === dialogRef.current)) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (step === "confirm") inputRef.current?.focus();
+    else requestAnimationFrame(() => dialogRef.current?.focus());
+  }, [open, step]);
 
   const openDialog = () => {
     setOpen(true);
@@ -108,6 +139,7 @@ export function DoubleApprovalDelete({
   };
 
   const modal = (
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {open ? (
         <motion.div
@@ -126,11 +158,12 @@ export function DoubleApprovalDelete({
             aria-modal="true"
             aria-labelledby={`delete-title-${entityId}`}
             aria-describedby={`delete-description-${entityId}`}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2, ease: EASE }}
-            className="w-full max-w-md rounded-[24px] border border-white/10 bg-surface p-5 text-ink shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:p-6"
+            className="w-full max-w-md rounded-[24px] border border-white/10 bg-surface p-5 text-ink shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] outline-none sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full border border-red-400/25 bg-red-400/10 text-red-300">
@@ -212,11 +245,13 @@ export function DoubleApprovalDelete({
         </motion.div>
       ) : null}
     </AnimatePresence>
+    </MotionConfig>
   );
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={openDialog}
         className={className ?? "inline-flex min-h-11 items-center text-sm text-red-200 underline underline-offset-4 transition-colors hover:text-red-100"}

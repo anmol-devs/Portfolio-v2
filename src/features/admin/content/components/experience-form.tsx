@@ -81,7 +81,7 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
   return (
     <form action={action} className="space-y-5" onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
       {experience ? <input type="hidden" name="experienceId" value={experience.id} /> : null}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <AdminPanel title="Role" description="The company, role and date range shown in the public experience timeline.">
           <div className="space-y-4">
             <AdminTextField id="company" name="company" label="Company" defaultValue={experience?.company ?? ""} maxLength={120} required />
@@ -115,7 +115,7 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
         </AdminPanel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <AdminPanel title="Contributions" description="One to five concise responsibility statements.">
           <RepeatableExperienceList label="Contributions" name="contributions" values={contributions} placeholder="Built Redis-backed APIs to reduce database load." onChange={(next) => { setContributions(next); setDirty(true); }} />
         </AdminPanel>

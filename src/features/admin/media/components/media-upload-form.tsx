@@ -15,7 +15,7 @@ export function MediaUploadForm({ configured }: { configured: boolean }) {
     <div>
       <form
         ref={formRef}
-        className="space-y-4"
+        className="min-w-0 space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           if (!configured || uploading) return;
@@ -45,7 +45,7 @@ export function MediaUploadForm({ configured }: { configured: boolean }) {
           }
         }}
       >
-        <label htmlFor="media-file" className="block text-sm font-medium text-ink">
+        <label htmlFor="media-file" className="block min-w-0 text-sm font-medium text-ink">
           File
           <input
             id="media-file"
@@ -54,10 +54,10 @@ export function MediaUploadForm({ configured }: { configured: boolean }) {
             accept="image/jpeg,image/png,image/webp,image/avif,application/pdf"
             disabled={!configured || uploading}
             required
-            className="mt-2 block w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:font-semibold file:text-paper-ink disabled:opacity-50"
+            className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:font-semibold file:text-paper-ink disabled:opacity-50"
           />
         </label>
-        <label htmlFor="media-alt-text" className="block text-sm font-medium text-ink">
+        <label htmlFor="media-alt-text" className="block min-w-0 text-sm font-medium text-ink">
           Alt text
           <textarea
             id="media-alt-text"
@@ -66,7 +66,7 @@ export function MediaUploadForm({ configured }: { configured: boolean }) {
             maxLength={300}
             disabled={!configured || uploading}
             placeholder="Describe the image for screen-reader users. Required for images."
-            className="mt-2 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink-muted/60 disabled:opacity-50"
+            className="mt-2 w-full min-w-0 resize-y rounded-xl border border-line bg-canvas px-3 py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink-muted/60 disabled:opacity-50"
           />
         </label>
         <AdminActionMessage status={status} message={message} />

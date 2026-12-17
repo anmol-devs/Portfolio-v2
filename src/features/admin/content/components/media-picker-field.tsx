@@ -106,7 +106,7 @@ export function MediaPickerField({
         value={value}
         required={required}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
+        className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
       >
         <option value="">{emptyLabel ?? `No ${kind === "image" ? "image" : "PDF"} selected`}</option>
         {localOptions.map((option) => (
@@ -154,7 +154,7 @@ export function MediaPickerField({
               type="file"
               accept={kind === "image" ? "image/jpeg,image/png,image/webp,image/avif" : "application/pdf"}
               disabled={!uploadEnabled || uploading}
-              className="mt-2 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-paper-ink disabled:opacity-50"
+              className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-paper-ink disabled:opacity-50"
             />
           </label>
           {kind === "image" ? (

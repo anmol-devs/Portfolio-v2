@@ -67,7 +67,7 @@ export function AdminAnalytics({ snapshots }: { snapshots: Record<number, Analyt
         </div>
       </motion.div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard
           dark
           label="Page views"
@@ -107,16 +107,16 @@ export function AdminAnalytics({ snapshots }: { snapshots: Record<number, Analyt
         />
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <motion.div variants={itemVariants} className="min-w-0">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <DailyTrafficChart daily={analytics.daily} />
         </motion.div>
-        <motion.div variants={itemVariants} className="min-w-0">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <TrafficSourcesDonut sources={analytics.sources} totalViews={totalViews} />
         </motion.div>
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-2">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
         <motion.section variants={itemVariants} className="min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
           <div className="flex items-center gap-2">
             <h2 className="font-geist text-base font-semibold tracking-[-0.02em] text-ink">Top pages</h2>
@@ -200,11 +200,11 @@ export function AdminAnalytics({ snapshots }: { snapshots: Record<number, Analyt
         </motion.section>
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <motion.div variants={itemVariants} className="min-w-0">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <MonthlyActivityChart analytics={analytics} />
         </motion.div>
-        <motion.div variants={itemVariants} className="min-w-0">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <TrafficHeatmap heatmap={analytics.heatmap} />
         </motion.div>
       </div>

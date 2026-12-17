@@ -38,7 +38,7 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
         actions={<Link href="/admin/inquiries" className="inline-flex min-h-10 items-center rounded-full border border-white/10 bg-surface px-4 text-sm text-ink-muted transition-colors hover:text-ink">Back to inquiries</Link>}
       />
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.6fr)]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.6fr)]">
         <AdminPanel title="Inquiry" description={formatDateTime(message.createdAt)}>
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-canvas px-3 py-1.5 text-xs font-medium text-ink">

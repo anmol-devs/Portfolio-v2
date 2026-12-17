@@ -25,7 +25,7 @@ function SocialLinkForm({ link, platform }: { link?: SocialLinkAdminData; platfo
     <form action={action} className="space-y-3 rounded-2xl border border-white/10 bg-canvas p-4">
       {link ? <input type="hidden" name="socialLinkId" value={link.id} /> : null}
       <input type="hidden" name="platform" value={platform} />
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.4fr)_auto] sm:items-end">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.4fr)_auto] sm:items-end">
         {platform === "Other" ? (
           <label className="block text-xs font-medium text-ink-muted">
             Label

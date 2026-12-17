@@ -121,7 +121,7 @@ export function ReadinessGauge({ readiness }: { readiness: SiteReadiness }) {
   });
 
   return (
-    <section className="flex min-w-0 flex-col rounded-[24px] border border-white/10 bg-[#121210] p-5 text-ink shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/10 bg-[#121210] p-5 text-ink shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)] sm:p-6">
       <div className="flex items-center justify-center gap-2">
         <h2 className="font-geist text-base font-semibold tracking-[-0.02em]">Site readiness</h2>
         <span title="Five checks worth 20 points each" className="text-ink-muted/70">
@@ -129,7 +129,7 @@ export function ReadinessGauge({ readiness }: { readiness: SiteReadiness }) {
         </span>
       </div>
 
-      <div className="relative mx-auto mt-3 w-full max-w-[19rem]">
+      <div className="relative mx-auto mt-2 w-full max-w-[17rem]">
         <svg viewBox="0 0 280 158" role="img" aria-label={`Site readiness score: ${score} out of 100`} className="block w-full">
           {ticks.map((tick) => (
             <line
@@ -166,7 +166,7 @@ export function ReadinessGauge({ readiness }: { readiness: SiteReadiness }) {
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-center gap-1.5" aria-label={`${readiness.checks.filter((check) => check.done).length} of 5 readiness checks complete`}>
+      <div className="mt-4 flex items-center justify-center gap-1.5" aria-label={`${readiness.checks.filter((check) => check.done).length} of 5 readiness checks complete`}>
         {readiness.checks.map((check) => (
           <span
             key={check.id}
@@ -181,11 +181,11 @@ export function ReadinessGauge({ readiness }: { readiness: SiteReadiness }) {
         ))}
       </div>
 
-      <p className="mt-4 text-center font-geist text-base font-semibold tracking-[-0.02em] text-ink">{readiness.heading}</p>
+      <p className="mt-3 text-center font-geist text-base font-semibold tracking-[-0.02em] text-ink">{readiness.heading}</p>
       <p className="mx-auto mt-1 max-w-[26ch] text-center text-xs leading-5 text-ink-muted">{readiness.message}</p>
       <Link
         href={readiness.ctaHref}
-        className="mt-5 inline-flex items-center justify-center gap-1.5 self-center border-b border-ink/40 pb-0.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+        className="mt-4 inline-flex items-center justify-center gap-1.5 self-center border-b border-ink/40 pb-0.5 text-xs font-medium text-ink transition-colors hover:border-ink"
       >
         {readiness.ctaLabel}
         <ArrowRight aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
@@ -231,7 +231,7 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
   const selectMonth = (nextIndex: number) => setSelectedMonth(Math.max(0, Math.min(11, nextIndex)));
 
   return (
-    <section className="flex min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -360,7 +360,7 @@ export function TrafficHeatmap({ heatmap }: { heatmap: number[][] }) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -439,7 +439,7 @@ export function TrafficSourcesDonut({ sources, totalViews }: { sources: Analytic
   const centerShare = leader && total > 0 ? Math.round((leader.value / total) * 100) : 0;
 
   return (
-    <section className="flex min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="font-geist text-base font-semibold tracking-[-0.02em] text-ink">Traffic sources</h2>
@@ -524,7 +524,7 @@ export function DailyTrafficChart({ daily }: { daily: AnalyticsSummary["daily"] 
   const activePoint = points[safeIndex];
 
   return (
-    <section className="flex min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-geist text-base font-semibold tracking-[-0.02em] text-ink">Daily traffic</h2>

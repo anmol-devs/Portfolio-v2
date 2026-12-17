@@ -28,7 +28,7 @@ export function AudioUploadForm({ configured, storagePrefix }: { configured: boo
   return (
     <div>
       <form
-        className="space-y-4"
+        className="min-w-0 space-y-4"
         onSubmit={async (event) => {
           event.preventDefault();
           if (!configured || uploading) return;
@@ -89,7 +89,7 @@ export function AudioUploadForm({ configured, storagePrefix }: { configured: boo
           }
         }}
       >
-        <label htmlFor="audio-file" className="block text-sm font-medium text-ink">
+        <label htmlFor="audio-file" className="block min-w-0 text-sm font-medium text-ink">
           Audio file
           <input
             ref={inputRef}
@@ -99,7 +99,7 @@ export function AudioUploadForm({ configured, storagePrefix }: { configured: boo
             accept="audio/mpeg,audio/mp4,.mp3,.m4a"
             disabled={!configured || uploading}
             required
-            className="mt-2 block w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:font-semibold file:text-paper-ink disabled:opacity-50"
+            className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-paper file:px-4 file:py-2 file:text-sm file:font-semibold file:text-paper-ink disabled:opacity-50"
           />
         </label>
         {uploading ? (

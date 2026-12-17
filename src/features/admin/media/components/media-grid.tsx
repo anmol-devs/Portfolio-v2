@@ -22,12 +22,12 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
       {media.map((asset) => {
         const inUse = asset.references.length > 0;
         const duration = formatMusicDuration(asset.durationSeconds);
         return (
-          <article key={asset.id} className="flex h-full flex-col rounded-[24px] border border-white/[0.08] bg-surface p-4">
+          <article key={asset.id} className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-4">
             <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-canvas">
               {asset.kind === "image" ? (
                 <Image
@@ -36,7 +36,7 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
                   width={asset.width ?? 1200}
                   height={asset.height ?? 750}
                   className="h-full w-full object-cover"
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 33vw"
                 />
               ) : asset.kind === "document" ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-ink-muted">

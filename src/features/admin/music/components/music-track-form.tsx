@@ -102,7 +102,7 @@ export function MusicTrackForm({
     <form action={action} className="space-y-5" onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
       {track ? <input type="hidden" name="trackId" value={track.id} /> : null}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <AdminPanel title="Track identity" description="The title, artist, playlist language and manual order.">
           <div className="space-y-4">
             <AdminTextField id="title" name="title" label="Title" defaultValue={track?.title ?? ""} maxLength={160} />
@@ -176,7 +176,7 @@ export function MusicTrackForm({
       </div>
 
       <AdminPanel title="Artwork & audio" description="Upload or select a cover image and MP3/M4A audio. Duration is read from the uploaded audio file and cannot be edited manually.">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           <MediaPickerField
             id="coverMediaId"
             name="coverMediaId"
@@ -205,7 +205,7 @@ export function MusicTrackForm({
       </AdminPanel>
 
       <AdminPanel title="Timed lyrics (.lrc)" description="Upload a standard LRC file. Lines are parsed into timestamps, sorted, and hidden from the player if no lyrics are attached.">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
           <div className="space-y-4">
             <label htmlFor="lyrics-file" className="block text-sm font-medium text-ink">
               LRC file

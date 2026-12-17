@@ -66,36 +66,37 @@ export function KpiCard({
   dark?: boolean;
 }) {
   return (
-    <motion.article
-      variants={itemVariants}
-      className={cn(
-        "group flex min-h-[174px] min-w-0 flex-col rounded-[24px] border p-5 transition-[transform,border-color] duration-200 hover:-translate-y-0.5",
-        dark
-          ? "border-white/10 bg-[#121210] text-ink shadow-[0_18px_38px_-26px_rgba(0,0,0,0.95)]"
-          : "border-white/[0.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:border-white/15",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
-        <span title={tooltip} className="text-ink-muted">
-          <Info aria-hidden="true" className="size-3.5" strokeWidth={1.7} />
-        </span>
-      </div>
-      <div className="mt-3.5 flex flex-1 items-center justify-between gap-4">
-        <div className="min-w-0">
-          <RollingNumber value={value} className="font-geist text-[2.15rem] font-semibold leading-none tracking-[-0.05em] text-ink" />
-          <p className="mt-2 text-[11px] leading-5 text-ink-muted">{helper}</p>
-        </div>
-        <div className="shrink-0 text-ink-muted">{visual}</div>
-      </div>
-      <Link
-        href={ctaHref}
-        className="mt-4 inline-flex items-center justify-between border-t border-white/[0.08] pt-3 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink"
+    <motion.div variants={itemVariants} className="min-w-0">
+      <article
+        className={cn(
+          "admin-tile-lift group flex h-full min-h-[148px] min-w-0 flex-col rounded-[24px] border p-4 sm:min-h-[174px] sm:p-5",
+          dark
+            ? "border-white/10 bg-[#121210] text-ink shadow-[0_18px_38px_-26px_rgba(0,0,0,0.95)]"
+            : "border-white/[0.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:border-white/15",
+        )}
       >
-        {ctaLabel}
-        <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
-      </Link>
-    </motion.article>
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 font-mono text-[0.54rem] uppercase leading-4 tracking-[0.12em] text-ink-muted sm:text-[0.58rem] sm:tracking-[0.14em]">{label}</p>
+          <span title={tooltip} className="shrink-0 text-ink-muted">
+            <Info aria-hidden="true" className="size-3.5" strokeWidth={1.7} />
+          </span>
+        </div>
+        <div className="mt-2.5 flex flex-1 items-center justify-between gap-3 sm:mt-3.5 sm:gap-4">
+          <div className="min-w-0">
+            <RollingNumber value={value} className="font-geist text-[1.85rem] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[2.15rem]" />
+            <p className="mt-1.5 text-[11px] leading-4 text-ink-muted sm:mt-2 sm:leading-5">{helper}</p>
+          </div>
+          <div className="hidden shrink-0 text-ink-muted sm:block">{visual}</div>
+        </div>
+        <Link
+          href={ctaHref}
+          className="mt-3 inline-flex min-w-0 items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink sm:mt-4 sm:pt-3"
+        >
+          <span className="truncate">{ctaLabel}</span>
+          <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.8} />
+        </Link>
+      </article>
+    </motion.div>
   );
 }
 
@@ -140,7 +141,7 @@ export function AdminDashboard({ snapshots }: { snapshots: Record<number, Dashbo
         </div>
       </motion.div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard
           dark
           label="Published projects"
@@ -180,20 +181,20 @@ export function AdminDashboard({ snapshots }: { snapshots: Record<number, Dashbo
         />
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,2.18fr)]">
-        <motion.div variants={itemVariants} className="min-w-0">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(23rem,0.9fr)_minmax(0,2.1fr)]">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <ReadinessGauge readiness={readiness} />
         </motion.div>
-        <motion.div variants={itemVariants} className="min-w-0">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <MonthlyActivityChart analytics={analytics} />
         </motion.div>
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <motion.div variants={itemVariants} className="min-w-0">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <TrafficHeatmap heatmap={analytics.heatmap} />
         </motion.div>
-        <motion.div variants={itemVariants} className="min-w-0">
+        <motion.div variants={itemVariants} className="h-full min-w-0">
           <TrafficSourcesDonut sources={analytics.sources} totalViews={analytics.pageViews} />
         </motion.div>
       </div>

@@ -29,24 +29,24 @@ export default async function AdminInquiriesPage({
         title="Inquiries."
         description="Read incoming Book a Call and Direct Contact inquiries, inspect delivery state, reply through Resend, and remove records with double approval."
         actions={
-          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-white/10 bg-surface px-3.5 text-xs text-ink-muted">
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-white/10 bg-surface px-3.5 text-xs text-ink-muted md:hidden">
             <span aria-hidden="true" className={counts.unread > 0 ? "size-1.5 rounded-full bg-accent" : "size-1.5 rounded-full bg-success"} />
             {counts.unread > 0 ? `${counts.unread} unread` : "Inbox clear"}
           </span>
         }
       />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           ["Total inquiries", counts.total, "all time"],
           ["Book a Call", counts.bookCall, `${counts.bookCallUnread} unread`],
           ["Direct Contact", counts.directContact, `${counts.directContactUnread} unread`],
           ["Replied", counts.replied, "through Resend"],
         ].map(([label, value, note], index) => (
-          <div key={String(label)} className={index === 0 ? "rounded-[24px] border border-white/10 bg-[#121210] p-5" : "rounded-[24px] border border-white/[0.08] bg-surface p-5"}>
-            <p className="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
-            <p className="mt-3 font-geist text-3xl font-semibold leading-none tracking-[-0.04em] text-ink">{value}</p>
-            <p className="mt-2 text-xs text-ink-muted">{note}</p>
+          <div key={String(label)} className={index === 0 ? "min-w-0 rounded-[24px] border border-white/10 bg-[#121210] p-4 sm:p-5" : "min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-4 sm:p-5"}>
+            <p className="font-mono text-[0.54rem] uppercase leading-4 tracking-[0.12em] text-ink-muted sm:text-[0.58rem] sm:tracking-[0.14em]">{label}</p>
+            <p className="mt-3 font-geist text-2xl font-semibold leading-none tracking-[-0.04em] text-ink sm:text-3xl">{value}</p>
+            <p className="mt-2 text-[11px] leading-4 text-ink-muted sm:text-xs sm:leading-5">{note}</p>
           </div>
         ))}
       </div>

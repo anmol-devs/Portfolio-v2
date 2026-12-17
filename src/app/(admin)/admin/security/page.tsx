@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { AdminContainer } from "@/features/admin/components/admin-container";
+import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
 import { ChangePasswordForm, BackupCodesForm } from "@/features/admin/security/components/security-forms";
 import { requireAdmin } from "@/server/auth/access";
 import { getAuth } from "@/server/auth/auth";
@@ -27,14 +28,14 @@ export default async function AdminSecurityPage() {
 
   return (
     <AdminContainer>
-      <p className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink-muted">Account security</p>
-      <h1 className="mt-2.5 font-geist text-[2.25rem] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[2.75rem]">Security.</h1>
-      <p className="mt-4 max-w-[62ch] text-sm leading-6 text-ink-muted">
-        Authenticator protection is required. Review sessions, rotate credentials and inspect recent sensitive actions here.
-      </p>
+      <AdminPageHeader
+        eyebrow="Account security"
+        title="Security."
+        description="Authenticator protection is required. Review sessions, rotate credentials and inspect recent sensitive actions here."
+      />
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.62fr)]">
-        <section className="rounded-[24px] border border-white/[0.08] bg-surface p-6" aria-labelledby="sessions-title">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.62fr)]">
+        <section className="min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6" aria-labelledby="sessions-title">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 id="sessions-title" className="text-xl font-semibold text-ink">Active sessions</h2>
@@ -50,8 +51,8 @@ export default async function AdminSecurityPage() {
             {sessions.map((item) => {
               const current = item.id === session.session.id;
               return (
-                <div key={item.id} className="grid gap-3 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div>
+                <div key={item.id} className="grid grid-cols-[minmax(0,1fr)] gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
                     <p className="text-sm text-ink">
                       {current ? "This browser" : "Other session"}
                       <span className="ml-2 rounded-full border border-line px-2 py-0.5 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">
@@ -73,13 +74,13 @@ export default async function AdminSecurityPage() {
           </div>
         </section>
 
-        <div className="space-y-6">
-          <section className="rounded-[24px] border border-white/[0.08] bg-surface p-6" aria-labelledby="password-title">
+        <div className="min-w-0 space-y-6">
+          <section className="min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6" aria-labelledby="password-title">
             <h2 id="password-title" className="text-xl font-semibold text-ink">Change password</h2>
             <p className="mt-1 text-xs leading-5 text-ink-muted">Changing it revokes every other session.</p>
             <div className="mt-5"><ChangePasswordForm /></div>
           </section>
-          <section className="rounded-[24px] border border-white/[0.08] bg-surface p-6" aria-labelledby="recovery-title">
+          <section className="min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6" aria-labelledby="recovery-title">
             <h2 id="recovery-title" className="text-xl font-semibold text-ink">Recovery codes</h2>
             <p className="mt-1 text-xs leading-5 text-ink-muted">Generate a new set if the old set may be exposed.</p>
             <div className="mt-5"><BackupCodesForm /></div>
@@ -87,7 +88,7 @@ export default async function AdminSecurityPage() {
         </div>
       </div>
 
-      <section className="mt-6 rounded-[24px] border border-white/[0.08] bg-surface p-6" aria-labelledby="audit-title">
+      <section className="mt-6 min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 sm:p-6" aria-labelledby="audit-title">
         <h2 id="audit-title" className="text-xl font-semibold text-ink">Recent audit events</h2>
         <p className="mt-1 text-xs text-ink-muted">Safe metadata only; credentials and tokens are never recorded.</p>
         <div className="mt-5 overflow-x-auto">

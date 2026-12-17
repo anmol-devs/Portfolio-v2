@@ -15,7 +15,7 @@ import type { MusicLanguageAdminData } from "@/server/admin/music/types";
 function LanguageEditForm({ language }: { language: MusicLanguageAdminData }) {
   const [state, action, pending] = useActionState(updateMusicLanguageAction, INITIAL_CONTENT_ACTION_STATE);
   return (
-    <form action={action} className="grid flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+    <form action={action} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
       <input type="hidden" name="languageId" value={language.id} />
       <label className="block text-xs font-medium text-ink-muted">
         Playlist label
@@ -45,7 +45,7 @@ function NewLanguageForm() {
   }, [state.status]);
   return (
     <form ref={formRef} action={action} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
         <label className="block text-xs font-medium text-ink-muted">
           Language key
           <input name="key" placeholder="english" maxLength={50} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-canvas px-3 text-sm text-ink outline-none placeholder:text-ink-muted/50 focus:border-focus/60" />

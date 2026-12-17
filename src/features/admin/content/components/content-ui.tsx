@@ -2,18 +2,17 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { inputClassName } from "@/features/admin/auth/components/form-parts";
 
 export const textareaClassName =
-  "mt-2 min-h-28 w-full resize-y rounded-xl border border-white/10 bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus/60";
+  "mt-2 min-h-28 w-full min-w-0 resize-y rounded-xl border border-white/10 bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus/60";
 
 export const selectClassName =
-  "mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-focus/60";
+  "mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-focus/60";
 
 export function AdminPageHeader({
-  eyebrow,
   title,
   description,
   actions,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
   actions?: ReactNode;
@@ -21,11 +20,10 @@ export function AdminPageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-5">
       <div className="min-w-0">
-        <p className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink-muted">{eyebrow}</p>
-        <h1 className="mt-2.5 font-geist text-[2.25rem] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[2.75rem]">{title}</h1>
-        <p className="mt-3 max-w-[64ch] text-sm leading-6 text-ink-muted">{description}</p>
+        <h1 className="break-words font-geist text-[2rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink sm:text-[2.375rem]">{title}</h1>
+        <p className="mt-2.5 max-w-[64ch] break-words text-sm leading-6 text-ink-muted">{description}</p>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">{actions}</div> : null}
     </div>
   );
 }
@@ -42,7 +40,7 @@ export function AdminPanel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6 ${className}`}>
+    <section className={`min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] sm:p-6 ${className}`}>
       <h2 className="font-geist text-lg font-semibold tracking-[-0.02em] text-ink">{title}</h2>
       {description ? <p className="mt-1 max-w-[62ch] text-xs leading-5 text-ink-muted">{description}</p> : null}
       <div className="mt-5">{children}</div>
@@ -127,12 +125,12 @@ export function AdminActionMessage({ status, message }: { status: "idle" | "erro
 
 export function AdminSaveBar({ pending, label = "Save changes" }: { pending: boolean; label?: string }) {
   return (
-    <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-white/10 bg-[#121210]/95 px-4 py-3 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] sm:px-5">
-      <p className="text-xs leading-5 text-ink-muted">Saving writes to MongoDB and invalidates the affected public cache tags.</p>
+    <div className="sticky bottom-2 z-20 flex items-center justify-between gap-3 rounded-[18px] border border-white/10 bg-[#121210]/95 p-2 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md sm:bottom-3 sm:rounded-[20px] sm:px-5 sm:py-3">
+      <p className="hidden min-w-0 text-xs leading-5 text-ink-muted sm:block">Saving writes to MongoDB and invalidates the affected public cache tags.</p>
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-paper px-6 text-sm font-semibold text-paper-ink transition-colors hover:bg-paper/90 disabled:cursor-wait disabled:opacity-70"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink transition-[background-color,transform] duration-150 hover:bg-paper/90 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:px-6"
       >
         {pending ? "Saving…" : label}
       </button>

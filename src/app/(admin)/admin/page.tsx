@@ -17,7 +17,7 @@ export default async function AdminDashboardPage() {
         title="Dashboard."
         description="Portfolio performance, inquiry flow, content readiness, and publishing health at a glance."
         actions={
-          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-white/10 bg-surface px-3.5 text-xs text-ink-muted">
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-white/10 bg-surface px-3.5 text-xs text-ink-muted md:hidden">
             <span aria-hidden="true" className={inbox.unread > 0 ? "size-1.5 rounded-full bg-accent" : "size-1.5 rounded-full bg-success"} />
             {inbox.unread > 0 ? `${inbox.unread} unread inquiries` : "Inbox clear"}
           </span>

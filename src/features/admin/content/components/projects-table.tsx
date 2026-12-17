@@ -114,7 +114,7 @@ export function ProjectsTable({ projects, showOrderControls = true }: { projects
         </table>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:hidden">
         {projects.map((project) => (
           <article key={project.id} className="rounded-[22px] border border-white/[0.08] bg-surface p-4">
             <div className="flex items-start gap-3">

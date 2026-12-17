@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   BarChart3,
   Briefcase,
@@ -20,7 +20,7 @@ import {
   Settings,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { signOutAction } from "@/server/auth/actions";
 
@@ -69,10 +69,13 @@ export function AdminShell({
 }) {
   const pathname = usePathname() ?? "/admin";
   const initials = initialsOf(userName);
+  const hasActiveTool = toolLinks.some((item) => isActivePath(pathname, item.href));
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const topNavScrollRef = useRef<HTMLDivElement>(null);
+  const hasScrolledNavRef = useRef(false);
 
   useEffect(() => {
     const close = (event: PointerEvent) => {
@@ -96,10 +99,35 @@ export function AdminShell({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const container = topNavScrollRef.current;
+    if (!container) return;
+    const alignActive = () => {
+      const active = container.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) return;
+      const containerRect = container.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      const fullyVisible = activeRect.left >= containerRect.left - 0.5 && activeRect.right <= containerRect.right + 0.5;
+      if (!fullyVisible) {
+        const activeLeft = activeRect.left - containerRect.left + container.scrollLeft;
+        const centered = activeLeft - Math.max(0, (container.clientWidth - activeRect.width) / 2);
+        const maximum = Math.max(0, container.scrollWidth - container.clientWidth);
+        container.scrollTo({
+          left: Math.max(0, Math.min(centered, maximum)),
+          behavior: hasScrolledNavRef.current ? "smooth" : "auto",
+        });
+      }
+      hasScrolledNavRef.current = true;
+    };
+    alignActive();
+    window.addEventListener("resize", alignActive);
+    return () => window.removeEventListener("resize", alignActive);
+  }, [pathname]);
+
   const topNav = (
     <nav
       aria-label="Admin sections"
-      className="flex w-max items-center gap-1 rounded-full border border-white/10 bg-surface p-1.5 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.85)] sm:w-fit"
+      className="mx-auto flex w-max items-center gap-1 rounded-full border border-white/10 bg-surface p-1.5 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.85)]"
     >
       {primaryLinks.map((item) => {
         const active = isActivePath(pathname, item.href);
@@ -140,11 +168,12 @@ export function AdminShell({
   );
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="admin-theme min-h-dvh bg-canvas text-ink">
       <a href="#admin-content" className="skip-link">Skip to admin content</a>
 
-      <header className="relative z-40 mx-auto w-full max-w-[84rem] px-4 pt-4 sm:px-6 lg:pl-[6.25rem] lg:pr-8">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[auto_1fr_auto] lg:gap-5">
+      <header className="relative z-40 mx-auto w-full max-w-[88rem] px-4 pt-4 sm:px-6 lg:pl-20 lg:pr-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 min-[1360px]:grid-cols-[auto_1fr_auto] min-[1360px]:gap-4">
           <Link href="/admin" className="inline-flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-paper font-geist text-[0.72rem] font-semibold tracking-[-0.04em] text-paper-ink">
               AS
@@ -155,7 +184,7 @@ export function AdminShell({
             </span>
           </Link>
 
-          <div className="order-3 col-span-2 min-w-0 overflow-x-auto pb-1 lg:order-none lg:col-span-1 lg:justify-self-center lg:overflow-visible lg:pb-0">
+          <div ref={topNavScrollRef} className="order-3 col-span-2 min-w-0 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[1360px]:order-none min-[1360px]:col-span-1 min-[1360px]:justify-self-center min-[1360px]:overflow-visible min-[1360px]:pb-0">
             {topNav}
           </div>
 
@@ -187,9 +216,13 @@ export function AdminShell({
                   setMoreOpen((open) => !open);
                   setAccountOpen(false);
                 }}
-                className="grid size-9 place-items-center rounded-full border border-white/10 bg-surface text-ink-muted transition-colors hover:text-ink"
+                className={cn(
+                  "relative grid size-9 place-items-center rounded-full border border-white/10 bg-surface transition-colors hover:text-ink",
+                  hasActiveTool ? "text-ink" : "text-ink-muted",
+                )}
               >
                 <Ellipsis aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                {hasActiveTool ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-paper" /> : null}
               </button>
               <AnimatePresence>
                 {moreOpen ? (
@@ -200,7 +233,7 @@ export function AdminShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -4, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
+                    className="absolute right-0 top-full z-50 mt-2 w-52 origin-top-right rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
                   >
                     {toolLinks.map((item) => {
                       const Icon = item.icon;
@@ -263,7 +296,7 @@ export function AdminShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -4, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
+                    className="absolute right-0 top-full z-50 mt-2 w-60 origin-top-right rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
                   >
                     <div className="border-b border-line/70 px-3 py-2.5">
                       <p className="truncate text-sm font-medium text-ink">{userName}</p>
@@ -342,5 +375,6 @@ export function AdminShell({
 
       <main id="admin-content" tabIndex={-1}>{children}</main>
     </div>
+    </MotionConfig>
   );
 }

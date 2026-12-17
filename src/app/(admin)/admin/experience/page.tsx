@@ -22,9 +22,9 @@ export default async function AdminExperiencePage() {
       />
       <div className="mt-8 grid grid-cols-2 gap-3 sm:max-w-sm">
         {[["Visible", visible], ["Hidden", experiences.length - visible]].map(([label, value]) => (
-          <div key={label} className="rounded-[24px] border border-white/[0.08] bg-surface p-5">
-            <p className="font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{label}</p>
-            <p className="mt-3 font-geist text-3xl font-semibold tracking-[-0.04em] text-ink">{value}</p>
+          <div key={label} className="min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-4 sm:p-5">
+            <p className="font-mono text-[0.54rem] uppercase tracking-[0.12em] text-ink-muted sm:text-[0.58rem]">{label}</p>
+            <p className="mt-3 font-geist text-2xl font-semibold tracking-[-0.04em] text-ink sm:text-3xl">{value}</p>
           </div>
         ))}
       </div>

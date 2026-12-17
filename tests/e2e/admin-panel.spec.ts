@@ -41,10 +41,25 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
   await expect(topNav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Site readiness" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Page views", exact: true })).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    await expect(page.locator("header").getByRole("link", { name: /^(Inbox clear|\d+ unread( inquiries)?)$/ })).toHaveCount(1);
+    await expect(page.locator("main").getByText(/^(Inbox clear|\d+ unread( inquiries)?)$/).filter({ visible: true })).toHaveCount(0);
+    const kpi = page.locator(".admin-tile-lift").first();
+    await kpi.hover();
+    await expect.poll(async () => kpi.evaluate((element) => getComputedStyle(element).transform)).toContain("-3");
+    await page.mouse.move(700, 120);
+  }
 
   const rangeTabs = page.getByRole("tablist", { name: "Dashboard date range" });
   await expect(rangeTabs.getByRole("tab", { name: "30 days" })).toHaveAttribute("aria-selected", "true");
   await rangeTabs.getByRole("tab", { name: "7 days" }).click();
+  await expect(rangeTabs.getByRole("tab", { name: "7 days" })).toHaveAttribute("aria-selected", "true");
+  await rangeTabs.getByRole("tab", { name: "7 days" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(rangeTabs.getByRole("tab", { name: "30 days" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("End");
+  await expect(rangeTabs.getByRole("tab", { name: "90 days" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
   await expect(rangeTabs.getByRole("tab", { name: "7 days" })).toHaveAttribute("aria-selected", "true");
 
   if (testInfo.project.name === "mobile") {
@@ -265,10 +280,12 @@ test("requires double approval to delete a custom social URL", async ({ page }, 
     await wrapper.getByRole("button", { name: "Delete", exact: true }).click();
     const reviewDialog = page.getByRole("dialog");
     await expect(reviewDialog).toBeVisible();
+    await expect(reviewDialog).toBeFocused();
     await expect(reviewDialog.getByRole("heading", { name: "Review this deletion" })).toBeVisible();
     await expect(reviewDialog.getByText(label, { exact: true })).toBeVisible();
     await reviewDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(reviewDialog).toBeHidden();
+    await expect(wrapper.getByRole("button", { name: "Delete", exact: true })).toBeFocused();
     expect(await db.collection("sociallinks").countDocuments({ _id: id })).toBe(1);
 
     await wrapper.getByRole("button", { name: "Delete", exact: true }).click();
@@ -289,6 +306,103 @@ test("requires double approval to delete a custom social URL", async ({ page }, 
     await expect(page.locator(`input[value="${url}"]`)).toHaveCount(0);
   } finally {
     await db.collection("sociallinks").deleteOne({ _id: id });
+  }
+});
+
+test("paginates and searches the Media Library instead of rendering every asset", async ({ page }) => {
+  await page.goto("/admin/media");
+  await expect(page.getByRole("heading", { level: 1, name: "Media library." })).toBeVisible();
+  const firstPage = page.getByText(/Showing 1–9 of \d+ active assets/);
+  await expect(firstPage).toBeVisible();
+  const summary = await firstPage.textContent();
+  const total = Number(summary?.match(/of (\d+) active assets/)?.[1] ?? 0);
+  expect(total).toBeGreaterThan(9);
+  await expect(page.locator("main article")).toHaveCount(9);
+
+  await page.getByRole("link", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByText(/Showing 10–18 of \d+ active assets/)).toBeVisible();
+  await expect(page.locator("main article")).toHaveCount(9);
+
+  await page.getByRole("link", { name: "Previous page" }).click();
+  await expect(page).not.toHaveURL(/page=/);
+  await page.locator("#media-search").fill("Aphrodite");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/q=Aphrodite/);
+  await expect(page.getByText(/Showing 1–\d+ of \d+ active assets/)).toBeVisible();
+  const filteredCount = await page.locator("main article").count();
+  expect(filteredCount).toBeGreaterThan(0);
+  expect(filteredCount).toBeLessThanOrEqual(9);
+});
+
+test("renders touch-friendly Experience cards on mobile", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Mobile card behavior is covered in the mobile project.");
+  await page.goto("/admin/experience");
+  await expect(page.getByRole("heading", { level: 1, name: "Experience." })).toBeVisible();
+  await expect(page.locator("table")).toBeHidden();
+  await expect(page.getByRole("link", { name: "Edit", exact: true }).first()).toBeVisible();
+});
+
+test("keeps shell controls visible and prevents root overflow at narrow admin breakpoints", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "The breakpoint sweep runs once from the desktop project.");
+  test.slow();
+  test.setTimeout(180_000);
+  const cases = [
+    { width: 1440, routes: ["/admin/music", "/admin/settings?tab=seo"] },
+    { width: 1024, routes: ["/admin", "/admin/music", "/admin/settings?tab=seo"] },
+    { width: 390, routes: ["/admin/music", "/admin/settings?tab=seo", "/admin/media"] },
+    { width: 320, routes: ["/admin/projects/new", "/admin/music", "/admin/media", "/admin/settings?tab=copy"] },
+  ];
+  for (const { width, routes } of cases) {
+    await page.setViewportSize({ width, height: width <= 430 ? 844 : 900 });
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await expect.poll(async () => page.evaluate(() => {
+        const bodyRect = document.body.getBoundingClientRect();
+        const headerGrid = document.querySelector("header")?.firstElementChild;
+        const parts = headerGrid ? [...headerGrid.children].map((element) => element.getBoundingClientRect()) : [];
+        const overlaps = (left: DOMRect, right: DOMRect) => left.left < right.right - 1 && left.right > right.left + 1 && left.top < right.bottom - 1 && left.bottom > right.top + 1;
+        const headerOverlap = parts.length >= 3 && (overlaps(parts[0], parts[1]) || overlaps(parts[0], parts[2]) || overlaps(parts[1], parts[2]));
+        const activeNav = document.querySelector('header nav[aria-label="Admin sections"] a[aria-current="page"]');
+        const navScroller = activeNav?.closest("nav")?.parentElement;
+        const navVisible = !activeNav
+          ? true
+          : Boolean(navScroller && activeNav.getBoundingClientRect().left >= navScroller.getBoundingClientRect().left - 1 && activeNav.getBoundingClientRect().right <= navScroller.getBoundingClientRect().right + 1);
+        const hiddenTabs = [...document.querySelectorAll('[role="tablist"]')]
+          .filter((list) => (list as HTMLElement).offsetParent !== null)
+          .filter((list) => {
+            const active = list.querySelector('[role="tab"][aria-selected="true"]');
+            if (!active) return false;
+            const listRect = list.getBoundingClientRect();
+            const activeRect = active.getBoundingClientRect();
+            return activeRect.left < listRect.left - 1 || activeRect.right > listRect.right + 1;
+          }).length;
+        const offenders = [...document.querySelectorAll("main *")].filter((element) => {
+          const style = getComputedStyle(element);
+          if (style.display === "none" || style.visibility === "hidden" || style.position === "fixed" || element.closest(".sr-only")) return false;
+          const rect = element.getBoundingClientRect();
+          if (rect.width <= 2 || rect.height <= 2) return false;
+          let parent = element.parentElement;
+          while (parent && parent !== document.body && parent !== document.documentElement) {
+            if (["auto", "scroll", "hidden", "clip"].includes(getComputedStyle(parent).overflowX)) return false;
+            parent = parent.parentElement;
+          }
+          return rect.right > bodyRect.right + 1 || rect.left < bodyRect.left - 1;
+        }).length;
+        return {
+          overflowOk: document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1 && document.body.scrollWidth - document.body.clientWidth <= 1 && offenders === 0,
+          headerOk: !headerOverlap,
+          navVisible,
+          tabsVisible: hiddenTabs === 0,
+        };
+      }), { timeout: 10_000 }).toEqual({
+        overflowOk: true,
+        headerOk: true,
+        navVisible: true,
+        tabsVisible: true,
+      });
+    }
   }
 });
 
@@ -443,7 +557,16 @@ test("keeps admin routes responsive, keyboard-usable, and free of critical axe v
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    for (const route of ["/admin", "/admin/inquiries", "/admin/music", "/admin/settings?tab=copy"]) {
+    for (const route of [
+      "/admin",
+      "/admin/inquiries",
+      "/admin/projects",
+      "/admin/experience",
+      "/admin/music",
+      "/admin/media",
+      "/admin/settings?tab=copy",
+      "/admin/settings?tab=seo",
+    ]) {
       await page.goto(route);
       await page.waitForTimeout(1_000);
       const results = await new AxeBuilder({ page }).analyze();
