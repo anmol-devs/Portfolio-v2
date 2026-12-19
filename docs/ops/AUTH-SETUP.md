@@ -28,6 +28,8 @@ BETTER_AUTH_URL=http://localhost:3000
 
 A development secret has been generated locally. It is ignored by Git and must never be reused in production.
 
+Better Auth database transactions are enabled automatically in production and disabled by default for local standalone MongoDB. Set `AUTH_MONGODB_TRANSACTIONS=true` or `false` to override when the database topology differs.
+
 The local administrator bootstrap values are currently stored in the ignored `.env.local` file. Read the generated `ADMIN_PASSWORD` from that file, store it in a password manager, and remove the `ADMIN_PASSWORD` line after TOTP enrollment.
 
 For password reset email, also set:

@@ -22,12 +22,18 @@ const globalForAuth = globalThis as typeof globalThis & {
 function createAuth() {
   const runtime = getAuthRuntimeEnv();
   const secondaryStorage = getAuthSecondaryStorage();
+  const useMongoTransactions = process.env.AUTH_MONGODB_TRANSACTIONS
+    ? process.env.AUTH_MONGODB_TRANSACTIONS === "true"
+    : runtime.isProduction;
 
   return betterAuth({
     appName: "Anmol Singh Portfolio",
     baseURL: runtime.baseUrl,
     secret: runtime.secret,
-    database: mongodbAdapter(getAuthMongoDb(), { client: getAuthMongoClient(), transaction: true }),
+    database: mongodbAdapter(getAuthMongoDb(), {
+      client: getAuthMongoClient(),
+      transaction: useMongoTransactions,
+    }),
     secondaryStorage,
     trustedOrigins: getTrustedOrigins(),
     telemetry: { enabled: false },
