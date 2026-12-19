@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
+import { normalizeAdminLoginEmail } from "@/lib/admin-login";
 import { getAuthRuntimeEnv } from "@/lib/env.server";
 import { requireAdmin } from "@/server/auth/access";
 import { getAuth } from "@/server/auth/auth";
@@ -62,7 +63,8 @@ export async function loginAction(_previous: AuthFormState, formData: FormData):
     return { status: "error", fieldError: parsed.error.issues[0]?.message ?? "Check your details." };
   }
 
-  const emailHash = hashIdentifier(parsed.data.email.toLowerCase(), secret());
+  const loginEmail = normalizeAdminLoginEmail(parsed.data.email);
+  const emailHash = hashIdentifier(loginEmail, secret());
   if (
     await limited(requestHeaders, [
       { key: `login-ip:${getClientIp(requestHeaders)}`, policy: RATE_LIMIT_POLICIES.login },
@@ -78,10 +80,10 @@ export async function loginAction(_previous: AuthFormState, formData: FormData):
     return { status: "error", message: "Too many attempts. Try again in 15 minutes." };
   }
 
-  let result: Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["signInEmail"]>> & { twoFactorRedirect?: boolean };
+  let result: Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["signInEmail"]>> | { twoFactorRedirect: true; twoFactorMethods?: string[] };
   try {
     result = await getAuth().api.signInEmail({
-      body: { email: parsed.data.email, password: parsed.data.password, rememberMe: false },
+      body: { email: loginEmail, password: parsed.data.password, rememberMe: false },
       headers: requestHeaders,
     });
   } catch (error) {
@@ -97,20 +99,23 @@ export async function loginAction(_previous: AuthFormState, formData: FormData):
       message:
         error instanceof APIError && error.statusCode === 429
           ? "Too many attempts. Try again in 15 minutes."
-          : "Invalid email or password.",
+          : "Invalid admin ID or password.",
     };
   }
 
+  const signedInUser = "user" in result ? result.user : null;
+  const twoFactorRedirect = "twoFactorRedirect" in result && result.twoFactorRedirect === true;
   await tryRecordAuditEvent({
-    actorId: result.user.id,
-    action: result.twoFactorRedirect ? "auth.login.password-verified" : "auth.login.succeeded",
-    targetType: "user",
-    targetId: result.user.id,
+    actorId: signedInUser?.id ?? "pending-2fa",
+    action: twoFactorRedirect ? "auth.login.password-verified" : "auth.login.succeeded",
+    targetType: signedInUser ? "user" : "auth",
+    targetId: signedInUser?.id,
     ...requestAudit(requestHeaders),
   });
 
-  if (result.twoFactorRedirect) redirect("/admin/two-factor");
-  if (!result.user.twoFactorEnabled) redirect("/admin/setup-2fa");
+  if (twoFactorRedirect) redirect("/admin/two-factor");
+  if (!signedInUser) return { status: "error", message: "Sign-in could not be completed." };
+  if (!signedInUser.twoFactorEnabled) redirect("/admin/setup-2fa");
   redirect("/admin");
 }
 

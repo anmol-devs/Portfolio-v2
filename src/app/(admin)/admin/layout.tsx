@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AdminShell } from "@/features/admin/components/admin-shell";
+import { formatAdminLoginIdentifier } from "@/lib/admin-login";
 import { getAdminSession } from "@/server/auth/access";
 import { getMessageCounts } from "@/server/contact/queries";
 
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const counts = await getMessageCounts();
 
   return (
-    <AdminShell userName={session.user.name || "Anmol Singh"} userEmail={session.user.email} unreadCount={counts.unread}>
+    <AdminShell userName={session.user.name || "Anmol Singh"} userEmail={formatAdminLoginIdentifier(session.user.email)} unreadCount={counts.unread}>
       {children}
     </AdminShell>
   );

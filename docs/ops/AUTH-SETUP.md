@@ -45,9 +45,11 @@ Add these values temporarily to `.env.local`:
 
 ```env
 ADMIN_NAME=Anmol Singh
-ADMIN_EMAIL=<admin email>
-ADMIN_PASSWORD=<12-128 character password>
+ADMIN_EMAIL=<admin ID or email>
+ADMIN_PASSWORD=<8-128 character password>
 ```
+
+`ADMIN_EMAIL` may be a username-style admin ID such as `anmol.creates`; the login flow normalizes it internally to `anmol.creates@admin.portfolio.local` for Better Auth storage and accepts it in the Admin ID field.
 
 Validate without writing:
 
@@ -106,7 +108,7 @@ Better Auth's own auth endpoints use the same Redis-backed secondary storage in 
 2. The response is generic whether or not the address exists.
 3. Resend delivers a one-hour, single-use link.
 4. The reset revokes every old session.
-5. The new password must contain at least 12 characters.
+5. The new password must contain at least 8 characters.
 
 If Resend is not configured, the reset form reports that email delivery is unavailable rather than pretending a message was sent.
 

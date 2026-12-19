@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatAdminLoginIdentifier, isValidAdminLoginIdentifier, normalizeAdminLoginEmail } from "@/lib/admin-login";
 import {
   changePasswordSchema,
   loginSchema,
@@ -8,10 +9,16 @@ import {
 } from "@/server/auth/validation";
 
 describe("authentication validation", () => {
-  it("requires valid login fields", () => {
+  it("accepts username-style admin IDs and valid emails at login", () => {
+    expect(loginSchema.safeParse({ email: "anmol.creates", password: "x" }).success).toBe(true);
     expect(loginSchema.safeParse({ email: "person@example.com", password: "x" }).success).toBe(true);
-    expect(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "not an id", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "..bad", password: "x" }).success).toBe(false);
     expect(loginSchema.safeParse({ email: "person@example.com", password: "" }).success).toBe(false);
+    expect(isValidAdminLoginIdentifier("anmol.creates")).toBe(true);
+    expect(normalizeAdminLoginEmail("Anmol.Creates")).toBe("anmol.creates@admin.portfolio.local");
+    expect(normalizeAdminLoginEmail("person@example.com")).toBe("person@example.com");
+    expect(formatAdminLoginIdentifier("anmol.creates@admin.portfolio.local")).toBe("anmol.creates");
   });
 
   it("accepts only bounded second-factor codes", () => {
@@ -25,11 +32,11 @@ describe("authentication validation", () => {
     expect(passwordResetRequestSchema.safeParse({ email: "" }).success).toBe(false);
   });
 
-  it("requires twelve characters and matching confirmation", () => {
+  it("requires eight characters and matching confirmation", () => {
     const token = "a".repeat(24);
-    expect(passwordResetSchema.safeParse({ token, password: "short-pass", confirmPassword: "short-pass" }).success).toBe(false);
-    expect(passwordResetSchema.safeParse({ token, password: "long-enough-password", confirmPassword: "different-password" }).success).toBe(false);
-    expect(passwordResetSchema.safeParse({ token, password: "long-enough-password", confirmPassword: "long-enough-password" }).success).toBe(true);
+    expect(passwordResetSchema.safeParse({ token, password: "short", confirmPassword: "short" }).success).toBe(false);
+    expect(passwordResetSchema.safeParse({ token, password: "Anmol#27", confirmPassword: "Anmol#28" }).success).toBe(false);
+    expect(passwordResetSchema.safeParse({ token, password: "Anmol#27", confirmPassword: "Anmol#27" }).success).toBe(true);
   });
 
   it("enforces matching new passwords on account change", () => {

@@ -19,6 +19,15 @@ test("redirects unauthenticated admin routes to login", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
+test("accepts a username-style admin ID at the login step", async ({ page }) => {
+  await page.goto("/admin/login");
+  const adminId = page.getByLabel("Admin ID");
+  await expect(adminId).toHaveAttribute("type", "text");
+  await adminId.fill("anmol.creates");
+  await page.getByRole("button", { name: "Continue securely" }).click();
+  await expect(page.locator("form").getByRole("alert")).toContainText("Enter your password.");
+});
+
 test("sets security headers on public and admin responses", async ({ page }) => {
   const publicResponse = await page.goto("/");
   expect(publicResponse).not.toBeNull();

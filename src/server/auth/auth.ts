@@ -34,7 +34,7 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
       disableSignUp: process.env.AUTH_BOOTSTRAP_MODE !== "1",
-      minPasswordLength: 12,
+      minPasswordLength: 8,
       maxPasswordLength: 128,
       autoSignIn: false,
       resetPasswordTokenExpiresIn: 60 * 60,

@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import { MongoClient } from "mongodb";
+import { normalizeAdminLoginEmail } from "../src/lib/admin-login.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -13,13 +14,14 @@ function requireEnv(name: string) {
 async function main() {
   const apply = process.argv.includes("--apply");
   const name = process.env.ADMIN_NAME?.trim() || "Anmol Singh";
-  const email = requireEnv("ADMIN_EMAIL").toLowerCase();
+  const loginId = requireEnv("ADMIN_EMAIL").toLowerCase();
+  const email = normalizeAdminLoginEmail(loginId);
   const password = requireEnv("ADMIN_PASSWORD");
   const uri = requireEnv("MONGODB_URI");
   const dbName = requireEnv("MONGODB_DB_NAME");
   requireEnv("BETTER_AUTH_SECRET");
 
-  if (password.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+  if (password.length < 8) throw new Error("ADMIN_PASSWORD must be at least 8 characters");
   if (password.length > 128) throw new Error("ADMIN_PASSWORD must be at most 128 characters");
 
   const client = new MongoClient(uri);
@@ -33,7 +35,7 @@ async function main() {
     }
 
     if (!apply) {
-      console.log(JSON.stringify({ mode: "dry-run", database: dbName, admin: email, next: "Re-run with --apply" }, null, 2));
+      console.log(JSON.stringify({ mode: "dry-run", database: dbName, admin: loginId, next: "Re-run with --apply" }, null, 2));
       return;
     }
 
@@ -53,7 +55,7 @@ async function main() {
       createdAt: new Date(),
     });
 
-    console.log(JSON.stringify({ mode: "created", database: dbName, admin: result.user.email, totp: "Pending first login" }, null, 2));
+    console.log(JSON.stringify({ mode: "created", database: dbName, admin: loginId, totp: "Pending first login" }, null, 2));
   } finally {
     await client.close();
   }

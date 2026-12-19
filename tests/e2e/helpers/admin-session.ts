@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
+import { normalizeAdminLoginEmail } from "../../../src/lib/admin-login";
 
 let envLoaded = false;
 
@@ -36,7 +37,7 @@ export async function disconnectAdminTestDb() {
 
 export async function createAdminTestSession() {
   const db = await connectAdminTestDb();
-  const configuredEmail = process.env.ADMIN_EMAIL;
+  const configuredEmail = process.env.ADMIN_EMAIL ? normalizeAdminLoginEmail(process.env.ADMIN_EMAIL) : undefined;
   const user = (configuredEmail ? await db.collection("user").findOne({ email: configuredEmail }) : null)
     ?? (await db.collection("user").findOne({}));
   if (!user) throw new Error("No admin user exists. Run npm run admin:setup:apply before admin Playwright tests.");

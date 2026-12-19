@@ -1,10 +1,17 @@
 import { z } from "zod";
+import { isValidAdminLoginIdentifier } from "@/lib/admin-login";
 
 export const emailSchema = z.string().trim().min(1, "Enter your email address.").max(254).email("Enter a valid email address.");
-export const passwordSchema = z.string().min(12, "Use at least 12 characters.").max(128, "Password is too long.");
+export const adminLoginIdentifierSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter your admin ID.")
+  .max(254)
+  .refine(isValidAdminLoginIdentifier, "Enter a valid admin ID or email address.");
+export const passwordSchema = z.string().min(8, "Use at least 8 characters.").max(128, "Password is too long.");
 
 export const loginSchema = z.object({
-  email: emailSchema,
+  email: adminLoginIdentifierSchema,
   password: z.string().min(1, "Enter your password.").max(128),
 });
 

@@ -14,10 +14,12 @@ export function LoginForm() {
       <AdminField
         id="email"
         name="email"
-        label="Email address"
-        type="email"
+        label="Admin ID"
+        type="text"
         autoComplete="username"
-        inputMode="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="Admin ID or email"
         required
       />
       <AdminField
