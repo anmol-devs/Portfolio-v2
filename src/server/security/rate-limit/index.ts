@@ -6,6 +6,15 @@ import type { RateLimitPolicy } from "@/server/security/rate-limit/policies";
 import { hashIdentifier } from "@/server/security/sensitive-data";
 import { getUpstashRedis } from "@/server/security/upstash";
 
+function isLocalSiteRuntime(siteUrl: string) {
+  try {
+    const hostname = new URL(siteUrl).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
 const globalForRateLimit = globalThis as typeof globalThis & {
   __portfolioMemoryRateLimiter?: ReturnType<typeof createMemoryRateLimiter>;
   __portfolioUpstashLimiters?: Map<string, Ratelimit>;
@@ -24,7 +33,8 @@ export function rateLimitSubject(value: string) {
 export async function consumeRateLimit(subject: string, policy: RateLimitPolicy): Promise<RateLimitDecision> {
   const redis = getUpstashRedis();
   if (!redis) {
-    if (getServerEnv().NODE_ENV === "production") {
+    const env = getServerEnv();
+    if (env.NODE_ENV === "production" && !isLocalSiteRuntime(env.NEXT_PUBLIC_SITE_URL)) {
       throw new Error("Upstash Redis credentials are required for rate limiting in production.");
     }
     return memoryLimiter().consume(subject, policy);

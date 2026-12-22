@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isValidObjectId } from "mongoose";
 import { del, head } from "@vercel/blob";
 import { getBlobToken, getServerEnv, isBlobConfigured } from "@/lib/env.server";
+import { isVercelBlobUrl } from "@/lib/blob-url";
 import type { ContentActionState } from "@/server/admin/content/types";
 import { readFormString } from "@/server/admin/content/form-data";
 import { auditAdminMutation, beginAdminMutation } from "@/server/admin/content/mutation-context";
@@ -12,6 +13,7 @@ import { connectDB } from "@/server/db/connection";
 import { MediaAsset } from "@/server/db/models";
 import { isAllowedAudioStorageKey } from "@/server/media/audio";
 import { inspectAudioFile, isAllowedAudioMimeType, MAX_AUDIO_BYTES } from "@/server/media/audio-file";
+import { readResponseBufferLimited } from "@/server/media/validation";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
 function errorState(message: string): ContentActionState {
@@ -61,8 +63,11 @@ export async function registerAudioMediaAction(input: {
   const env = getServerEnv();
   const token = getBlobToken()!;
   const storageKey = input.storageKey.trim();
-  if (!isAllowedAudioStorageKey(storageKey, env.MONGODB_DB_NAME)) {
+  if (storageKey.length > 512 || !isAllowedAudioStorageKey(storageKey, env.MONGODB_DB_NAME)) {
     return { status: "error", message: "The uploaded audio path is invalid." };
+  }
+  if (input.fileName.length > 300) {
+    return { status: "error", message: "The uploaded audio filename is too long." };
   }
   if (!isAllowedAudioMimeType(input.mimeType)) {
     return { status: "error", message: "Only MP3 and M4A audio files are allowed." };
@@ -83,12 +88,18 @@ export async function registerAudioMediaAction(input: {
   if (!isAllowedAudioMimeType(blob.contentType)) {
     return { status: "error", message: "The uploaded file is not a supported audio format." };
   }
+  if (!isVercelBlobUrl(blob.url)) {
+    await del(blob.url, { token }).catch(() => undefined);
+    return { status: "error", message: "The uploaded audio URL was not trusted." };
+  }
 
   let buffer: Buffer;
   try {
-    const response = await fetch(blob.url, { cache: "no-store" });
+    const response = await fetch(blob.url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new Error("Audio download failed");
-    buffer = Buffer.from(await response.arrayBuffer());
+    const limited = await readResponseBufferLimited(response, MAX_AUDIO_BYTES);
+    if (!limited) throw new Error("Audio download exceeded the size limit");
+    buffer = limited;
   } catch {
     return { status: "error", message: "The uploaded audio could not be read for validation." };
   }

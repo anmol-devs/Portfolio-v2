@@ -1,15 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Star } from "lucide-react";
+import { AdminBadge, type AdminBadgeTone } from "@/features/admin/components/admin-badge";
 import { moveProjectAction, setProjectHomepageAction } from "@/server/admin/content/actions";
 import type { ProjectAdminData, ProjectAdminStatus } from "@/server/admin/content/types";
 import { cn } from "@/lib/cn";
 
-const statusClass: Record<ProjectAdminStatus, string> = {
-  published: "border-success/35 text-success",
-  draft: "border-accent/35 text-accent",
-  archived: "border-white/12 text-ink-muted",
+const statusMeta: Record<ProjectAdminStatus, { label: string; tone: AdminBadgeTone }> = {
+  published: { label: "Published", tone: "success" },
+  draft: { label: "Draft", tone: "warning" },
+  archived: { label: "Archived", tone: "neutral" },
 };
+
+function ProjectStatusBadge({ status, className }: { status: ProjectAdminStatus; className?: string }) {
+  const meta = statusMeta[status];
+  return <AdminBadge tone={meta.tone} dot className={className}>{meta.label}</AdminBadge>;
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value));
@@ -103,7 +109,7 @@ export function ProjectsTable({ projects, showOrderControls = true }: { projects
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-4"><span className={cn("rounded-full border px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em]", statusClass[project.status])}>{project.status}</span></td>
+                <td className="px-4 py-4"><ProjectStatusBadge status={project.status} /></td>
                 <td className="px-4 py-4"><HomepageControl project={project} /></td>
                 <td className="px-4 py-4 text-xs text-ink-muted">{project.caseStudyParagraphs.length} paragraphs · {project.technologies.length} tools</td>
                 <td className="px-4 py-4 text-xs text-ink-muted">{formatDate(project.updatedAt)}</td>
@@ -122,7 +128,7 @@ export function ProjectsTable({ projects, showOrderControls = true }: { projects
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <Link href={`/admin/projects/${project.id}/edit`} className="truncate font-medium text-ink">{project.title}</Link>
-                  <span className={cn("shrink-0 rounded-full border px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.08em]", statusClass[project.status])}>{project.status}</span>
+                  <ProjectStatusBadge status={project.status} className="shrink-0" />
                 </div>
                 <p className="mt-1 truncate font-mono text-[0.6rem] text-ink-muted">{project.slug}</p>
                 <p className="mt-2 text-xs text-ink-muted">{project.caseStudyParagraphs.length} paragraphs · {project.technologies.length} tools</p>

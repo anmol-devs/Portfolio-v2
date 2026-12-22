@@ -6,9 +6,13 @@ const optionalString = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.string().min(1).optional(),
 );
+const httpUrl = z.string().url().refine((value) => {
+  const protocol = new URL(value).protocol;
+  return protocol === "http:" || protocol === "https:";
+}, "Use an HTTP(S) URL.");
 const optionalUrl = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.string().url().optional(),
+  httpUrl.optional(),
 );
 const optionalEmail = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -25,7 +29,7 @@ const optionalSender = z.preprocess(
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SITE_URL: httpUrl.default("http://localhost:3000"),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   MONGODB_DB_NAME: z.string().min(1, "MONGODB_DB_NAME is required").default("portfolio_dev"),
   BETTER_AUTH_URL: optionalUrl,
@@ -66,6 +70,9 @@ export function getServerEnv(): ServerEnv {
 
   if (!result.success) {
     throw new Error(`Invalid server environment variables: ${result.error.message}`);
+  }
+  if (result.data.NODE_ENV === "production" && !result.data.BETTER_AUTH_SECRET) {
+    throw new Error("Invalid server environment variables: BETTER_AUTH_SECRET is required in production.");
   }
 
   cachedEnv = result.data;

@@ -43,7 +43,7 @@ export default async function AdminInquiriesPage({
           ["Direct Contact", counts.directContact, `${counts.directContactUnread} unread`],
           ["Replied", counts.replied, "through Resend"],
         ].map(([label, value, note], index) => (
-          <div key={String(label)} className={index === 0 ? "min-w-0 rounded-[24px] border border-white/10 bg-[#121210] p-4 sm:p-5" : "min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-4 sm:p-5"}>
+          <div key={String(label)} className={index === 0 ? "min-w-0 rounded-[24px] border border-white/10 bg-[#101010] p-4 sm:p-5" : "min-w-0 rounded-[24px] border border-white/[0.08] bg-surface p-4 sm:p-5"}>
             <p className="font-mono text-[0.54rem] uppercase leading-4 tracking-[0.12em] text-ink-muted sm:text-[0.58rem] sm:tracking-[0.14em]">{label}</p>
             <p className="mt-3 font-geist text-2xl font-semibold leading-none tracking-[-0.04em] text-ink sm:text-3xl">{value}</p>
             <p className="mt-2 text-[11px] leading-4 text-ink-muted sm:text-xs sm:leading-5">{note}</p>

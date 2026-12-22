@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
+import { isVercelBlobUrl } from "@/lib/blob-url";
 import {
   buildMediaStorageKey,
   inspectMediaFile,
   MediaValidationError,
+  readResponseBufferLimited,
   sanitizeFileName,
 } from "@/server/media/validation";
 import { inspectAudioFile } from "@/server/media/audio-file";
@@ -44,6 +46,19 @@ describe("media validation", () => {
       id: "abc123",
     });
     expect(key).toBe("portfolio_dev/images/2026/11/hero-photo-abc123.png");
+  });
+
+  it("allows only trusted HTTPS Vercel Blob delivery URLs", () => {
+    expect(isVercelBlobUrl("https://store123.public.blob.vercel-storage.com/portfolio_dev/resume.pdf")).toBe(true);
+    expect(isVercelBlobUrl("http://store123.public.blob.vercel-storage.com/portfolio_dev/resume.pdf")).toBe(false);
+    expect(isVercelBlobUrl("https://public.blob.vercel-storage.com/resume.pdf")).toBe(false);
+    expect(isVercelBlobUrl("https://store123.public.blob.vercel-storage.com.evil.example/resume.pdf")).toBe(false);
+    expect(isVercelBlobUrl("not a url")).toBe(false);
+  });
+
+  it("bounds streamed response reads before buffering", async () => {
+    await expect(readResponseBufferLimited(new Response("abcd"), 3)).resolves.toBeNull();
+    await expect(readResponseBufferLimited(new Response(new Uint8Array([1, 2, 3])), 3)).resolves.toEqual(Buffer.from([1, 2, 3]));
   });
 
   it("places audio in its own storage folder", () => {

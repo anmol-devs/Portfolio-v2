@@ -11,7 +11,7 @@ export function ChangePasswordForm() {
   return (
     <form action={action} className="space-y-4" noValidate>
       <AdminField id="current-password" name="currentPassword" label="Current password" type="password" autoComplete="current-password" required />
-      <AdminField id="new-password" name="newPassword" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters." required />
+      <AdminField id="new-password" name="newPassword" label="New password" type="password" autoComplete="new-password" hint="8+ characters with upper, lower, number and symbol." required />
       <AdminField id="confirm-password" name="confirmPassword" label="Confirm new password" type="password" autoComplete="new-password" required />
       <FormMessage status={state.status} message={state.fieldError ?? state.message} />
       <button type="submit" className={submitClassName} disabled={pending}>

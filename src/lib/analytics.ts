@@ -4,7 +4,7 @@ export type AnalyticsDevice = (typeof ANALYTICS_DEVICES)[number];
 export const ANALYTICS_SOURCES = ["direct", "search", "social", "referral"] as const;
 export type AnalyticsSource = (typeof ANALYTICS_SOURCES)[number];
 
-const PUBLIC_PATHS = new Set(["/", "/about", "/projects", "/contact", "/resume", "/privacy"]);
+const PUBLIC_PATHS = new Set(["/", "/projects", "/contact", "/resume", "/privacy"]);
 
 export function normalizeAnalyticsPath(input: string) {
   const raw = input.trim().split(/[?#]/)[0];

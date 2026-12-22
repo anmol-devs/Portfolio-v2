@@ -20,7 +20,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 
 ### In Scope
 
-- Public home page and `/about`
+- Public home page
 - Database-backed profile, hero, projects, experience, social links, resume metadata, SEO and page copy
 - Authenticated single-admin panel
 - Resend contact notifications and admin replies
@@ -49,7 +49,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 - `/` - Hero, About, Selected Projects, Experience, GitHub Activity, Music & Live Watch, Footer
 - `/projects` - Cursor-following project index with one shared cover, keyboard focus preview and touch-safe rows
 - `/projects/[slug]` - Project case study with shared-element cover transition, narrative, technologies and adjacent-project navigation
-- `/about` - Extended biography, education, current focus and working principles
+- About content lives in the homepage About section; the standalone route is removed
 - `/contact` - Dark two-tab contact surface with a 40-day book-a-call calendar and direct message form
 - `/privacy` - Analytics, cookies and contact-message processing notice
 - `/resume` - Inline resume viewer with open and download actions
@@ -66,7 +66,7 @@ MongoDB is the source of truth for all editable content. The public site and adm
 - `/admin/reset-password`
 - `/admin` - Dashboard
 - `/admin/settings`
-- `/admin/about`
+- `/admin/about` - Homepage About Section editor
 - `/admin/projects` and `/admin/projects/new|edit`
 - `/admin/experience`
 - `/admin/social-links`
@@ -79,7 +79,7 @@ Admin routes and API responses use `noindex`. No admin route is linked from the 
 
 ### Bottom Dock
 
-Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link opens the dedicated `/contact` page. About remains available directly at `/about` but is not in the dock or footer. Experience and GitHub Activity are not dock items.
+Exactly four links: Home, Projects, Resume and Contact, plus a deferred light/dark theme switch. Resume opens the dedicated PDF viewer page. The Contact link opens the dedicated `/contact` page. About lives in the homepage About section and is not a dock or footer item. Experience and GitHub Activity are not dock items.
 
 The dock uses the Liquid Glass UI GlassLens segmented-control markup and optics on four real anchor links marked data-glass-option. Its measured #252627 track, 4px padding, 4px gaps and neutral-700 resting pill match the reference's dark rendering without an extra rim, shadow or backdrop blur; the selected highlight hides while the lens travels. The lens engine mounts after idle and omits only the off-dock page-reflection pass so route changes stay responsive; label painting and glass optics are unchanged. Hover and focus prefetch every route. Quick clicks, press-and-hold and horizontal drag-release all select links; there is no hover preview. Reduced motion or missing WebGL2 makes the highlight jump. Below 520px the same capsule keeps its horizontal width, stacks each icon above its label, and gains only the required vertical height so it fits down to 320px.
 
@@ -111,7 +111,7 @@ Use `design-taste-frontend` as the primary visual implementation skill from an a
 
 Use Better Auth-managed `user`, `session`, `account`, `verification` and `twoFactor` records. Create exactly one admin user through a protected seed/setup path. No public sign-up.
 
-Enforce a maximum of two sessions per user through an auth hook. Sessions expire after seven days. Password changes and revoke-all invalidate every other session.
+Enforce a maximum of two sessions per user through an auth hook. Sign-in persists a browser cookie for five days, and sessions expire after five days of inactivity. Password changes and revoke-all invalidate every other session.
 
 ### SiteSettings - singleton
 
@@ -310,7 +310,7 @@ Public pages must render database content in the initial response rather than wa
 Implement `docs/security/SECURITY-BASELINE.md` as a requirement, including:
 
 - Password + TOTP + recovery codes
-- Database sessions, seven-day expiry, maximum two active sessions
+- Database sessions, persistent five-day login cookie, five-day expiry, maximum two active sessions
 - Rate-limited login, TOTP, password reset, contact, replies and uploads
 - Production Upstash only; local/preview do not receive the production token
 - CSRF/origin protection and secure cookies

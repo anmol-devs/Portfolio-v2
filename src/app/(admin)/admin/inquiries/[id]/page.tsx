@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Mail, MailOpen, MessageSquare } from "lucide-react";
+import { Mail, MailOpen } from "lucide-react";
 import { AdminContainer } from "@/features/admin/components/admin-container";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { AdminPanel, AdminPageHeader } from "@/features/admin/content/components/content-ui";
+import { InquiryNotificationBadge, InquiryTypeBadge } from "@/features/admin/inquiries/components/inquiry-badge";
 import { ReplyForm } from "@/features/admin/messages/components/reply-form";
 import { requireAdmin } from "@/server/auth/access";
 import { isEmailConfigured } from "@/server/email/resend";
@@ -41,12 +43,9 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.6fr)]">
         <AdminPanel title="Inquiry" description={formatDateTime(message.createdAt)}>
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-canvas px-3 py-1.5 text-xs font-medium text-ink">
-              {isBooking ? <CalendarDays aria-hidden="true" className="size-3.5 text-focus" /> : <MessageSquare aria-hidden="true" className="size-3.5 text-ink-muted" />}
-              {isBooking ? "Book a Call" : "Direct Contact"}
-            </span>
-            {!message.isRead ? <span className="rounded-full border border-accent/35 px-2.5 py-1 text-[0.62rem] text-accent">Unread</span> : null}
-            {message.repliedAt ? <span className="rounded-full border border-success/35 px-2.5 py-1 text-[0.62rem] text-success">Replied {formatDateTime(message.repliedAt)}</span> : null}
+            <InquiryTypeBadge type={message.type} />
+            {!message.isRead ? <AdminBadge tone="warning" dot>Unread</AdminBadge> : null}
+            {message.repliedAt ? <AdminBadge tone="success" dot>Replied {formatDateTime(message.repliedAt)}</AdminBadge> : null}
           </div>
 
           {message.booking ? (
@@ -66,7 +65,7 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
 
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-4 text-xs text-ink-muted">
             <a href={`mailto:${message.email}`} className="inline-flex items-center gap-1.5 text-ink underline underline-offset-4"><Mail aria-hidden="true" className="size-3.5" />{message.email}</a>
-            <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono uppercase tracking-[0.1em]">Email: {message.notificationStatus}</span>
+            <InquiryNotificationBadge status={message.notificationStatus} prefix="Email:" />
             {message.notificationError ? <span className="w-full text-red-300">Delivery note: {message.notificationError}</span> : null}
           </div>
 

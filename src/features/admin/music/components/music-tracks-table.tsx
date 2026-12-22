@@ -1,26 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, AudioLines, FileMusic, ImageIcon, Music2, Star } from "lucide-react";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { moveMusicTrackAction, setDefaultMusicTrackAction } from "@/server/admin/music/actions";
 import type { MusicLanguageAdminData, MusicTrackAdminData } from "@/server/admin/music/types";
 import { formatMusicDuration } from "@/lib/music-duration";
-import { cn } from "@/lib/cn";
 
 function TrackCover({ track }: { track: MusicTrackAdminData }) {
   if (track.coverUrl) {
     return <span className="relative block size-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-canvas"><Image src={track.coverUrl} alt="" fill sizes="64px" className="object-cover" /></span>;
   }
   return <span className="grid size-14 shrink-0 place-items-center rounded-xl border border-white/10 bg-canvas text-ink-muted"><Music2 aria-hidden="true" className="size-5" strokeWidth={1.7} /></span>;
-}
-
-function Badge({ ready, children, icon: Icon }: { ready: boolean; children: React.ReactNode; icon?: React.ComponentType<{ className?: string; strokeWidth?: number }> }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[0.55rem] uppercase tracking-[0.08em]", ready ? "border-success/30 text-success" : "border-white/12 text-ink-muted")}>
-      {Icon ? <Icon aria-hidden="true" className="size-3" strokeWidth={1.8} /> : null}
-      {children}
-    </span>
-  );
 }
 
 export function MusicTracksTable({ tracks, languages, filter }: { tracks: MusicTrackAdminData[]; languages: MusicLanguageAdminData[]; filter: string }) {
@@ -49,8 +40,8 @@ export function MusicTracksTable({ tracks, languages, filter }: { tracks: MusicT
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
             <div className="flex items-center gap-2.5">
               <h2 id={`music-${language.key}-heading`} className="font-geist text-base font-semibold tracking-[-0.02em] text-ink">{language.label}</h2>
-              <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.1em] text-ink-muted">{languageTracks.length} tracks</span>
-              {!language.isVisible ? <span className="rounded-full border border-accent/30 px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.1em] text-accent">Hidden</span> : null}
+              <AdminBadge size="sm">{languageTracks.length} track{languageTracks.length === 1 ? "" : "s"}</AdminBadge>
+              {!language.isVisible ? <AdminBadge size="sm" tone="warning" dot>Hidden</AdminBadge> : null}
             </div>
             <Link href={`/admin/music?language=${encodeURIComponent(language.key)}`} className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink">Filter playlist</Link>
           </div>
@@ -64,14 +55,14 @@ export function MusicTracksTable({ tracks, languages, filter }: { tracks: MusicT
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/admin/music/${track.id}/edit`} className="truncate font-medium text-ink underline-offset-4 hover:underline">{track.title}</Link>
-                      {track.isDefault ? <span className="inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-[0.55rem] font-semibold text-paper-ink"><Star aria-hidden="true" className="size-2.5" fill="currentColor" />Default</span> : null}
+                      {track.isDefault ? <AdminBadge size="sm" tone="paper" icon={Star} iconClassName="fill-current">Default</AdminBadge> : null}
                     </div>
                     <p className="mt-1 truncate text-xs text-ink-muted">{track.artist}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Badge ready={Boolean(track.audioUrl)} icon={AudioLines}>Audio {track.audioUrl ? "ready" : "missing"}</Badge>
-                      <Badge ready={track.hasLyrics} icon={FileMusic}>Lyrics {track.hasLyrics ? track.lyricsLineCount : "none"}</Badge>
-                      <Badge ready={Boolean(track.coverUrl)} icon={ImageIcon}>Cover {track.coverUrl ? "ready" : "fallback"}</Badge>
-                      <Badge ready={track.isPublished}>{track.isPublished ? "Published" : "Unpublished"}</Badge>
+                      <AdminBadge size="sm" tone={track.audioUrl ? "success" : "warning"} dot icon={AudioLines}>Audio {track.audioUrl ? "ready" : "missing"}</AdminBadge>
+                      <AdminBadge size="sm" tone={track.hasLyrics ? "info" : "neutral"} icon={FileMusic}>Lyrics {track.hasLyrics ? track.lyricsLineCount : "none"}</AdminBadge>
+                      <AdminBadge size="sm" tone={track.coverUrl ? "success" : "neutral"} icon={ImageIcon}>Cover {track.coverUrl ? "ready" : "fallback"}</AdminBadge>
+                      <AdminBadge size="sm" tone={track.isPublished ? "success" : "neutral"} dot>{track.isPublished ? "Published" : "Unpublished"}</AdminBadge>
                     </div>
                   </div>
                 </div>

@@ -29,7 +29,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         label="New password"
         type="password"
         autoComplete="new-password"
-        hint="At least 8 characters. Every other session will be revoked."
+        hint="8+ characters with upper, lower, number and symbol. Every other session will be revoked."
         required
       />
       <AdminField

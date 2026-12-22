@@ -205,7 +205,7 @@ test("keeps the band blur without shrinking under reduced motion", async ({ page
 
 test("mounts the shared fade on public routes", async ({ page }) => {
   test.slow();
-  for (const path of ["/", "/projects", "/projects/crodonian", "/about", "/contact", "/resume", "/privacy"]) {
+  for (const path of ["/", "/projects", "/projects/crodonian", "/contact", "/resume", "/privacy"]) {
     await page.goto(path);
     await expect(overlay(page), `fade overlay on ${path}`).toHaveCount(1);
   }

@@ -5,7 +5,7 @@
 - Shared authenticated mutation boundary with same-origin checks, per-session rate limiting, safe audit logging and public cache invalidation.
 - Site Settings editor for identity, hero copy, rotating roles, hire-link label, contact details, search metadata and section labels including Tech Stack.
 - Tech Stack CRUD for labels, supported brand icons, visibility and ordering.
-- About editor for biography, education, current focus and one-to-five working principles.
+- Homepage About Section editor for the section heading and two rich-text paragraphs, backed by SiteSettings.
 - Projects list with draft, published and archived states.
 - Project create/edit forms for categories, public Live/Building state, active-media covers, summaries, features, technologies, optional links and featured state.
 - Project ordering controls, permanent deletion with confirmation, and audit events for create, update, reorder and deletion.
@@ -30,7 +30,7 @@
 5. A safe audit event records the actor, action, target and hashed request metadata.
 6. Relevant public cache tags and routes are invalidated immediately.
 
-Settings changes refresh both routes under the public layout. About changes refresh `/about`. Project, Experience, Music and Social Link changes refresh the home route and their management lists. Hero media reference changes invalidate the `media`, `site-settings`, `projects`, `music` and public layout caches.
+Settings changes refresh both routes under the public layout. Homepage About changes refresh the home route and public layout cache. Project, Experience, Music and Social Link changes refresh the home route and their management lists. Hero media reference changes invalidate the `media`, `site-settings`, `projects`, `music` and public layout caches.
 
 ## Music Lifecycle
 

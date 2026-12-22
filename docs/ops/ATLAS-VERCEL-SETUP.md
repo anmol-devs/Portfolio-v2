@@ -48,7 +48,7 @@ Apply the curated initial content:
 npm run db:seed:apply
 ```
 
-The seed is idempotent, upserts by natural keys and never deletes unrelated records. It writes Site Settings, About Page, Projects, Experience and Social Links only.
+The seed is idempotent, upserts by natural keys and never deletes unrelated records. It writes Site Settings, Projects, Experience, Social Links and Tech Stack entries only.
 
 ## Deferred Vercel Configuration
 

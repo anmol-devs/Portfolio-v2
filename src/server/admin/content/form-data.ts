@@ -1,7 +1,7 @@
 import {
-  aboutContentSchema,
   cleanStringList,
   experienceContentSchema,
+  homepageAboutContentSchema,
   projectContentSchema,
   settingsContentSchema,
   socialLinkContentSchema,
@@ -79,8 +79,6 @@ export function parseSettingsForm(formData: FormData) {
     contactTitle: readFormString(formData, "contactTitle"),
     contactCta: readFormString(formData, "contactCta"),
     footerNote: readFormString(formData, "footerNote"),
-    aboutTitle: readFormString(formData, "aboutTitle"),
-    homepageAboutParagraphs: readFormRichTextList(formData, "homepageAboutParagraphs"),
     homepageProjectParagraphs: readFormRichTextList(formData, "homepageProjectParagraphs"),
     heroArtworkMediaId: readFormString(formData, "heroArtworkMediaId"),
     heroPortraitMediaId: readFormString(formData, "heroPortraitMediaId"),
@@ -88,18 +86,10 @@ export function parseSettingsForm(formData: FormData) {
   });
 }
 
-export function parseAboutForm(formData: FormData) {
-  return aboutContentSchema.safeParse({
-    headline: readFormString(formData, "headline"),
-    introduction: readFormString(formData, "introduction"),
+export function parseHomepageAboutForm(formData: FormData) {
+  return homepageAboutContentSchema.safeParse({
+    aboutTitle: readFormString(formData, "aboutTitle"),
     paragraphsRich: readFormRichTextList(formData, "paragraphsRich"),
-    educationDegree: readFormString(formData, "educationDegree"),
-    educationInstitution: readFormString(formData, "educationInstitution"),
-    educationDetail: readFormString(formData, "educationDetail"),
-    educationPeriod: readFormString(formData, "educationPeriod"),
-    currentFocus: readFormString(formData, "currentFocus"),
-    principleTitles: formData.getAll("principleTitle").map((value) => String(value).trim()).filter(Boolean),
-    principleDescriptions: formData.getAll("principleDescription").map((value) => String(value).trim()).filter(Boolean),
   });
 }
 

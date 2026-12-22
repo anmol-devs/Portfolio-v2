@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Download, ExternalLink, FileText } from "lucide-react";
+import { preload } from "react-dom";
 import { PublicContainer } from "@/components/ui/public-container";
+import { ResumePdfViewer } from "@/features/resume/components/resume-pdf-viewer";
 import { getResumePageData } from "@/server/portfolio/queries";
 
 export const metadata: Metadata = {
@@ -10,6 +12,14 @@ export const metadata: Metadata = {
 
 export default async function ResumePage() {
   const { site, resume } = await getResumePageData();
+  if (resume) {
+    preload("/resume/file", {
+      as: "fetch",
+      crossOrigin: "anonymous",
+      fetchPriority: "high",
+      type: "application/pdf",
+    });
+  }
 
   return (
     <section aria-labelledby="resume-heading" className="pb-24 pt-24 sm:pt-32">
@@ -47,34 +57,14 @@ export default async function ResumePage() {
         </div>
 
         {resume ? (
-          <div className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/80 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-canvas text-ink-muted">
-                  <FileText aria-hidden="true" className="size-4" strokeWidth={1.7} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink" title={resume.fileName}>{resume.fileName}</p>
-                  <p className="mt-0.5 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">
-                    PDF · {resume.sizeLabel}{resume.updatedAt ? ` · Updated ${resume.updatedAt}` : ""}
-                  </p>
-                </div>
-              </div>
-              <a
-                href={resume.downloadUrl}
-                download={resume.fileName}
-                className="inline-flex items-center gap-1.5 text-xs text-ink-muted transition-colors hover:text-ink sm:hidden"
-              >
-                <Download aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
-                Download PDF
-              </a>
-            </div>
-            <iframe
-              src="/resume/file#view=FitH"
-              title={`${site.profile.name} resume PDF`}
-              className="block h-[68svh] min-h-[min(480px,70svh)] w-full border-0 bg-white sm:h-[76svh] sm:min-h-[min(640px,72svh)]"
-            />
-          </div>
+          <ResumePdfViewer
+            fileName={resume.fileName}
+            meta={`PDF · ${resume.sizeLabel}${resume.updatedAt ? ` · Updated ${resume.updatedAt}` : ""}`}
+            src="/resume/file"
+            openUrl="/resume/file"
+            downloadUrl={resume.downloadUrl}
+            title={`${site.profile.name} resume PDF`}
+          />
         ) : (
           <div className="mt-6 rounded-xl border border-line bg-surface p-8 text-center">
             <FileText aria-hidden="true" className="mx-auto size-6 text-ink-muted" strokeWidth={1.6} />

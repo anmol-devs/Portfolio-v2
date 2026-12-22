@@ -83,35 +83,18 @@ export const settingsContentSchema = z.object({
   contactTitle: z.string().trim().min(1).max(60),
   contactCta: z.string().trim().min(1).max(80),
   footerNote: z.string().trim().min(1).max(120),
-  aboutTitle: z.string().trim().min(1).max(60),
-  homepageAboutParagraphs: z.array(richTextBounds(20, 900, "Homepage About paragraph")).length(2, "Homepage About needs exactly two paragraphs."),
   homepageProjectParagraphs: z.array(richTextBounds(20, 900, "Homepage Projects paragraph")).length(2, "Homepage Projects needs exactly two paragraphs."),
   heroArtworkMediaId: optionalMediaIdSchema,
   heroPortraitMediaId: optionalMediaIdSchema,
   resumeMediaId: optionalMediaIdSchema,
 });
 
-export const aboutContentSchema = z
-  .object({
-    headline: z.string().trim().min(10, "Use at least 10 characters.").max(120),
-    introduction: z.string().trim().min(30, "Use at least 30 characters.").max(500),
-    paragraphsRich: z
-      .array(richTextBounds(20, 900, "About paragraph"))
-      .min(3, "Add at least three paragraphs.")
-      .max(5, "Use no more than five paragraphs."),
-    educationDegree: z.string().trim().min(1).max(160),
-    educationInstitution: z.string().trim().min(1).max(160),
-    educationDetail: z.string().trim().min(1).max(80),
-    educationPeriod: z.string().trim().min(1).max(80),
-    currentFocus: z.string().trim().min(20, "Use at least 20 characters.").max(300),
-    principleTitles: z.array(z.string().trim().min(1, "Enter a principle title.").max(100)).min(1).max(5),
-    principleDescriptions: z.array(z.string().trim().min(10, "Enter a principle description.").max(240)).min(1).max(5),
-  })
-  .superRefine((value, context) => {
-    if (value.principleTitles.length !== value.principleDescriptions.length) {
-      context.addIssue({ code: "custom", path: ["principles"], message: "Every principle needs a title and description." });
-    }
-  });
+export const homepageAboutContentSchema = z.object({
+  aboutTitle: z.string().trim().min(1, "Enter the section heading.").max(60),
+  paragraphsRich: z
+    .array(richTextBounds(20, 900, "Homepage About paragraph"))
+    .length(2, "Homepage About needs exactly two paragraphs."),
+});
 
 export const projectContentSchema = z
   .object({
@@ -212,7 +195,7 @@ export const socialLinkContentSchema = z
   });
 
 export type SettingsContentInput = z.infer<typeof settingsContentSchema>;
-export type AboutContentInput = z.infer<typeof aboutContentSchema>;
+export type HomepageAboutContentInput = z.infer<typeof homepageAboutContentSchema>;
 export type ProjectContentInput = z.infer<typeof projectContentSchema>;
 export type ExperienceContentInput = z.infer<typeof experienceContentSchema>;
 export type SocialLinkContentInput = z.infer<typeof socialLinkContentSchema>;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { normalizeRichText, richTextToPlain } from "@/lib/rich-text";
 import {
-  aboutContentSchema,
   cleanStringList,
   experienceContentSchema,
+  homepageAboutContentSchema,
   homepageSelectionIssue,
   normalizeOrderUpdates,
   parseDateInput,
@@ -48,12 +48,7 @@ describe("admin content schemas", () => {
       contactTitle: "Contact",
       contactCta: "Let's talk",
       footerNote: "Designed & built with intent",
-      aboutTitle: "About",
       musicIntroRich: normalizeRichText("Music keeps me in flow. Time reminds me of the goal."),
-      homepageAboutParagraphs: [
-        normalizeRichText("I like the part where a problem is still messy and open to careful exploration."),
-        normalizeRichText("Most of what I build starts with curiosity and follows ideas into useful products."),
-      ],
       homepageProjectParagraphs: [
         normalizeRichText("I build products around a real problem and carry them through to something useful."),
         normalizeRichText("The system stays understandable, the interface stays clear, and the details hold up over time."),
@@ -69,26 +64,21 @@ describe("admin content schemas", () => {
     expect(settingsContentSchema.safeParse({ ...valid, hireLabel: "" }).success).toBe(false);
   });
 
-  it("requires three to five About paragraphs", () => {
+  it("requires a heading and exactly two homepage About paragraphs", () => {
     const valid = {
-      headline: "Some headline",
-      introduction: "A short introduction with enough detail.",
+      aboutTitle: "About",
       paragraphsRich: [
         normalizeRichText("First paragraph with useful detail and enough context."),
         normalizeRichText("Second paragraph with useful detail and enough context."),
-        normalizeRichText("Third paragraph with useful detail and enough context."),
       ],
-      educationDegree: "B.Tech",
-      educationInstitution: "University",
-      educationDetail: "9.0 CGPA",
-      educationPeriod: "Expected 2028",
-      currentFocus: "Building useful software.",
-      principleTitles: ["Principle one"],
-      principleDescriptions: ["Explain the principle clearly."],
     };
-    expect(aboutContentSchema.safeParse(valid).success).toBe(true);
-    expect(aboutContentSchema.safeParse({ ...valid, paragraphsRich: valid.paragraphsRich.slice(0, 2) }).success).toBe(false);
-    expect(aboutContentSchema.safeParse({ ...valid, principleTitles: [], principleDescriptions: [] }).success).toBe(false);
+    expect(homepageAboutContentSchema.safeParse(valid).success).toBe(true);
+    expect(homepageAboutContentSchema.safeParse({ ...valid, paragraphsRich: valid.paragraphsRich.slice(0, 1) }).success).toBe(false);
+    expect(homepageAboutContentSchema.safeParse({
+      ...valid,
+      paragraphsRich: [...valid.paragraphsRich, normalizeRichText("A third paragraph should not be accepted.")],
+    }).success).toBe(false);
+    expect(homepageAboutContentSchema.safeParse({ ...valid, aboutTitle: "" }).success).toBe(false);
   });
 
   it("validates project status, URL protocols and required arrays", () => {

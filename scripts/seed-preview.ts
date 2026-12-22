@@ -1,8 +1,7 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { AboutPage, Experience, Project, SiteSettings, SocialLink, TechStackItem } from "../src/server/db/models/index.js";
+import { Experience, Project, SiteSettings, SocialLink, TechStackItem } from "../src/server/db/models/index.js";
 import {
-  previewAbout,
   previewExperience,
   previewProfile,
   previewProjects,
@@ -78,16 +77,6 @@ async function main() {
     resume: {},
   };
 
-  const aboutPage = {
-    key: "about" as const,
-    headline: previewAbout.headline,
-    introduction: previewAbout.introduction,
-    paragraphs: [...previewAbout.paragraphs],
-    education: previewAbout.education,
-    currentFocus: previewAbout.currentFocus,
-    principles: previewAbout.principles.map((principle) => ({ ...principle })),
-  };
-
   const projects = previewProjects.map((project, index) => ({
     slug: project.id,
     title: project.title,
@@ -138,9 +127,7 @@ async function main() {
     order: index,
   }));
 
-  for (const document of [new SiteSettings(siteSettings), new AboutPage(aboutPage)]) {
-    await document.validate();
-  }
+  await new SiteSettings(siteSettings).validate();
   for (const document of projects) await new Project(document).validate();
   for (const document of experiences) await new Experience(document).validate();
   for (const document of socialLinks) await new SocialLink(document).validate();
@@ -165,8 +152,6 @@ async function main() {
       },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
-    await AboutPage.findOneAndUpdate({ key: "about" }, { $set: aboutPage }, { upsert: true, runValidators: true });
-
     for (const project of projects) {
       const existingProject = await Project.findOne({ slug: project.slug }).select({ "caseStudy.galleryMediaIds": 1 }).lean();
       await Project.findOneAndUpdate(
@@ -207,7 +192,6 @@ async function main() {
     database: apply ? dbName : null,
     counts: {
       siteSettings: 1,
-      aboutPage: 1,
       projects: projects.length,
       experiences: experiences.length,
       socialLinks: socialLinks.length,

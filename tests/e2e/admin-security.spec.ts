@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import {
+  connectAdminTestDb,
+  createAdminTestSession,
+  disconnectAdminTestDb,
+} from "./helpers/admin-session";
 
 test("redirects unauthenticated admin routes to login", async ({ page }) => {
   await page.goto("/admin");
@@ -87,6 +92,26 @@ test("accepts sanitized CSP reports", async ({ request }) => {
   });
 
   expect(response.status()).toBe(204);
+});
+
+test("blocks direct API attempts to disable two-factor authentication", async ({ context }) => {
+  const session = await createAdminTestSession();
+  const db = await connectAdminTestDb();
+  try {
+    const user = await db.collection("user").findOne({ twoFactorEnabled: true });
+    expect(user).not.toBeNull();
+    await context.addCookies([session.cookie]);
+    const response = await context.request.post("/api/auth/two-factor/disable", {
+      headers: { origin: "http://127.0.0.1:3000" },
+      data: { password: "Incorrect#Password1" },
+    });
+    expect(response.status()).toBe(403);
+    const unchanged = await db.collection("user").findOne({ _id: user!._id });
+    expect(unchanged?.twoFactorEnabled).toBe(true);
+  } finally {
+    await session.cleanup();
+    await disconnectAdminTestDb();
+  }
 });
 
 test("has no serious accessibility violations on admin login", async ({ page }) => {

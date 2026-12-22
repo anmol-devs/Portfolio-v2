@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
-const isLocalSite = siteUrl.includes("localhost") || siteUrl.includes("127.0.0.1");
+function isLocalSiteUrl(value: string) {
+  try {
+    const hostname = new URL(value).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+const isLocalSite = isLocalSiteUrl(siteUrl);
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],

@@ -5,6 +5,7 @@ import {
   loginSchema,
   passwordResetRequestSchema,
   passwordResetSchema,
+  passwordSchema,
   twoFactorSchema,
 } from "@/server/auth/validation";
 
@@ -39,12 +40,20 @@ describe("authentication validation", () => {
     expect(passwordResetSchema.safeParse({ token, password: "Anmol#27", confirmPassword: "Anmol#27" }).success).toBe(true);
   });
 
+  it("requires uppercase, lowercase, number and symbol in new passwords", () => {
+    expect(passwordSchema.safeParse("Anmol#27").success).toBe(true);
+    expect(passwordSchema.safeParse("abcdefgh").success).toBe(false);
+    expect(passwordSchema.safeParse("Abcdefg1").success).toBe(false);
+    expect(passwordSchema.safeParse("ABCDEFG1!").success).toBe(false);
+    expect(passwordSchema.safeParse("Abcdef1!").success).toBe(true);
+  });
+
   it("enforces matching new passwords on account change", () => {
     expect(
       changePasswordSchema.safeParse({
         currentPassword: "current-password",
-        newPassword: "replacement-password",
-        confirmPassword: "replacement-password",
+        newPassword: "Anmol#28",
+        confirmPassword: "Anmol#28",
       }).success,
     ).toBe(true);
   });

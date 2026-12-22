@@ -35,6 +35,16 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard." })).toBeVisible();
+  const db = await connectAdminTestDb();
+  const settings = await db.collection("sitesettings").findOne({ key: "site" });
+  const portraitId = settings?.hero?.portraitMediaId;
+  if (portraitId) {
+    await expect(page.locator("header [data-admin-avatar] img")).toBeVisible();
+    await expect(page.locator("header [data-admin-avatar-menu] img")).toBeVisible();
+    await expect.poll(async () => page.locator("header [data-admin-avatar] img").evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  } else {
+    await expect(page.locator("header [data-admin-avatar]")).toHaveText("AS");
+  }
 
   const topNav = page.getByRole("navigation", { name: "Admin sections" });
   await expect(topNav).toBeVisible();
@@ -66,10 +76,12 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
     const more = page.getByRole("button", { name: "More admin tools" });
     await expect(more).toBeVisible();
     await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
     const menu = page.getByRole("menu", { name: "Admin tools" });
     await expect(menu.getByRole("menuitem", { name: "Settings" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
   } else {
     const rail = page.getByRole("complementary", { name: "Admin tools" });
     await expect(rail).toBeVisible();
@@ -80,10 +92,12 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
   const account = page.getByRole("button", { name: "Admin account menu" });
   await account.focus();
   await page.keyboard.press("Enter");
+  await expect(account).toHaveAttribute("aria-expanded", "true");
   const accountMenu = page.getByRole("menu", { name: "Account" });
   await expect(accountMenu).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(accountMenu).toBeHidden();
+  await expect(account).toHaveAttribute("aria-expanded", "false");
 
   await topNav.getByRole("link", { name: "Analytics" }).click();
   await expect(page).toHaveURL(/\/admin\/analytics$/);
@@ -96,17 +110,166 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
   await expect(page.getByRole("heading", { name: "Daily traffic" })).toBeVisible();
 });
 
-test("edits rich formatting with live marks in the homepage copy editor", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile", "Rich-text toolbar interactions are covered on desktop.");
-  await page.goto("/admin/settings?tab=copy");
-  await expect(page.getByRole("heading", { level: 1, name: "Settings." })).toBeVisible();
+test("uses smooth dropdown selects with pointer and keyboard support", async ({ page }) => {
+  await page.goto("/admin/projects/new");
+  await expect(page.getByRole("heading", { level: 1, name: "New project." })).toBeVisible();
 
-  const editor = page.getByRole("textbox", { name: "About paragraph 1" });
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
+  await expect(status).toHaveText("Draft");
+  await status.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(status).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("listbox", { name: "Status", exact: true })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Published");
+  await expect(status).toHaveAttribute("aria-expanded", "false");
+
+  const cover = page.getByRole("combobox", { name: "Hero / cover image" });
+  await cover.click();
+  await expect(cover).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("listbox", { name: "Hero / cover image" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(cover).toHaveAttribute("aria-expanded", "false");
+  await expect(cover).toBeFocused();
+});
+
+test("uses Geist typography everywhere and centers circular chart labels", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard." })).toBeVisible();
+
+  const fontAudit = await page.evaluate(() => {
+    const rootFont = getComputedStyle(document.querySelector(".admin-theme")!).fontFamily;
+    const monoFonts = [...document.querySelectorAll<HTMLElement>(".admin-theme .font-mono")]
+      .slice(0, 12)
+      .map((element) => getComputedStyle(element).fontFamily);
+    return { rootFont, monoFonts };
+  });
+  expect(fontAudit.rootFont).toContain("Geist");
+  expect(fontAudit.monoFonts.length).toBeGreaterThan(0);
+  expect(fontAudit.monoFonts.every((font) => font.includes("Geist") && !font.includes("Geist Mono"))).toBe(true);
+
+  const donut = page.locator('svg[aria-label^="Traffic source mix"]');
+  await donut.scrollIntoViewIfNeeded();
+  const geometry = await donut.evaluate((svg) => {
+    const ring = svg.getBoundingClientRect();
+    const centerGroup = svg.parentElement?.querySelector<HTMLElement>(".pointer-events-none.absolute.inset-0");
+    if (!centerGroup) return null;
+    const text = centerGroup.getBoundingClientRect();
+    return {
+      offsetX: text.x + text.width / 2 - (ring.x + ring.width / 2),
+      offsetY: text.y + text.height / 2 - (ring.y + ring.height / 2),
+    };
+  });
+  expect(geometry).not.toBeNull();
+  expect(Math.abs(geometry!.offsetX)).toBeLessThan(1);
+  expect(Math.abs(geometry!.offsetY)).toBeLessThan(1);
+});
+
+test("clears the monthly chart tooltip when hover ends or focus leaves", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard." })).toBeVisible();
+
+  const monthlyChart = page.locator('[role="group"][aria-label^="Monthly page views for"]');
+  await monthlyChart.scrollIntoViewIfNeeded();
+  const tooltip = page.locator("[data-month-tooltip]");
+  await expect(tooltip).toHaveCount(0);
+  await expect(monthlyChart.locator('[data-month-active="true"]')).toHaveCount(0);
+  const activeMonthLabels = page.locator('[data-month-label-active="true"]');
+  await expect(activeMonthLabels).toHaveCount(0);
+
+  await monthlyChart.locator("[data-month-bar]").nth(5).hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText("June");
+  await expect(monthlyChart.locator("[data-month-bar]").nth(5)).toHaveAttribute("data-month-active", "true");
+  await expect(monthlyChart.locator('[data-month-bar][data-month-active="true"]')).toHaveCount(1);
+  await expect(activeMonthLabels).toHaveCount(1);
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
+  await expect(monthlyChart.locator('[data-month-active="true"]')).toHaveCount(0);
+  await expect(activeMonthLabels).toHaveCount(0);
+
+  await monthlyChart.locator("[data-month-bar]").nth(11).focus();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText("December");
+  await expect(monthlyChart.locator("[data-month-bar]").nth(11)).toHaveAttribute("data-month-active", "true");
+  await page.keyboard.press("Tab");
+  await expect(tooltip).toHaveCount(0);
+  await expect(monthlyChart.locator('[data-month-active="true"]')).toHaveCount(0);
+});
+
+test("edits experience dates with the smooth admin date picker", async ({ page }) => {
+  await page.goto("/admin/experience/new");
+  await expect(page.getByRole("heading", { level: 1, name: "New experience." })).toBeVisible();
+  await expect(page.locator('input[type="date"]')).toHaveCount(0);
+
+  const startTrigger = page.getByRole("button", { name: "Start date" });
+  const endTrigger = page.getByRole("button", { name: "End date" });
+  await startTrigger.click();
+  await expect(startTrigger).toHaveAttribute("aria-expanded", "true");
+  const dialog = page.getByRole("dialog", { name: "Choose date" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("grid")).toBeFocused();
+  const pickerAxe = await new AxeBuilder({ page }).include("[data-date-picker]").analyze();
+  expect(pickerAxe.violations.filter((violation) => violation.impact === "critical" || violation.impact === "serious")).toEqual([]);
+
+  const monthLabel = dialog.locator('[id^="startDate-month-"]');
+  const initialMonth = await monthLabel.textContent();
+  await dialog.getByRole("button", { name: "Next month" }).click();
+  await expect(monthLabel).not.toHaveText(initialMonth ?? "");
+  await dialog.getByRole("button", { name: "Today" }).click();
+  await expect(startTrigger).toHaveAttribute("aria-expanded", "false");
+  const todayIso = await page.evaluate(() => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  });
+  await expect(page.locator('input[name="startDate"]')).toHaveValue(todayIso);
+
+  await endTrigger.click();
+  await expect(endTrigger).toHaveAttribute("aria-expanded", "true");
+  const endDialog = page.getByRole("dialog", { name: "Choose date" });
+  await expect(endDialog.getByRole("grid")).toBeFocused();
+  const tomorrowIso = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  });
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(endTrigger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator('input[name="endDate"]')).toHaveValue(tomorrowIso);
+
+  await endTrigger.click();
+  const openDialog = page.getByRole("dialog", { name: "Choose date" });
+  await expect(openDialog).toBeVisible();
+  const panelBox = await openDialog.boundingBox();
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  expect(panelBox).not.toBeNull();
+  expect(panelBox!.x).toBeGreaterThanOrEqual(0);
+  expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(viewportWidth + 1);
+  await openDialog.getByRole("button", { name: "Clear" }).click();
+  await expect(page.locator('input[name="endDate"]')).toHaveValue("");
+
+  await page.locator("#isCurrent").check();
+  await expect(endTrigger).toBeDisabled();
+});
+
+test("edits rich formatting with live marks in the homepage About editor", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Rich-text toolbar interactions are covered on desktop.");
+  await page.goto("/admin/about");
+  await expect(page.getByRole("heading", { level: 1, name: "About section." })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Admin tools" }).getByRole("link", { name: "About Section" })).toHaveAttribute("href", "/admin/about");
+  await expect(page.getByRole("link", { name: "View on homepage" })).toHaveAttribute("href", "/#about");
+  await expect(page.getByRole("heading", { name: "Education" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Working principles" })).toHaveCount(0);
+
+  const editor = page.getByRole("textbox", { name: "Paragraph 1" });
   await expect(editor).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Paragraph 2" })).toBeVisible();
   await expect(editor).toContainText("I like the part where a problem is still messy.", { timeout: 15_000 });
   await expect.poll(async () => editor.locator("[data-rich-marks]").count(), { timeout: 15_000 }).toBeGreaterThan(0);
 
-  const toolbar = page.getByRole("toolbar", { name: "About paragraph 1 formatting" });
+  const toolbar = page.getByRole("toolbar", { name: "Paragraph 1 formatting" });
   const highlightButton = toolbar.getByRole("button", { name: "Highlight selection" });
   const underlineButton = toolbar.getByRole("button", { name: "Dashed underline selection" });
   const clearButton = toolbar.getByRole("button", { name: "Clear formatting from selection" });
@@ -161,6 +324,13 @@ test("edits rich formatting with live marks in the homepage copy editor", async 
     [...root.querySelectorAll("[data-rich-marks]")].every((span) => span.textContent !== text)
   ), selectedText)).toBe(true);
   await expect(editor).toContainText("I like the part where a problem is still messy.");
+
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator("form").getByRole("status")).toContainText("Homepage About section saved.", { timeout: 15_000 });
+
+  await page.goto("/admin/settings?tab=copy");
+  await expect(page.getByRole("textbox", { name: "Projects paragraph 1" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "About paragraph 1" })).toHaveCount(0);
 });
 
 test("filters typed inquiries and updates read state in the detail view", async ({ page }, testInfo) => {
@@ -472,15 +642,20 @@ test("creates a hidden language and a default track with duration-filtered LRC l
     await expect(page.getByRole("heading", { level: 1, name: "New track." })).toBeVisible();
     await page.locator("#title").fill(trackTitle);
     await page.locator("#artist").fill("E2E Artist");
-    await page.locator("#language").selectOption(tempKey);
+    const languageSelect = page.getByRole("combobox", { name: "Language playlist" });
+    await languageSelect.click();
+    await expect(languageSelect).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("option", { name: `${tempLabel} (hidden)` }).click();
+    await expect(languageSelect).toHaveText(`${tempLabel} (hidden)`);
+    await expect(languageSelect).toHaveAttribute("aria-expanded", "false");
 
-    const audioSelect = page.locator('select[name="audioMediaId"]');
-    const audioValue = await audioSelect.evaluate((select) => {
-      const element = select as HTMLSelectElement;
-      return [...element.options].find((option) => option.textContent?.includes("Aphrodite.mp3"))?.value ?? "";
-    });
-    expect(audioValue).not.toBe("");
-    await audioSelect.selectOption(audioValue);
+    const audioSelect = page.getByRole("combobox", { name: "Audio file" });
+    await audioSelect.click();
+    await expect(audioSelect).toHaveAttribute("aria-expanded", "true");
+    const audioOption = page.getByRole("option", { name: /Aphrodite\.mp3/ });
+    await expect(audioOption).toBeVisible();
+    await audioOption.click();
+    await expect(audioSelect).toContainText("Aphrodite.mp3");
     await expect(page.getByText(/Audio duration: 2:/)).toBeVisible();
 
     await page.locator("#lyrics-file").setInputFiles({

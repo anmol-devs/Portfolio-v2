@@ -20,7 +20,7 @@ Security applies to the public site, admin panel, API routes, server actions, da
 - Secure, HTTP-only, same-site cookies.
 - At most two active sessions.
 - Session list and individual/all-session revocation.
-- Seven-day automatic expiry.
+- Persistent five-day login cookie with automatic session expiry after five days of inactivity.
 - Password changes and sign-out-everywhere revoke all existing sessions.
 
 ## Request Protection

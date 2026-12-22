@@ -95,7 +95,7 @@ export function MiniDonut({ value, max = 100, className }: { value: number; max?
           transition={{ duration: 0.45, ease: EASE }}
         />
       </svg>
-      <span className="absolute font-geist text-[0.62rem] font-semibold text-ink">{percent}%</span>
+      <span className="absolute inset-0 flex items-center justify-center font-geist text-[0.62rem] font-semibold leading-none tabular-nums text-ink">{percent}%</span>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export function ReadinessGauge({ readiness }: { readiness: SiteReadiness }) {
   });
 
   return (
-    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/10 bg-[#121210] p-5 text-ink shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)] sm:p-6">
+    <section className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/10 bg-[#101010] p-5 text-ink shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)] sm:p-6">
       <div className="flex items-center justify-center gap-2">
         <h2 className="font-geist text-base font-semibold tracking-[-0.02em]">Site readiness</h2>
         <span title="Five checks worth 20 points each" className="text-ink-muted/70">
@@ -215,6 +215,8 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
   const currentMonthIndex = Math.max(0, Math.min(11, Number(analytics.endDate.slice(5, 7)) - 1));
   const [year, setYear] = useState(analytics.monthly.currentYear);
   const [selectedMonth, setSelectedMonth] = useState(currentMonthIndex);
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+  const [focusedMonth, setFocusedMonth] = useState<number | null>(null);
   const isCurrentYear = year === analytics.monthly.currentYear;
   const points = isCurrentYear ? analytics.monthly.current : analytics.monthly.previous;
   const otherPoints = isCurrentYear ? analytics.monthly.previous : analytics.monthly.current;
@@ -224,8 +226,12 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
   const average = isCurrentYear ? analytics.monthly.averagePageViews : Math.round(points.reduce((sum, point) => sum + point.pageViews, 0) / 12);
   const total = points.reduce((sum, point) => sum + point.pageViews, 0);
   const selected = points[selectedMonth] ?? points[0];
-  const previousYearPoint = otherPoints[selectedMonth];
-  const yearDelta = previousYearPoint?.pageViews ? Math.round(((selected.pageViews - previousYearPoint.pageViews) / previousYearPoint.pageViews) * 1000) / 10 : null;
+  const activeMonth = hoveredMonth ?? focusedMonth;
+  const previewMonth = activeMonth;
+  const previewIndex = previewMonth ?? selectedMonth;
+  const preview = points[previewIndex] ?? selected;
+  const previewPreviousPoint = otherPoints[previewIndex];
+  const previewYearDelta = previewPreviousPoint?.pageViews ? Math.round(((preview.pageViews - previewPreviousPoint.pageViews) / previewPreviousPoint.pageViews) * 1000) / 10 : null;
   const hasActivity = values.some((value) => value > 0);
   const averagePercent = Math.max(0, Math.min(100, (Math.min(average, axisMax) / axisMax) * 100));
   const selectMonth = (nextIndex: number) => setSelectedMonth(Math.max(0, Math.min(11, nextIndex)));
@@ -246,7 +252,11 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
           ariaLabel="Chart year"
           size="sm"
           value={year}
-          onChange={setYear}
+          onChange={(nextYear) => {
+            setYear(nextYear);
+            setHoveredMonth(null);
+            setFocusedMonth(null);
+          }}
           options={[
             { value: analytics.monthly.previousYear, label: String(analytics.monthly.previousYear) },
             { value: analytics.monthly.currentYear, label: String(analytics.monthly.currentYear) },
@@ -272,24 +282,27 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
           </div>
 
           <AnimatePresence initial={false}>
-            <motion.div
-              key={`${year}-${selectedMonth}`}
-              initial={{ opacity: 0, y: 5, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-              transition={{ duration: 0.16, ease: EASE }}
-              className="pointer-events-none absolute top-2 z-20 w-[11.5rem] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#121210] p-3.5 text-left shadow-[0_22px_50px_-20px_rgba(0,0,0,0.95)]"
-              style={{ left: `clamp(6.5rem, ${((selectedMonth + 0.5) / 12) * 100}%, calc(100% - 6.5rem))` }}
-            >
-              <p className="font-geist text-xs font-semibold text-ink">{LONG_MONTHS[selectedMonth]} {year}</p>
-              <dl className="mt-2.5 space-y-1.5 text-[11px]">
-                <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Page views</dt><dd className="font-medium text-ink tabular-nums">{selected.pageViews.toLocaleString("en-US")}</dd></div>
-                <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Inquiries</dt><dd className="font-medium text-ink tabular-nums">{selected.inquiries.toLocaleString("en-US")}</dd></div>
-                <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Book a Call</dt><dd className="font-medium text-ink tabular-nums">{selected.bookCalls.toLocaleString("en-US")}</dd></div>
-                <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Direct Contact</dt><dd className="font-medium text-ink tabular-nums">{selected.directContacts.toLocaleString("en-US")}</dd></div>
-                <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-1.5"><dt className="text-ink-muted">vs last year</dt><dd className={cn("font-medium tabular-nums", yearDelta === null ? "text-ink-muted" : yearDelta >= 0 ? "text-success" : "text-red-300")}>{yearDelta === null ? "—" : `${yearDelta >= 0 ? "+" : ""}${yearDelta}%`}</dd></div>
-              </dl>
-            </motion.div>
+            {previewMonth !== null ? (
+              <motion.div
+                data-month-tooltip
+                key={`${year}-${previewMonth}`}
+                initial={{ opacity: 0, y: 5, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: EASE }}
+                className="pointer-events-none absolute top-2 z-20 w-[11.5rem] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#101010] p-3.5 text-left shadow-[0_22px_50px_-20px_rgba(0,0,0,0.95)]"
+                style={{ left: `clamp(6.5rem, ${((previewIndex + 0.5) / 12) * 100}%, calc(100% - 6.5rem))` }}
+              >
+                <p className="font-geist text-xs font-semibold text-ink">{LONG_MONTHS[previewIndex]} {year}</p>
+                <dl className="mt-2.5 space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Page views</dt><dd className="font-medium text-ink tabular-nums">{preview.pageViews.toLocaleString("en-US")}</dd></div>
+                  <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Inquiries</dt><dd className="font-medium text-ink tabular-nums">{preview.inquiries.toLocaleString("en-US")}</dd></div>
+                  <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Book a Call</dt><dd className="font-medium text-ink tabular-nums">{preview.bookCalls.toLocaleString("en-US")}</dd></div>
+                  <div className="flex items-center justify-between gap-4"><dt className="text-ink-muted">Direct Contact</dt><dd className="font-medium text-ink tabular-nums">{preview.directContacts.toLocaleString("en-US")}</dd></div>
+                  <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-1.5"><dt className="text-ink-muted">vs last year</dt><dd className={cn("font-medium tabular-nums", previewYearDelta === null ? "text-ink-muted" : previewYearDelta >= 0 ? "text-success" : "text-red-300")}>{previewYearDelta === null ? "—" : `${previewYearDelta >= 0 ? "+" : ""}${previewYearDelta}%`}</dd></div>
+                </dl>
+              </motion.div>
+            ) : null}
           </AnimatePresence>
 
           {!hasActivity ? (
@@ -299,24 +312,42 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
             </div>
           ) : null}
 
-          <div className="relative grid h-[205px] grid-cols-12 items-stretch gap-1.5 sm:gap-2" role="group" aria-label={`Monthly page views for ${year}`}>
+          <div
+            className="relative grid h-[205px] grid-cols-12 items-stretch gap-1.5 sm:gap-2"
+            role="group"
+            aria-label={`Monthly page views for ${year}`}
+            onMouseLeave={() => {
+              setHoveredMonth(null);
+              setFocusedMonth(null);
+            }}
+          >
             {points.map((point, index) => {
               const selectedBar = index === selectedMonth;
+              const activeBar = index === activeMonth;
               return (
                 <button
                   key={point.month}
                   type="button"
                   data-month-bar
+                  data-month-active={activeBar ? "true" : "false"}
                   aria-label={`${LONG_MONTHS[index]} ${year}: ${point.pageViews.toLocaleString("en-US")} page views`}
                   aria-pressed={selectedBar}
                   tabIndex={selectedBar ? 0 : -1}
-                  onMouseEnter={() => selectMonth(index)}
-                  onFocus={() => selectMonth(index)}
-                  onClick={() => selectMonth(index)}
+                  onMouseEnter={() => setHoveredMonth(index)}
+                  onFocus={() => {
+                    selectMonth(index);
+                    setFocusedMonth(index);
+                  }}
+                  onBlur={() => setFocusedMonth((current) => current === index ? null : current)}
+                  onClick={() => {
+                    selectMonth(index);
+                    setFocusedMonth(index);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                     event.preventDefault();
                     const nextIndex = event.key === "ArrowLeft" ? Math.max(0, index - 1) : Math.min(11, index + 1);
+                    setHoveredMonth(null);
                     selectMonth(nextIndex);
                     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[data-month-bar]")[nextIndex]?.focus();
                   }}
@@ -327,7 +358,7 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
                     animate={{ scaleY: Math.max(0.015, point.pageViews / axisMax) }}
                     transition={{ duration: 0.42, ease: EASE }}
                     style={{ height: "100%", originY: 1 }}
-                    className={cn("block w-full rounded-[8px] transition-colors duration-200", selectedBar ? "bg-ink" : "bg-ink-muted/20 group-hover:bg-ink-muted/35")}
+                    className={cn("block w-full rounded-[8px] transition-colors duration-200", activeBar ? "bg-ink" : "bg-ink-muted/20 group-hover:bg-ink-muted/35")}
                   />
                 </button>
               );
@@ -336,7 +367,16 @@ export function MonthlyActivityChart({ analytics }: { analytics: AnalyticsSummar
 
           <div className="mt-2 grid grid-cols-12 gap-1.5 sm:gap-2" aria-hidden="true">
             {SHORT_MONTHS.map((month, index) => (
-              <span key={month} className={cn("text-center font-mono text-[0.58rem] transition-colors", index === selectedMonth ? "text-ink" : "text-ink-muted")}>{month}</span>
+              <span
+                key={month}
+                data-month-label-active={index === activeMonth ? "true" : "false"}
+                className={cn(
+                  "text-center font-mono text-[0.58rem] transition-colors",
+                  index === activeMonth ? "text-ink" : "text-ink-muted",
+                )}
+              >
+                {month}
+              </span>
             ))}
           </div>
         </div>
@@ -474,9 +514,9 @@ export function TrafficSourcesDonut({ sources, totalViews }: { sources: Analytic
               />
             ))}
           </svg>
-          <div className="absolute text-center">
-            <RollingNumber value={`${centerShare}%`} className="font-geist text-3xl font-semibold tracking-[-0.04em] text-ink" />
-            <p className="mt-1 text-xs text-ink-muted">{leader?.label ?? "No traffic"}</p>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <RollingNumber value={`${centerShare}%`} className="font-geist text-3xl font-semibold leading-none tracking-[-0.04em] text-ink" />
+            <p className="mt-1.5 text-xs leading-none text-ink-muted">{leader?.label ?? "No traffic"}</p>
           </div>
         </div>
 
@@ -531,7 +571,7 @@ export function DailyTrafficChart({ daily }: { daily: AnalyticsSummary["daily"] 
           <p className="mt-1 text-xs text-ink-muted">Page views across the selected range</p>
         </div>
         {active ? (
-          <div className="rounded-full border border-white/10 bg-[#121210] px-3 py-1.5 font-mono text-[0.62rem] text-ink-muted">
+          <div className="rounded-full border border-white/10 bg-[#101010] px-3 py-1.5 font-mono text-[0.62rem] text-ink-muted">
             {active.date} · <span className="text-ink">{active.pageViews.toLocaleString("en-US")} views</span>
           </div>
         ) : null}

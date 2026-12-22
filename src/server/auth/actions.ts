@@ -9,6 +9,7 @@ import { requireAdmin } from "@/server/auth/access";
 import { getAuth } from "@/server/auth/auth";
 import type { AuthFormState } from "@/server/auth/form-state";
 import { getTrustedOrigins } from "@/server/auth/origins";
+import { ADMIN_SESSION_REMEMBER_ME } from "@/server/auth/session-policy";
 import {
   changePasswordSchema,
   loginSchema,
@@ -83,7 +84,7 @@ export async function loginAction(_previous: AuthFormState, formData: FormData):
   let result: Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["signInEmail"]>> | { twoFactorRedirect: true; twoFactorMethods?: string[] };
   try {
     result = await getAuth().api.signInEmail({
-      body: { email: loginEmail, password: parsed.data.password, rememberMe: false },
+      body: { email: loginEmail, password: parsed.data.password, rememberMe: ADMIN_SESSION_REMEMBER_ME },
       headers: requestHeaders,
     });
   } catch (error) {
@@ -133,14 +134,19 @@ export async function verifyLoginTotpAction(_previous: AuthFormState, formData: 
   try {
     const result = await getAuth().api.verifyTOTP({ body: { code: parsed.data.code }, headers: requestHeaders });
     user = result.user;
-  } catch {
+  } catch (error) {
     await tryRecordAuditEvent({
       actorId: "pending-2fa",
       action: "auth.totp.failed",
       targetType: "auth",
       ...requestAudit(requestHeaders),
     });
-    return { status: "error", message: "The code is invalid or expired." };
+    return {
+      status: "error",
+      message: error instanceof APIError && error.statusCode === 429
+        ? "Too many verification attempts. Try again later."
+        : "The code is invalid or expired.",
+    };
   }
 
   await tryRecordAuditEvent({
@@ -167,14 +173,19 @@ export async function verifyLoginBackupCodeAction(_previous: AuthFormState, form
   try {
     const result = await getAuth().api.verifyBackupCode({ body: { code: parsed.data.code }, headers: requestHeaders });
     user = result.user;
-  } catch {
+  } catch (error) {
     await tryRecordAuditEvent({
       actorId: "pending-2fa",
       action: "auth.recovery-code.failed",
       targetType: "auth",
       ...requestAudit(requestHeaders),
     });
-    return { status: "error", message: "That recovery code is invalid or already used." };
+    return {
+      status: "error",
+      message: error instanceof APIError && error.statusCode === 429
+        ? "Too many verification attempts. Try again later."
+        : "That recovery code is invalid or already used.",
+    };
   }
 
   await tryRecordAuditEvent({
@@ -282,8 +293,13 @@ export async function verifyTotpSetupAction(_previous: AuthFormState, formData: 
 
   try {
     await getAuth().api.verifyTOTP({ body: { code: parsed.data.code }, headers: requestHeaders });
-  } catch {
-    return { status: "error", message: "That code is not valid. Check the authenticator time and try again." };
+  } catch (error) {
+    return {
+      status: "error",
+      message: error instanceof APIError && error.statusCode === 429
+        ? "Too many attempts. Try again later."
+        : "That code is not valid. Check the authenticator time and try again.",
+    };
   }
 
   await tryRecordAuditEvent({
@@ -297,7 +313,8 @@ export async function verifyTotpSetupAction(_previous: AuthFormState, formData: 
 }
 
 export async function signOutAction() {
-  const requestHeaders = await headers();
+  const requestHeaders = await mutationHeaders();
+  if (!requestHeaders) throw new Error("Request rejected.");
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   await getAuth().api.signOut({ headers: requestHeaders });
   if (session) {

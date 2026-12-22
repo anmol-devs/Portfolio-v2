@@ -1,4 +1,4 @@
-import type { AboutView, ExperienceView, ProfileView, ProjectView, SocialLinkView } from "@/features/public-home/types";
+import type { ExperienceView, ProfileView, ProjectView, SocialLinkView } from "@/features/public-home/types";
 import { DEFAULT_HERO_TAGLINE } from "@/config/hero";
 import { DEFAULT_TECH_STACK } from "@/config/portfolio-showcase";
 import { PROJECT_CASE_STUDIES } from "@/config/project-case-studies";
@@ -16,7 +16,7 @@ function previewCaseStudy(caseStudy: (typeof PROJECT_CASE_STUDIES)[keyof typeof 
     imageCaptions,
     imageCaptionsRich: imageCaptions.map((caption) => legacyProjectCaptionRichText(caption)),
     images: [],
-  };
+};
 }
 
 export const previewProfile = {
@@ -74,7 +74,6 @@ export const previewProjects: ProjectView[] = [
     status: "Live",
   },
 ];
-
 export const previewTechStack = DEFAULT_TECH_STACK.map((item, index) => ({
   id: item.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   label: item.label,
@@ -108,40 +107,3 @@ export const previewExperience: ExperienceView[] = [
     technologies: ["React", "Node.js", "Express", "MongoDB", "Tailwind CSS"],
   },
 ];
-
-export const previewAbout = {
-  headline: "Full-stack work, without the noise.",
-  introduction:
-    "I'm a full-stack developer based in Jaipur, building products where the backend, interface and delivery details all matter.",
-  paragraphs: [
-    "I work across the MERN stack: shaping data models, building APIs, and carrying the product through to responsive, considered interfaces.",
-    "My focus is on the parts that make software hold up: clear boundaries, fast interactions, secure workflows and code a team can keep changing.",
-    "I'm currently exploring AI-assisted product experiences and looking for work where I can own meaningful engineering problems.",
-  ],
-  paragraphsRich: [
-    "I work across the MERN stack: shaping data models, building APIs, and carrying the product through to responsive, considered interfaces.",
-    "My focus is on the parts that make software hold up: clear boundaries, fast interactions, secure workflows and code a team can keep changing.",
-    "I'm currently exploring AI-assisted product experiences and looking for work where I can own meaningful engineering problems.",
-  ].map((paragraph) => normalizeRichText(paragraph)),
-  education: {
-    degree: "B.Tech in Computer Science (Full Stack)",
-    institution: "JECRC University, Jaipur",
-    detail: "9.12 CGPA",
-    period: "Expected 2028",
-  },
-  currentFocus: "AI-powered MERN applications, backend engineering and product-quality frontend systems.",
-  principles: [
-    {
-      title: "Make the path clear",
-      description: "A product should explain itself before it asks the visitor to do work.",
-    },
-    {
-      title: "Build for the real state",
-      description: "Empty, loading, long-content and failure states are part of the interface, not afterthoughts.",
-    },
-    {
-      title: "Keep the system legible",
-      description: "Clean boundaries and straightforward code make the product easier to trust and improve.",
-    },
-  ],
-} as const satisfies AboutView;

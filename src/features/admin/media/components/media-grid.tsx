@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { FileText, ImageIcon, Link2, Music2 } from "lucide-react";
 import { formatMusicDuration } from "@/lib/music-duration";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { MediaAltForm } from "@/features/admin/media/components/media-alt-form";
 import { restoreMediaAction } from "@/server/media/actions";
@@ -10,6 +11,12 @@ function formatBytes(value: number) {
   if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+const mediaKindMeta = {
+  image: { label: "Image", icon: ImageIcon },
+  document: { label: "Document", icon: FileText },
+  audio: { label: "Audio", icon: Music2 },
+} as const;
 
 export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; returnStatus: "active" | "trash" }) {
   if (media.length === 0) {
@@ -26,6 +33,7 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
       {media.map((asset) => {
         const inUse = asset.references.length > 0;
         const duration = formatMusicDuration(asset.durationSeconds);
+        const kindMeta = mediaKindMeta[asset.kind];
         return (
           <article key={asset.id} className="flex h-full min-w-0 flex-col rounded-[24px] border border-white/[0.08] bg-surface p-4">
             <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-canvas">
@@ -56,14 +64,9 @@ export function MediaGrid({ media, returnStatus }: { media: MediaAdminData[]; re
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">
-                {asset.kind === "image" ? <ImageIcon aria-hidden="true" className="size-3" /> : asset.kind === "document" ? <FileText aria-hidden="true" className="size-3" /> : <Music2 aria-hidden="true" className="size-3" />}
-                {asset.kind}
-              </span>
+              <AdminBadge icon={kindMeta.icon}>{kindMeta.label}</AdminBadge>
               {asset.references.length > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-accent">
-                  <Link2 aria-hidden="true" className="size-3" /> In use
-                </span>
+                <AdminBadge tone="info" icon={Link2}>In use</AdminBadge>
               ) : null}
             </div>
 

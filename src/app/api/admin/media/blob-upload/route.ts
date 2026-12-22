@@ -6,7 +6,7 @@ import { isAllowedAudioStorageKey } from "@/server/media/audio";
 import { AUDIO_MIME_TYPES, MAX_AUDIO_BYTES } from "@/server/media/audio-file";
 import { consumeRateLimit, rateLimitSubject } from "@/server/security/rate-limit";
 import { RATE_LIMIT_POLICIES } from "@/server/security/rate-limit/policies";
-import { isSameOriginRequest } from "@/server/security/request";
+import { isSameOriginRequest, readLimitedJson } from "@/server/security/request";
 
 function json(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -21,12 +21,14 @@ export async function POST(request: Request) {
   const decision = await consumeRateLimit(rateLimitSubject(`admin-audio-upload:${session.session.id}`), RATE_LIMIT_POLICIES.adminUpload);
   if (!decision.success) return json({ error: "Upload limit reached. Try again later." }, 429);
 
-  let body: HandleUploadBody;
-  try {
-    body = (await request.json()) as HandleUploadBody;
-  } catch {
+  const parsed = await readLimitedJson(request, 16 * 1024);
+  if (!parsed.ok) {
+    return json({ error: parsed.reason === "too_large" ? "Upload request is too large." : "Invalid upload request." }, parsed.reason === "too_large" ? 413 : 400);
+  }
+  if (!parsed.data || typeof parsed.data !== "object" || typeof (parsed.data as { type?: unknown }).type !== "string") {
     return json({ error: "Invalid upload request." }, 400);
   }
+  const body = parsed.data as HandleUploadBody;
 
   const env = getServerEnv();
   try {

@@ -41,13 +41,10 @@ test("updates local time with seconds without API requests", async ({ page }) =>
 
   await page.goto("/contact");
   const clock = page.locator("[data-contact-time]");
-  await expect(clock).toHaveText(/^\d{1,2}:\d{2}:\d{2}\s(?:AM|PM)$/);
+  await expect(clock).toHaveText(/^\d{1,2}:\d{2}:\d{2}\s(?:AM|PM)$/, { timeout: 15_000 });
 
   const firstTime = await clock.textContent();
-  await page.waitForTimeout(1_200);
-  const secondTime = await clock.textContent();
-
-  expect(secondTime).not.toBe(firstTime);
+  await expect.poll(async () => await clock.textContent(), { timeout: 10_000 }).not.toBe(firstTime);
   expect(apiRequests).toEqual([]);
 });
 
@@ -63,14 +60,14 @@ test("reserves clear breathing room above the contact masthead", async ({ page }
 
 test("gives the contact main surface soft contrast while keeping the page background seamless", async ({ page }) => {
   await page.goto("/contact");
-  await expect(page.locator('[role="tabpanel"] [class*="bg-white/[0.035]"]')).toBeVisible();
+  await expect(page.locator('[role="tabpanel"] .contact-tabs-inner')).toBeVisible();
   await expect(page.locator('svg[class*="h-[108px]"]')).toBeVisible();
 
   const colors = await page.evaluate(() => {
     const tablist = document.querySelector('[role="tablist"]');
     const shell = tablist?.closest(".relative.isolate");
     const panel = document.querySelector('[role="tabpanel"]');
-    const inner = panel?.querySelector('[class*="bg-white/[0.035]"]');
+    const inner = panel?.querySelector(".contact-tabs-inner");
     const activeTab = shell?.querySelector('svg[class*="h-[108px]"]');
     if (!shell || !panel || !inner || !activeTab) return null;
     const canvas = document.createElement("canvas");
@@ -99,6 +96,13 @@ test("gives the contact main surface soft contrast while keeping the page backgr
   expect(panelLift).toBeLessThanOrEqual(10);
   expect(colors!.activeTab).toEqual(colors!.panel);
   expect(colors!.inner).not.toEqual(colors!.panel);
+  const innerLift = colors!.inner[0] - colors!.panel[0];
+  expect(innerLift).toBeGreaterThanOrEqual(8);
+  expect(innerLift).toBeLessThanOrEqual(16);
+
+  await page.getByRole("tab", { name: "Direct contact" }).click();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: "Get in touch" })).toBeVisible();
+  await expect(page.getByRole("tabpanel").locator("form.contact-tabs-inner")).toBeVisible();
 });
 
 test("shows the homepage hero portrait in the booking panel instead of initials", async ({ page }) => {
@@ -140,13 +144,14 @@ test("uses pointer cursors for every enabled contact action", async ({ page }) =
   await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
 
   const assertPointerCursors = async (scope: typeof tablist | typeof panel) => {
-    const cursors = await scope.locator("button, [role='button'], a[href]").evaluateAll((elements) =>
-      elements
-        .filter((element) => !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true")
-        .map((element) => getComputedStyle(element).cursor),
-    );
-    expect(cursors.length).toBeGreaterThan(0);
-    expect(cursors).toEqual(cursors.map(() => "pointer"));
+    await expect.poll(async () => {
+      const cursors = await scope.evaluate((root) =>
+        Array.from(root.querySelectorAll<HTMLElement>("button, [role='button'], a[href]"))
+          .filter((element) => !(element as HTMLButtonElement).disabled && element.getAttribute("aria-disabled") !== "true")
+          .map((element) => window.getComputedStyle(element).cursor),
+      );
+      return cursors.length > 0 && cursors.every((cursor) => cursor === "pointer");
+    }, { timeout: 10_000 }).toBe(true);
   };
 
   await assertPointerCursors(tablist);

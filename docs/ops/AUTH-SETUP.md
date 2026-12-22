@@ -8,12 +8,13 @@ Status: implementation complete; local administrator provisioned on 2026-11-29 w
 - Password plus TOTP authenticator verification.
 - Encrypted, single-use recovery codes.
 - No public registration.
-- Seven-day database sessions with a two-session maximum.
+- Persistent five-day database sessions with a two-session maximum.
 - Session listing, individual revocation and revoke-all-other actions.
 - Password reset through Resend with one-hour, single-use tokens.
 - Account lockout after five consecutive second-factor failures.
 - Route-specific rate limits with Upstash in production and an in-memory fallback locally.
 - Same-origin checks, Next.js Server Action CSRF protection and strict script CSP on admin routes.
+- Server-side blocking of the two-factor disable endpoint.
 - Safe audit logging for sign-in, 2FA, recovery, password and session events.
 - Admin routes excluded from indexing and caching.
 
@@ -48,7 +49,7 @@ Add these values temporarily to `.env.local`:
 ```env
 ADMIN_NAME=Anmol Singh
 ADMIN_EMAIL=<admin ID or email>
-ADMIN_PASSWORD=<8-128 character password>
+ADMIN_PASSWORD=<8-128 characters with upper, lower, number and symbol>
 ```
 
 `ADMIN_EMAIL` may be a username-style admin ID such as `anmol.creates`; the login flow normalizes it internally to `anmol.creates@admin.portfolio.local` for Better Auth storage and accepts it in the Admin ID field.
@@ -66,6 +67,7 @@ npm run admin:setup -- --apply
 ```
 
 The command refuses to add a user when one already exists. It never prints the password or secret. Remove `ADMIN_PASSWORD` from `.env.local` immediately after successful creation.
+The bootstrap script enables registration only inside its own short-lived process; no deployed environment variable can re-enable public sign-up.
 
 ## First Login and TOTP
 
@@ -77,6 +79,7 @@ The command refuses to add a user when one already exists. It never prints the p
 6. Store recovery codes offline. Each code works once.
 
 Do not disable TOTP. There is intentionally no disable action in the admin interface.
+The Better Auth two-factor disable endpoint is blocked server-side as well; recovery from total authenticator and recovery-code loss requires a database-level reset by the operator.
 
 ## Production Rate Limiting
 
@@ -88,6 +91,7 @@ UPSTASH_REDIS_REST_TOKEN=
 ```
 
 Production rate limiting fails closed if these values are absent. Local development uses a process-local fallback because there is no Redis subscription requirement.
+`BETTER_AUTH_SECRET` is also required in production and must contain at least 32 characters.
 
 Better Auth's own auth endpoints use the same Redis-backed secondary storage in production, so requests sent directly to `/api/auth/*` cannot bypass route limits.
 
@@ -103,6 +107,7 @@ Better Auth's own auth endpoints use the same Redis-backed secondary storage in 
 | Contact burst | 3 / 10 minutes per IP |
 | Contact daily | 20 / day per IP |
 | CSP report | 30 / minute per IP |
+| Music lyrics lookup | 120 / minute per IP |
 
 ## Password Reset
 
@@ -110,13 +115,13 @@ Better Auth's own auth endpoints use the same Redis-backed secondary storage in 
 2. The response is generic whether or not the address exists.
 3. Resend delivers a one-hour, single-use link.
 4. The reset revokes every old session.
-5. The new password must contain at least 8 characters.
+5. The new password must contain at least 8 characters with uppercase, lowercase, a number and a symbol.
 
 If Resend is not configured, the reset form reports that email delivery is unavailable rather than pretending a message was sent.
 
 ## Sessions and Audit
 
-- Sessions expire after seven days and refresh at most once per day.
+- Sign-in sets a persistent browser cookie for five days; sessions expire after five days of inactivity and refresh at most once per day.
 - Creating a third session removes the oldest session before the new one is retained.
 - Password changes and revoke-all-other-session actions invalidate other sessions.
 - Audit metadata stores hashed IP and user-agent identifiers; passwords, cookies, session tokens and full request bodies are never logged.

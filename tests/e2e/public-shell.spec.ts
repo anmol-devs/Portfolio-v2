@@ -716,28 +716,30 @@ test("styles the Music intro and tightens the GitHub-to-Music gap", async ({ pag
   expect(githubPaddingBottom).toBe(viewportWidth < 640 ? 48 : 64);
 });
 
-test("moves focus to the skip link first and keeps About outside the dock", async ({ page }) => {
+test("moves focus to the skip link first and removes the standalone About route", async ({ page }) => {
   await page.goto("/");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true })).toHaveCount(0);
-  await page.goto("/about");
-  await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Full-stack work, without the noise." })).toBeVisible();
-  const dock = page.getByRole("navigation", { name: "Primary" });
-  await expect(dock.getByRole("link", { name: "About" })).toHaveCount(0);
-  await expect(dock.locator("[aria-current]")).toHaveCount(0);
-  await expect(page.getByRole("banner")).toBeVisible();
+  const about = page.locator("#about");
+  await expect(about.getByRole("heading", { level: 2, name: "About" })).toBeVisible();
+  await expect(about.locator("p")).toHaveCount(2);
+
+  const response = await page.goto("/about");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This page is elsewhere." })).toBeVisible();
 });
 
 test("moves the active glass lens state and keeps one current item", async ({ page }) => {
   test.slow();
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
+  const host = navigation.locator("[data-glass-host]");
   const projects = navigation.getByRole("link", { name: "Projects" });
   await expect(navigation).toHaveAttribute("data-active-index", "0");
+  await expect(host).toHaveAttribute("data-glass-lens-ready", "", { timeout: 20_000 });
 
   await projects.click();
   await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
@@ -751,9 +753,12 @@ test("drags the glass lens to select a dock item", async ({ page }, testInfo) =>
   test.skip(testInfo.project.name !== "desktop", "Pointer drag is verified on the desktop viewport.");
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
+  const host = navigation.locator("[data-glass-host]");
   const home = navigation.getByRole("link", { name: "Home" });
   const projects = navigation.getByRole("link", { name: "Projects" });
-  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 5000 });
+  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host).toHaveAttribute("data-glass-lens-ready", "", { timeout: 20_000 });
+  await expect(host).toHaveCSS("background-color", "rgb(37, 38, 39)");
   const homeBox = await home.boundingBox();
   const projectsBox = await projects.boundingBox();
   expect(homeBox).not.toBeNull();
@@ -762,24 +767,95 @@ test("drags the glass lens to select a dock item", async ({ page }, testInfo) =>
   await page.mouse.move(homeBox!.x + homeBox!.width / 2, homeBox!.y + homeBox!.height / 2);
   await page.mouse.down();
   await page.mouse.move(projectsBox!.x + projectsBox!.width / 2, projectsBox!.y + projectsBox!.height / 2, { steps: 12 });
+  expect(await host.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
   await page.mouse.up();
 
   await expect(page).toHaveURL(/\/projects$/);
   await expect(navigation.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
 });
 
+test("drags the glass lens with touch on mobile", async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Touch drag is verified on the mobile viewport.");
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const host = navigation.locator("[data-glass-host]");
+  const home = navigation.getByRole("link", { name: "Home" });
+  const projects = navigation.getByRole("link", { name: "Projects" });
+  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host).toHaveAttribute("data-glass-lens-ready", "", { timeout: 20_000 });
+  await expect(host).toHaveCSS("background-color", "rgb(37, 38, 39)");
+  await expect(host).toHaveCSS("touch-action", "none");
+  expect(
+    await host.evaluate((element) => {
+      const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
+
+  const homeBox = await home.boundingBox();
+  const projectsBox = await projects.boundingBox();
+  expect(homeBox).not.toBeNull();
+  expect(projectsBox).not.toBeNull();
+  const startX = homeBox!.x + homeBox!.width / 2;
+  const startY = homeBox!.y + homeBox!.height / 2;
+  const endX = projectsBox!.x + projectsBox!.width / 2;
+  const endY = projectsBox!.y + projectsBox!.height / 2;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: startX, y: startY, id: 1, radiusX: 4, radiusY: 4, force: 1 }],
+  });
+  await expect(host).toHaveAttribute("data-glass-moving", /.*/, { timeout: 3000 });
+  for (let step = 1; step <= 12; step += 1) {
+    const progress = step / 12;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        {
+          x: startX + (endX - startX) * progress,
+          y: startY + (endY - startY) * progress,
+          id: 1,
+          radiusX: 4,
+          radiusY: 4,
+          force: 1,
+        },
+      ],
+    });
+    await page.waitForTimeout(16);
+  }
+  await expect
+    .poll(async () => host.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a))
+    .toBeGreaterThan(1.02);
+  const zoomedBox = await host.boundingBox();
+  const viewport = page.viewportSize();
+  expect(zoomedBox).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(zoomedBox!.x).toBeGreaterThanOrEqual(0);
+  expect(zoomedBox!.x + zoomedBox!.width).toBeLessThanOrEqual(viewport!.width + 0.5);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+  await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
+  await expect(projects).toHaveAttribute("aria-current", "page");
+  await expect(navigation.locator("[aria-current]")).toHaveCount(1);
+  await expect(navigation).toHaveAttribute("data-active-index", "1");
+  await expect(host).toHaveCSS("transform", "none", { timeout: 3000 });
+});
+
 test("opens the reference glass lens on press", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Pointer press is verified on the desktop viewport.");
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary" });
+  const host = navigation.locator("[data-glass-host]");
   const home = navigation.getByRole("link", { name: "Home" });
-  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 5000 });
+  await expect(navigation.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host).toHaveAttribute("data-glass-lens-ready", "", { timeout: 20_000 });
   const box = await home.boundingBox();
   expect(box).not.toBeNull();
 
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
-  await expect(navigation.locator("[data-glass-host]")).toHaveAttribute("data-glass-moving", /.*/, { timeout: 3000 });
+  await expect(host).toHaveAttribute("data-glass-moving", /.*/, { timeout: 3000 });
   await page.mouse.up();
 });
 
@@ -805,7 +881,12 @@ test("keeps the Contact dock state stable on the contact route", async ({ page }
 });
 
 test("renders the resume page with an inline PDF and download actions", async ({ page }) => {
+  const resumeFileRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/resume/file") resumeFileRequests.push(request.url());
+  });
   await page.goto("/resume");
+  await expect(page.locator('link[rel="preload"][href="/resume/file"]')).toHaveAttribute("as", "fetch");
 
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "AS — Anmol Singh home" })).toHaveCount(0);
@@ -825,9 +906,44 @@ test("renders the resume page with an inline PDF and download actions", async ({
   expect(headingDetails.topPadding).toBeGreaterThanOrEqual(64);
   await expect(page.getByText("View and download my professional resume.")).toBeVisible();
 
-  const frame = page.locator('iframe[title="Anmol Singh resume PDF"]');
-  await expect(frame).toBeVisible();
-  await expect(frame).toHaveAttribute("src", "/resume/file#view=FitH");
+  const pages = page.locator("[data-resume-pdf-page]");
+  await expect.poll(async () => pages.count(), { timeout: 20_000 }).toBeGreaterThan(0);
+  const firstPage = pages.first();
+  await expect(firstPage).toBeVisible();
+  await expect.poll(async () => firstPage.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL().length), { timeout: 20_000 }).toBeGreaterThan(2000);
+  expect(resumeFileRequests).toHaveLength(1);
+
+  const zoomValue = page.locator("[data-resume-pdf-zoom]");
+  await expect(zoomValue).toHaveText("100%");
+  const initialPage = await firstPage.evaluate((canvas) => {
+    const element = canvas as HTMLCanvasElement;
+    const rect = element.getBoundingClientRect();
+    return {
+      cssWidth: rect.width,
+      cssHeight: rect.height,
+      pixelWidth: element.width,
+      pixelHeight: element.height,
+    };
+  });
+  const scrollboxWidth = await page.locator("[data-resume-pdf-viewport] > div").evaluate((element) => element.clientWidth);
+  expect(initialPage.pixelWidth).toBeGreaterThanOrEqual(Math.floor(initialPage.cssWidth));
+  expect(initialPage.pixelHeight).toBeGreaterThanOrEqual(Math.floor(initialPage.cssHeight));
+  expect(Math.abs(initialPage.cssWidth - scrollboxWidth)).toBeLessThanOrEqual(1);
+  const viewportBox = await page.locator("[data-resume-pdf-viewport]").boundingBox();
+  expect(viewportBox).not.toBeNull();
+  expect(viewportBox!.height).toBeGreaterThanOrEqual(initialPage.cssHeight + 15);
+
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  const fitWidth = page.getByRole("button", { name: /Fit width/ });
+  await zoomIn.click();
+  await expect(zoomValue).toHaveText("110%");
+  await expect.poll(async () => (await firstPage.boundingBox())?.width ?? 0).toBeGreaterThan(initialPage.cssWidth + 4);
+  await zoomOut.click();
+  await expect(zoomValue).toHaveText("100%");
+  await zoomIn.click();
+  await fitWidth.click();
+  await expect(zoomValue).toHaveText("100%");
 
   const open = page.getByRole("link", { name: "Open PDF" });
   await expect(open).toHaveAttribute("href", "/resume/file");
@@ -835,6 +951,8 @@ test("renders the resume page with an inline PDF and download actions", async ({
 
   const download = page.getByRole("link", { name: "Download", exact: true });
   await expect(download).toHaveAttribute("href", "/resume/download");
+  const viewerDownload = page.getByRole("link", { name: "Download PDF" });
+  await expect(viewerDownload).toHaveAttribute("href", "/resume/download");
 
   const inlineResponse = await page.request.get("/resume/file");
   expect(inlineResponse.status()).toBe(200);
@@ -845,6 +963,11 @@ test("renders the resume page with an inline PDF and download actions", async ({
   const downloadResponse = await page.request.get("/resume/download");
   expect(downloadResponse.status()).toBe(200);
   expect(downloadResponse.headers()["content-disposition"]).toContain("attachment");
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const viewerAxe = await new AxeBuilder({ page }).include("[data-resume-pdf-viewer]").analyze();
+  expect(viewerAxe.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
 
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await expect(navigation.getByRole("link", { name: "Resume" })).toHaveAttribute("aria-current", "page");
@@ -1045,7 +1168,7 @@ test("shows the finished signature immediately for reduced motion", async ({ pag
 
 test("renders the shared footer across public pages", async ({ page }) => {
   test.slow();
-  for (const path of ["/", "/projects", "/about", "/resume", "/contact", "/privacy"]) {
+  for (const path of ["/", "/projects", "/resume", "/contact", "/privacy"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
     await expect(footer, `footer on ${path}`).toContainText("Open to work, internship or freelance.");

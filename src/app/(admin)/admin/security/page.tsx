@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { AdminContainer } from "@/features/admin/components/admin-container";
 import { AdminPageHeader } from "@/features/admin/content/components/content-ui";
 import { ChangePasswordForm, BackupCodesForm } from "@/features/admin/security/components/security-forms";
@@ -39,7 +40,7 @@ export default async function AdminSecurityPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 id="sessions-title" className="text-xl font-semibold text-ink">Active sessions</h2>
-              <p className="mt-1 text-xs text-ink-muted">Seven-day expiry. The two newest sessions are retained.</p>
+              <p className="mt-1 text-xs text-ink-muted">Five-day expiry. The two newest sessions are retained.</p>
             </div>
             <form action={revokeOtherSessionsAction}>
               <button type="submit" className="rounded-full border border-line px-4 py-2 text-sm text-ink-muted transition-colors hover:text-ink">
@@ -53,12 +54,10 @@ export default async function AdminSecurityPage() {
               return (
                 <div key={item.id} className="grid grid-cols-[minmax(0,1fr)] gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
-                    <p className="text-sm text-ink">
-                      {current ? "This browser" : "Other session"}
-                      <span className="ml-2 rounded-full border border-line px-2 py-0.5 font-mono text-[0.58rem] uppercase tracking-[0.1em] text-ink-muted">
-                        {current ? "current" : "active"}
-                      </span>
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm text-ink">{current ? "This browser" : "Other session"}</p>
+                      <AdminBadge size="sm" tone={current ? "success" : "neutral"} dot>{current ? "Current" : "Active"}</AdminBadge>
+                    </div>
                     <p className="mt-1 line-clamp-1 text-xs text-ink-muted">{item.userAgent || "Unknown browser"}</p>
                     <p className="mt-1 font-mono text-[0.62rem] text-ink-muted">{item.ipAddress || "Unknown IP"} · {formatDate(item.createdAt)}</p>
                   </div>

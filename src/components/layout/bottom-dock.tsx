@@ -80,7 +80,8 @@ export function BottomDock() {
       >
         <div
           data-glass-host
-          className="relative isolate inline-flex items-center gap-1 rounded-full bg-[#252627] p-1"
+          className="relative isolate inline-flex select-none items-center gap-1 rounded-full bg-[#252627] p-1"
+          onContextMenu={(event) => event.preventDefault()}
         >
           {lensReady ? <GlassLens value={activeIndex >= 0 ? String(activeIndex) : null} orientation="horizontal" /> : null}
           {dockItems.map((item, index) => {
@@ -98,7 +99,7 @@ export function BottomDock() {
                 onClick={() => handleSelect(item, index)}
                 onPointerEnter={() => router.prefetch(item.href)}
                 onFocus={() => router.prefetch(item.href)}
-                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-11 max-[520px]:flex-col max-[520px]:gap-0.5 max-[520px]:px-2.5 max-[520px]:text-[11px] max-[520px]:leading-none ${
+                className={`relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors duration-200 [[data-glass-moving]_&]:transition-none [&_svg]:size-4 [&_svg]:shrink-0 max-[520px]:h-12 max-[520px]:min-w-[clamp(3.25rem,17vw,4.35rem)] max-[520px]:flex-col max-[520px]:gap-0.5 max-[520px]:px-[clamp(0.55rem,calc(6.4vw_-_0.7rem),0.95rem)] max-[520px]:text-[11px] max-[520px]:leading-none max-[520px]:[&_svg]:size-[18px] ${
                   selected
                     ? "text-white [[data-glass-traveling]_&]:text-neutral-400"
                     : "text-neutral-400 hover:text-white"
@@ -123,11 +124,11 @@ export function BottomDock() {
             aria-label="Switch to light theme"
             aria-disabled="true"
             title="Light theme switching will be enabled later"
-            className="relative z-20 grid size-10 cursor-default place-items-center rounded-full text-neutral-400 transition-colors duration-200 hover:text-white max-[520px]:h-11 max-[520px]:w-7"
+            className="relative z-20 grid size-10 cursor-default place-items-center rounded-full text-neutral-400 transition-colors duration-200 hover:text-white max-[520px]:h-12 max-[520px]:w-8"
             data-theme-toggle="dark"
             onClick={(event) => event.preventDefault()}
           >
-            <Sun aria-hidden="true" className="size-4 max-[520px]:size-3.5" strokeWidth={1.8} />
+            <Sun aria-hidden="true" className="size-4" strokeWidth={1.8} />
             <span className="sr-only">Theme switching is not enabled yet.</span>
           </button>
         </div>

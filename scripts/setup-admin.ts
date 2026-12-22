@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import { MongoClient } from "mongodb";
 import { normalizeAdminLoginEmail } from "../src/lib/admin-login.js";
+import { getPasswordPolicyIssue } from "../src/lib/password-policy.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -21,8 +22,8 @@ async function main() {
   const dbName = requireEnv("MONGODB_DB_NAME");
   requireEnv("BETTER_AUTH_SECRET");
 
-  if (password.length < 8) throw new Error("ADMIN_PASSWORD must be at least 8 characters");
-  if (password.length > 128) throw new Error("ADMIN_PASSWORD must be at most 128 characters");
+  const passwordIssue = getPasswordPolicyIssue(password);
+  if (passwordIssue) throw new Error(`ADMIN_PASSWORD: ${passwordIssue}`);
 
   const client = new MongoClient(uri);
   await client.connect();
@@ -39,7 +40,8 @@ async function main() {
       return;
     }
 
-    process.env.AUTH_BOOTSTRAP_MODE = "1";
+    const bootstrapGlobal = globalThis as typeof globalThis & { __portfolioAdminBootstrap?: boolean };
+    bootstrapGlobal.__portfolioAdminBootstrap = true;
     const { getAuth } = await import("../src/server/auth/auth.js");
     const result = await getAuth().api.signUpEmail({
       body: { name, email, password },

@@ -6,14 +6,15 @@ import { buildAnalyticsSummary, buildSiteReadiness } from "@/server/admin/analyt
 describe("analytics primitives", () => {
   it("normalizes only public portfolio paths", () => {
     expect(normalizeAnalyticsPath("/projects/crodonian?ref=x#top")).toBe("/projects/crodonian");
-    expect(normalizeAnalyticsPath("/about/")).toBe("/about");
+    expect(normalizeAnalyticsPath("/privacy/")).toBe("/privacy");
+    expect(normalizeAnalyticsPath("/about/")).toBeNull();
     expect(normalizeAnalyticsPath("/admin")).toBeNull();
     expect(normalizeAnalyticsPath("/projects/a/b")).toBeNull();
   });
 
   it("classifies referrers, devices and bots", () => {
     expect(classifyReferrer("", "portfolio.dev")).toBe("direct");
-    expect(classifyReferrer("https://portfolio.dev/about", "portfolio.dev")).toBe("direct");
+    expect(classifyReferrer("https://portfolio.dev/contact", "portfolio.dev")).toBe("direct");
     expect(classifyReferrer("https://www.google.com/search?q=x")).toBe("search");
     expect(classifyReferrer("https://x.com/example")).toBe("social");
     expect(classifyReferrer("https://news.ycombinator.com/item")).toBe("referral");

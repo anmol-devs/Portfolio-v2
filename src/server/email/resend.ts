@@ -16,6 +16,10 @@ function escapeHtml(value: string) {
   })[character] ?? character);
 }
 
+function singleLine(value: string) {
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function getResend() {
   const env = getServerEnv();
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return null;
@@ -72,24 +76,45 @@ export async function sendContactNotification({
 }) {
   const resend = getResend();
   if (!resend) throw new Error("Resend is not configured.");
-
-  const bookingLines = booking
-    ? `Preferred date: ${booking.date}\nPreferred time: ${booking.time} (${booking.timezone})`
-    : "";
-  const emailSubject = subject || (type === "book_call" ? "New Book a Call inquiry" : "New portfolio contact message");
-  const bodyText = [bookingLines, bookingLines ? "" : null, message].filter((line) => line !== null).join("\n");
-  const bodyHtml = `${booking && bookingLines
-    ? `<p><strong>Type:</strong> Book a Call</p><p><strong>Preferred date:</strong> ${escapeHtml(booking.date)}</p><p><strong>Preferred time:</strong> ${escapeHtml(booking.time)} (${escapeHtml(booking.timezone)})</p>`
-    : ""}${message ? `<p style="white-space:pre-wrap">${escapeHtml(message)}</p>` : ""}`;
+  const content = buildContactNotificationContent({ name, email, subject, message, type, booking });
   const { error } = await resend.client.emails.send({
     from: resend.from,
     to: recipient,
     replyTo: email,
+    ...content,
+  });
+  if (error) throw new Error(`Resend rejected the contact notification: ${error.message}`);
+}
+
+export function buildContactNotificationContent({
+  name,
+  email,
+  subject,
+  message,
+  type = "direct_contact",
+  booking,
+}: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  type?: "direct_contact" | "book_call";
+  booking?: { date?: string; time?: string; timezone?: string };
+}) {
+  const hasBooking = Boolean(booking?.date && booking.time);
+  const bookingLines = hasBooking && booking
+    ? `Preferred date: ${booking.date}\nPreferred time: ${booking.time} (${booking.timezone ?? "Asia/Kolkata"})`
+    : "";
+  const emailSubject = singleLine(subject) || (type === "book_call" ? "New Book a Call inquiry" : "New portfolio contact message");
+  const bodyText = [bookingLines, bookingLines ? "" : null, message].filter((line) => line !== null).join("\n");
+  const bodyHtml = `${hasBooking && booking
+    ? `<p><strong>Type:</strong> Book a Call</p><p><strong>Preferred date:</strong> ${escapeHtml(booking.date ?? "")}</p><p><strong>Preferred time:</strong> ${escapeHtml(booking.time ?? "")} (${escapeHtml(booking.timezone ?? "Asia/Kolkata")})</p>`
+    : ""}${message ? `<p style="white-space:pre-wrap">${escapeHtml(message)}</p>` : ""}`;
+  return {
     subject: `${type === "book_call" ? "Portfolio call booking" : "Portfolio contact"}: ${emailSubject}`.slice(0, 180),
     text: `Type: ${type === "book_call" ? "Book a Call" : "Direct Contact"}\nName: ${name}\nEmail: ${email}\nSubject: ${emailSubject}\n\n${bodyText}`,
     html: `<p><strong>Type:</strong> ${type === "book_call" ? "Book a Call" : "Direct Contact"}</p><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(emailSubject)}</p>${bodyHtml}`,
-  });
-  if (error) throw new Error(`Resend rejected the contact notification: ${error.message}`);
+  };
 }
 
 export async function sendContactReply({
@@ -108,10 +133,14 @@ export async function sendContactReply({
 
   const safeName = escapeHtml(name);
   const safeReply = escapeHtml(reply);
+  const cleanSubject = singleLine(subject);
+  const replySubject = cleanSubject.toLowerCase().startsWith("re:")
+    ? cleanSubject.slice(0, 180)
+    : `Re: ${cleanSubject}`.slice(0, 180);
   const { error } = await resend.client.emails.send({
     from: resend.from,
     to,
-    subject: subject.startsWith("Re:") ? subject : `Re: ${subject}`.slice(0, 180),
+    subject: replySubject,
     text: `Hi ${name},\n\n${reply}\n\n— Anmol Singh`,
     html: `<p>Hi ${safeName},</p><p style="white-space:pre-wrap">${safeReply}</p><p>— Anmol Singh</p>`,
   });

@@ -28,9 +28,7 @@ export type SettingsAdminData = {
   contactTitle: string;
   contactCta: string;
   footerNote: string;
-  aboutTitle: string;
   musicIntroRich: RichText;
-  homepageAboutParagraphs: RichText[];
   homepageProjectParagraphs: RichText[];
   heroArtworkMediaId: string;
   heroPortraitMediaId: string;
@@ -38,17 +36,9 @@ export type SettingsAdminData = {
   resumeFileName: string;
 };
 
-export type AboutAdminData = {
-  headline: string;
-  introduction: string;
-  paragraphs: string[];
+export type HomepageAboutAdminData = {
+  aboutTitle: string;
   paragraphsRich: RichText[];
-  educationDegree: string;
-  educationInstitution: string;
-  educationDetail: string;
-  educationPeriod: string;
-  currentFocus: string;
-  principles: Array<{ title: string; description: string }>;
 };
 
 export type ProjectAdminData = {

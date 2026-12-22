@@ -7,6 +7,7 @@ import { formatMusicDuration } from "@/lib/music-duration";
 import { registerAudioMediaAction } from "@/server/media/actions";
 import type { MusicMediaOption } from "@/server/admin/music/types";
 import { cn } from "@/lib/cn";
+import { SmoothSelect } from "@/features/admin/components/smooth-dropdown";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
@@ -123,21 +124,22 @@ export function AudioPickerField({
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm font-medium text-ink">{label}</label>
-      <select
+      <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium text-ink">{label}</label>
+      <SmoothSelect
         id={id}
         name={name}
         value={value}
-        onChange={(event) => {
-          const next = event.target.value;
+        onChange={(next) => {
           onChange(next);
           onDurationChange?.(localOptions.find((option) => option.id === next)?.durationSeconds);
         }}
-        className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
-      >
-        <option value="">No audio attached</option>
-        {localOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-      </select>
+        options={[
+          { value: "", label: "No audio attached" },
+          ...localOptions.map((option) => ({ value: option.id, label: option.label })),
+        ]}
+        placeholder="No audio attached"
+        ariaLabelledBy={`${id}-label`}
+      />
       {hint ? <p className="mt-2 text-xs leading-5 text-ink-muted">{hint}</p> : null}
 
       <div className="mt-3 rounded-2xl border border-white/10 bg-canvas p-4">

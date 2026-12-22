@@ -15,6 +15,7 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
   adminMutation: { id: "admin-mutation", limit: 60, windowSeconds: 60 },
   cspReport: { id: "csp-report", limit: 30, windowSeconds: 60 },
   analyticsPageview: { id: "analytics-pageview", limit: 120, windowSeconds: 60 },
+  musicLyrics: { id: "music-lyrics", limit: 120, windowSeconds: 60 },
 } satisfies Record<string, RateLimitPolicy>);
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;

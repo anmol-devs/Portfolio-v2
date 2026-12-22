@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Check, FileText, ImageIcon, Loader2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { SmoothSelect } from "@/features/admin/components/smooth-dropdown";
 
 export type MediaPickerOption = {
   id: string;
@@ -97,22 +98,22 @@ export function MediaPickerField({
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium text-ink">
         {label}
       </label>
-      <select
+      <SmoothSelect
         id={id}
         name={name}
         value={value}
         required={required}
-        onChange={(event) => onChange(event.target.value)}
-        className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-3.5 text-sm text-ink outline-none transition-colors focus:border-focus/60"
-      >
-        <option value="">{emptyLabel ?? `No ${kind === "image" ? "image" : "PDF"} selected`}</option>
-        {localOptions.map((option) => (
-          <option key={option.id} value={option.id}>{option.label}</option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={[
+          { value: "", label: emptyLabel ?? `No ${kind === "image" ? "image" : "PDF"} selected` },
+          ...localOptions.map((option) => ({ value: option.id, label: option.label })),
+        ]}
+        placeholder={emptyLabel ?? `No ${kind === "image" ? "image" : "PDF"} selected`}
+        ariaLabelledBy={`${id}-label`}
+      />
       {hint ? <p className="mt-2 text-xs leading-5 text-ink-muted">{hint}</p> : null}
 
       <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-canvas">

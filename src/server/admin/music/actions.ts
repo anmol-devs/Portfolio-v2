@@ -6,6 +6,7 @@ import { isValidObjectId } from "mongoose";
 import type { ContentActionState } from "@/server/admin/content/types";
 import { beginAdminMutation, auditAdminMutation } from "@/server/admin/content/mutation-context";
 import { readFormString } from "@/server/admin/content/form-data";
+import { isVercelBlobUrl } from "@/lib/blob-url";
 import {
   musicTrackFormError,
   normalizeTrackOrder,
@@ -15,7 +16,8 @@ import {
 } from "@/server/admin/music/schemas";
 import { connectDB } from "@/server/db/connection";
 import { MediaAsset, MusicLanguage, MusicTrack } from "@/server/db/models";
-import { inspectAudioFile } from "@/server/media/audio-file";
+import { inspectAudioFile, MAX_AUDIO_BYTES } from "@/server/media/audio-file";
+import { readResponseBufferLimited } from "@/server/media/validation";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 import { filterLyricsForDuration, parseLrc, type TimedLyricLine } from "@/lib/lrc";
 import { ensureMusicLanguageKey } from "@/server/music/languages";
@@ -47,15 +49,17 @@ async function validateAudioMedia(id: string) {
   });
   if (!media) return { ok: false as const, message: "The selected audio file is unavailable." };
 
-  if (!media.durationSeconds) {
+  if (!media.durationSeconds && isVercelBlobUrl(media.url)) {
     try {
-      const response = await fetch(media.url, { cache: "no-store" });
+      const response = await fetch(media.url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
       if (response.ok) {
-        const buffer = Buffer.from(await response.arrayBuffer());
-        const inspection = await inspectAudioFile({ buffer, fileName: media.fileName });
-        if (inspection.durationSeconds) {
-          media.durationSeconds = inspection.durationSeconds;
-          await media.save();
+        const buffer = await readResponseBufferLimited(response, MAX_AUDIO_BYTES);
+        if (buffer) {
+          const inspection = await inspectAudioFile({ buffer, fileName: media.fileName });
+          if (inspection.durationSeconds) {
+            media.durationSeconds = inspection.durationSeconds;
+            await media.save();
+          }
         }
       }
     } catch {

@@ -113,17 +113,10 @@ export function SettingsForm({
         </div>
 
         <div role="tabpanel" aria-label="Homepage copy" hidden={tab !== "copy"} className="space-y-5">
-          <AdminPanel title="Homepage prose" description="Exactly two paragraphs for the homepage About and Projects sections. Select text in the editor, then use Highlight or Dashed underline. Existing default copy renders identically.">
-            <div className="space-y-5">
-              <AdminTextField id="aboutTitle" name="aboutTitle" label="Homepage About heading" defaultValue={settings.aboutTitle} maxLength={60} hint="Defaults to About." />
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-                <RichTextEditor id="homepage-about-1" name="homepageAboutParagraphs" label="About paragraph 1" defaultValue={settings.homepageAboutParagraphs[0] ?? []} maxLength={900} hint="Shown as the first homepage About paragraph." onChange={() => setDirty(true)} />
-                <RichTextEditor id="homepage-about-2" name="homepageAboutParagraphs" label="About paragraph 2" defaultValue={settings.homepageAboutParagraphs[1] ?? []} maxLength={900} hint="Shown as the second homepage About paragraph." onChange={() => setDirty(true)} />
-              </div>
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-                <RichTextEditor id="homepage-project-1" name="homepageProjectParagraphs" label="Projects paragraph 1" defaultValue={settings.homepageProjectParagraphs[0] ?? []} maxLength={900} hint="Left side of the project folder when details are open." onChange={() => setDirty(true)} />
-                <RichTextEditor id="homepage-project-2" name="homepageProjectParagraphs" label="Projects paragraph 2" defaultValue={settings.homepageProjectParagraphs[1] ?? []} maxLength={900} hint="Placed below the project folder when details are open." onChange={() => setDirty(true)} />
-              </div>
+          <AdminPanel title="Homepage Projects prose" description="Exactly two highlighted paragraphs for the Projects section on the homepage. Select text in the editor, then use Highlight or Dashed underline.">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+              <RichTextEditor id="homepage-project-1" name="homepageProjectParagraphs" label="Projects paragraph 1" defaultValue={settings.homepageProjectParagraphs[0] ?? []} maxLength={900} hint="Left side of the project folder when details are open." onChange={() => setDirty(true)} />
+              <RichTextEditor id="homepage-project-2" name="homepageProjectParagraphs" label="Projects paragraph 2" defaultValue={settings.homepageProjectParagraphs[1] ?? []} maxLength={900} hint="Placed below the project folder when details are open." onChange={() => setDirty(true)} />
             </div>
           </AdminPanel>
 

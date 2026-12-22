@@ -4,15 +4,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { DEFAULT_ABOUT_TITLE, getDefaultHomepageCopy } from "@/config/homepage-copy";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
 import { buildMusicPlaylists } from "@/features/public-home/music-player-logic";
 import { legacyMusicIntroRichText, legacyProjectCaptionRichText, legacyProjectParagraphRichText, normalizeRichText } from "@/lib/rich-text";
 import { toRichTextParagraphs, toRichTextSpans } from "@/server/db/models/richText";
 import { getMusicLanguages } from "@/server/music/languages";
 import type {
-  AboutPageData,
-  AboutView,
   ExperienceView,
   HeroImageView,
   HomePageData,
@@ -41,7 +39,6 @@ function resolveMediaImage(mediaById: Map<string, MediaRecord>, id?: Types.Objec
   if (!media?.url || !media.width || !media.height || !media.altText) return undefined;
   return { src: media.url, width: media.width, height: media.height, alt: media.altText };
 }
-
 function formatMonthYear(value: Date) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -145,7 +142,6 @@ export async function getSiteView(): Promise<SiteView> {
     },
   };
 }
-
 function formatFileSize(bytes: number) {
   const kilobytes = bytes / 1024;
   if (kilobytes < 1024) return `${Math.max(1, Math.round(kilobytes))} KB`;
@@ -316,40 +312,6 @@ export async function getExperiencesView(): Promise<ExperienceView[]> {
   }));
 }
 
-export async function getAboutPageView(): Promise<AboutView> {
-  "use cache";
-  cacheLife("max");
-  cacheTag(PORTFOLIO_CACHE_TAGS.aboutPage);
-
-  await connectDB();
-
-  const about = await AboutPage.findOne({ key: "about" }).lean();
-  if (!about) {
-    throw new Error("About page content is not configured");
-  }
-
-  return {
-    headline: about.headline,
-    introduction: about.introduction,
-    paragraphs: about.paragraphs,
-    paragraphsRich: (() => {
-      const stored = toRichTextParagraphs(about.paragraphsRich);
-      return stored.length ? stored : about.paragraphs.map((paragraph) => normalizeRichText(paragraph));
-    })(),
-    education: {
-      degree: about.education.degree,
-      institution: about.education.institution,
-      detail: about.education.detail,
-      period: about.education.period,
-    },
-    currentFocus: about.currentFocus,
-    principles: about.principles.map((principle) => ({
-      title: principle.title,
-      description: principle.description,
-    })),
-  };
-}
-
 export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
   "use cache";
   cacheLife("max");
@@ -399,9 +361,8 @@ export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
       })));
 }
 
-export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] | null> {
+async function getCachedMusicLyricsView(id: string): Promise<MusicLyricLine[] | null> {
   "use cache";
-  if (!isValidObjectId(id)) return null;
   cacheLife("max");
   cacheTag(PORTFOLIO_CACHE_TAGS.music);
 
@@ -413,6 +374,14 @@ export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] |
   return track.lyrics
     .map((line) => ({ timeSeconds: line.timeSeconds, text: line.text }))
     .sort((left, right) => left.timeSeconds - right.timeSeconds);
+}
+
+export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] | null> {
+  if (!isValidObjectId(id)) return null;
+  await connectDB();
+  const exists = await MusicTrack.exists({ _id: id, isPublished: true, hasLyrics: true });
+  if (!exists) return null;
+  return getCachedMusicLyricsView(id);
 }
 
 export async function getHomePageData(): Promise<HomePageData> {
@@ -436,9 +405,4 @@ export async function getHomePageData(): Promise<HomePageData> {
     githubActivity,
     music,
   };
-}
-
-export async function getAboutPageData(): Promise<AboutPageData> {
-  const [site, about] = await Promise.all([getSiteView(), getAboutPageView()]);
-  return { site, about };
 }

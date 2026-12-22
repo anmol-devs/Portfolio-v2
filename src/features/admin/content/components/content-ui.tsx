@@ -1,11 +1,10 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { inputClassName } from "@/features/admin/auth/components/form-parts";
+import { SmoothDatePicker } from "@/features/admin/components/smooth-date-picker";
+import { SmoothSelect, type SmoothSelectOption } from "@/features/admin/components/smooth-dropdown";
 
 export const textareaClassName =
   "mt-2 min-h-28 w-full min-w-0 resize-y rounded-xl border border-white/10 bg-canvas px-4 py-3 text-base leading-7 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-focus/60";
-
-export const selectClassName =
-  "mt-2 min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-canvas px-4 text-base text-ink outline-none transition-colors focus:border-focus/60";
 
 export function AdminPageHeader({
   title,
@@ -81,14 +80,80 @@ export function AdminTextAreaField({
 export function AdminSelectField({
   label,
   id,
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; id: string; children: ReactNode }) {
+  name,
+  value,
+  onChange,
+  options,
+  hint,
+  disabled,
+  required,
+}: {
+  label: string;
+  id: string;
+  name?: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly SmoothSelectOption[];
+  hint?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
   return (
-    <label htmlFor={id} className="block text-sm font-medium text-ink">
-      {label}
-      <select id={id} className={selectClassName} {...props}>{children}</select>
-    </label>
+    <div className="block text-sm font-medium text-ink">
+      <label id={`${id}-label`} htmlFor={id} className="block">{label}</label>
+      <SmoothSelect
+        id={id}
+        name={name}
+        value={value}
+        onChange={onChange}
+        options={options}
+        disabled={disabled}
+        required={required}
+        textSize="base"
+        ariaLabelledBy={`${id}-label`}
+      />
+      {hint ? <span id={`${id}-hint`} className="mt-2 block text-xs leading-5 text-ink-muted">{hint}</span> : null}
+    </div>
+  );
+}
+
+export function AdminDateField({
+  label,
+  id,
+  name,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  disabled,
+  required,
+}: {
+  label: string;
+  id: string;
+  name?: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  hint?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  return (
+    <div className="block text-sm font-medium text-ink">
+      <label id={`${id}-label`} htmlFor={id} className="block">{label}</label>
+      <SmoothDatePicker
+        id={id}
+        name={name}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        disabled={disabled}
+        required={required}
+        ariaLabelledBy={`${id}-label`}
+        ariaDescribedBy={hint ? `${id}-hint` : undefined}
+      />
+      {hint ? <span id={`${id}-hint`} className="mt-2 block text-xs leading-5 text-ink-muted">{hint}</span> : null}
+    </div>
   );
 }
 
@@ -125,7 +190,7 @@ export function AdminActionMessage({ status, message }: { status: "idle" | "erro
 
 export function AdminSaveBar({ pending, label = "Save changes" }: { pending: boolean; label?: string }) {
   return (
-    <div className="sticky bottom-2 z-20 flex items-center justify-between gap-3 rounded-[18px] border border-white/10 bg-[#121210]/95 p-2 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md sm:bottom-3 sm:rounded-[20px] sm:px-5 sm:py-3">
+    <div className="sticky bottom-2 z-20 flex items-center justify-between gap-3 rounded-[18px] border border-white/10 bg-[#101010]/95 p-2 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md sm:bottom-3 sm:rounded-[20px] sm:px-5 sm:py-3">
       <p className="hidden min-w-0 text-xs leading-5 text-ink-muted sm:block">Saving writes to MongoDB and invalidates the affected public cache tags.</p>
       <button
         type="submit"

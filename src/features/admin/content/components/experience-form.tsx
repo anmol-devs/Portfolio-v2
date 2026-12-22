@@ -5,6 +5,7 @@ import { useUnsavedChanges } from "@/features/admin/content/hooks/use-unsaved-ch
 import {
   AdminActionMessage,
   AdminCheckbox,
+  AdminDateField,
   AdminPanel,
   AdminSaveBar,
   AdminTextAreaField,
@@ -74,6 +75,8 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
   );
   const [dirty, setDirty] = useState(false);
   const [isCurrent, setIsCurrent] = useState(experience?.isCurrent ?? false);
+  const [startDate, setStartDate] = useState(experience?.startDate ?? "");
+  const [endDate, setEndDate] = useState(experience?.endDate ?? "");
   const [contributions, setContributions] = useState(experience?.contributions.length ? experience.contributions : [""]);
   const [technologies, setTechnologies] = useState(experience?.technologies.length ? experience.technologies : [""]);
   useUnsavedChanges(dirty);
@@ -88,8 +91,29 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
             <AdminTextField id="role" name="role" label="Role" defaultValue={experience?.role ?? ""} maxLength={120} required />
             <AdminTextField id="location" name="location" label="Location" defaultValue={experience?.location ?? ""} maxLength={120} required />
             <div className="grid gap-4 sm:grid-cols-2">
-              <AdminTextField id="startDate" name="startDate" label="Start date" type="date" defaultValue={experience?.startDate ?? ""} required />
-              <AdminTextField id="endDate" name="endDate" label="End date" type="date" defaultValue={experience?.endDate ?? ""} disabled={isCurrent} />
+              <AdminDateField
+                id="startDate"
+                name="startDate"
+                label="Start date"
+                value={startDate}
+                onChange={(value) => {
+                  setStartDate(value);
+                  setDirty(true);
+                }}
+                required
+              />
+              <AdminDateField
+                id="endDate"
+                name="endDate"
+                label="End date"
+                value={endDate}
+                onChange={(value) => {
+                  setEndDate(value);
+                  setDirty(true);
+                }}
+                placeholder="Select end date"
+                disabled={isCurrent}
+              />
             </div>
             <AdminCheckbox
               id="isCurrent"
@@ -97,7 +121,12 @@ export function ExperienceForm({ experience }: { experience?: ExperienceAdminDat
               label="Current role"
               hint="Clears the end date and shows “Present” publicly."
               defaultChecked={isCurrent}
-              onChange={(event) => { setIsCurrent(event.target.checked); setDirty(true); }}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setIsCurrent(checked);
+                if (checked) setEndDate("");
+                setDirty(true);
+              }}
             />
           </div>
         </AdminPanel>

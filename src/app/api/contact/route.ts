@@ -7,7 +7,7 @@ import { isEmailConfigured, sendContactNotification } from "@/server/email/resen
 import { getTrustedOrigins } from "@/server/auth/origins";
 import { consumeRateLimit, rateLimitSubject } from "@/server/security/rate-limit";
 import { RATE_LIMIT_POLICIES } from "@/server/security/rate-limit/policies";
-import { getClientIp, isSameOriginRequest } from "@/server/security/request";
+import { getClientIp, isSameOriginRequest, readLimitedJson } from "@/server/security/request";
 
 function json(body: Record<string, unknown>, status = 200, headers?: HeadersInit) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -19,22 +19,25 @@ function duplicateKey(error: unknown) {
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request.headers, ...getTrustedOrigins())) return json({ error: "Request rejected." }, 403);
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 32 * 1024) return json({ error: "Request is too large." }, 413);
 
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return json({ error: "Invalid request." }, 400);
+  const body = await readLimitedJson(request, 32 * 1024);
+  if (!body.ok) {
+    return body.reason === "too_large"
+      ? json({ error: "Request is too large." }, 413)
+      : json({ error: "Invalid request." }, 400);
   }
-  const parsed = contactSubmissionSchema.safeParse(payload);
+  const parsed = contactSubmissionSchema.safeParse(body.data);
   if (!parsed.success) return json({ error: "Check the form fields.", fieldError: parsed.error.issues[0]?.message }, 400);
-  if (shouldSilentlyAcceptHoneypot(parsed.data.website)) return json({ status: "received" });
 
   const ip = getClientIp(request.headers);
+  const burst = await consumeRateLimit(rateLimitSubject(`contact-burst:${ip}`), RATE_LIMIT_POLICIES.contactBurst);
+  if (!burst.success) {
+    const retryAfter = Math.max(1, Math.ceil((burst.resetAt - Date.now()) / 1000));
+    return json({ error: "Too many messages. Try again later.", retryAfter }, 429, { "Retry-After": String(retryAfter) });
+  }
+  if (shouldSilentlyAcceptHoneypot(parsed.data.website)) return json({ status: "received" });
+
   const limits = await Promise.all([
-    consumeRateLimit(rateLimitSubject(`contact-burst:${ip}`), RATE_LIMIT_POLICIES.contactBurst),
     consumeRateLimit(rateLimitSubject(`contact-daily:${ip}`), RATE_LIMIT_POLICIES.contactDaily),
     consumeRateLimit(rateLimitSubject("contact-global-daily"), RATE_LIMIT_POLICIES.contactGlobalDaily),
   ]);
@@ -77,6 +80,9 @@ export async function POST(request: Request) {
     const settings = await SiteSettings.findOne({ key: "site" }).select({ contact: 1 }).lean();
     const recipient = getServerEnv().CONTACT_NOTIFICATION_EMAIL ?? settings?.contact.email;
     if (!recipient || !isEmailConfigured()) throw new Error("Contact email delivery is not configured.");
+    const booking = message.type === "book_call" && message.booking?.date && message.booking.time
+      ? { date: message.booking.date, time: message.booking.time, timezone: message.booking.timezone ?? "Asia/Kolkata" }
+      : undefined;
     await sendContactNotification({
       recipient,
       name: message.name,
@@ -84,9 +90,7 @@ export async function POST(request: Request) {
       subject: message.subject ?? "",
       message: message.message,
       type: inquiry.type,
-      booking: message.booking
-        ? { date: message.booking.date, time: message.booking.time, timezone: message.booking.timezone }
-        : undefined,
+      booking,
     });
     message.notificationStatus = "sent";
     message.notificationError = undefined;

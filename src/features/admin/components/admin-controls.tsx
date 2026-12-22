@@ -127,7 +127,7 @@ function RollingDigit({ digit }: { digit: number }) {
   return (
     <span
       aria-hidden="true"
-      style={{ display: "inline-block", position: "relative", height: "1em", width: "1ch", overflow: "hidden", verticalAlign: "baseline" }}
+      style={{ display: "inline-grid", placeItems: "center", position: "relative", height: "1em", width: "1ch", overflow: "hidden", lineHeight: 1 }}
     >
       <motion.span
         style={{ position: "absolute", inset: "0 auto auto 0", display: "flex", flexDirection: "column" }}
@@ -151,14 +151,14 @@ function RollingDigit({ digit }: { digit: number }) {
 export function RollingNumber({ value, className }: { value: number | string; className?: string }) {
   const formatted = typeof value === "number" ? new Intl.NumberFormat("en-US").format(value) : value;
   return (
-    <span className={cn("inline-flex items-baseline tabular-nums", className)}>
+    <span className={cn("inline-flex items-center justify-center tabular-nums", className)} style={{ lineHeight: 1 }}>
       <span className="sr-only">{formatted}</span>
-      <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "baseline" }}>
+      <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>
         {[...formatted].map((character, index) => (
           /\d/.test(character) ? (
             <RollingDigit key={`digit-${index}`} digit={Number(character)} />
           ) : (
-            <span key={`sep-${index}`} className="inline-block">{character}</span>
+            <span key={`sep-${index}`} className="inline-block" style={{ lineHeight: 1 }}>{character}</span>
           )
         ))}
       </span>

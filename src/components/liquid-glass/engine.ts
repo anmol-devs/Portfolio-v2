@@ -1691,24 +1691,40 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
+type PreparedGlassProgram = {
+  glCanvas: HTMLCanvasElement
+  gl: WebGL2RenderingContext
+  vs: WebGLShader
+  fs: WebGLShader
+  program: WebGLProgram
+}
+
+function compileGlassShader(gl: WebGL2RenderingContext, type: number, src: string) {
+  const shader = gl.createShader(type)
+  if (!shader) return null
+  gl.shaderSource(shader, src)
+  gl.compileShader(shader)
+  return shader
+}
+
+function prepareGlassProgram(): PreparedGlassProgram | null {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
-  const compile = (type: number, src: string) => {
-    const s = gl.createShader(type)
-    if (!s) return null
-    gl.shaderSource(s, src)
-    gl.compileShader(s)
-    return s
-  }
-  const vs = compile(gl.VERTEX_SHADER, VERTEX)
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT)
+  const vs = compileGlassShader(gl, gl.VERTEX_SHADER, VERTEX)
+  const fs = compileGlassShader(gl, gl.FRAGMENT_SHADER, FRAGMENT)
   const program = gl.createProgram()
   if (!vs || !fs || !program) return null
   gl.attachShader(program, vs)
   gl.attachShader(program, fs)
   gl.linkProgram(program)
+  return { glCanvas, gl, vs, fs, program }
+}
+
+function createEngine(prepared?: PreparedGlassProgram): GlassEngine | null {
+  const ready = prepared ?? prepareGlassProgram()
+  if (!ready) return null
+  const { glCanvas, gl, vs, fs, program } = ready
   // A shader's own status is asked for only when linking fails: every such question waits for
   // the GPU, and a program that linked has answered it.
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -1933,7 +1949,7 @@ function createEngine(): GlassEngine | null {
   const mixerOf = () => {
     if (mixer !== undefined) return mixer
     mixer = null
-    const shader = compile(gl.FRAGMENT_SHADER, MIX)
+    const shader = compileGlassShader(gl, gl.FRAGMENT_SHADER, MIX)
     const mixing = gl.createProgram()
     const fbo = gl.createFramebuffer()
     if (!shader || !mixing || !fbo) return null
@@ -3576,11 +3592,48 @@ function createEngine(): GlassEngine | null {
 }
 
 let engine: GlassEngine | null | undefined
+let enginePromise: Promise<GlassEngine | null> | null = null
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
   if (engine === undefined) engine = createEngine()
   return engine
+}
+
+/** The shared engine, waiting for shader linking without blocking the main thread where the browser supports it. */
+export function getGlassEngineAsync(): Promise<GlassEngine | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null)
+  if (engine !== undefined) return Promise.resolve(engine)
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      const ready = prepareGlassProgram()
+      if (!ready) return null
+      const parallel = ready.gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null
+      if (parallel) {
+        const complete = () => ready.gl.getProgramParameter(ready.program, parallel.COMPLETION_STATUS_KHR)
+        if (!complete()) {
+          await new Promise<void>((resolve) => {
+            const poll = () => {
+              if (complete()) resolve()
+              else window.setTimeout(poll, 16)
+            }
+            window.setTimeout(poll, 0)
+          })
+        }
+      }
+      return createEngine(ready)
+    })()
+      .then((created) => {
+        engine = created
+        return created
+      })
+      .catch((error: unknown) => {
+        console.warn('[liquid-glass] engine failed to initialize', error)
+        engine = null
+        return null
+      })
+  }
+  return enginePromise
 }
 

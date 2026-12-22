@@ -274,7 +274,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
         </div>
       </div>
 
-      <div className="flex min-h-[26rem] flex-col rounded-3xl border border-white/10 bg-white/[0.035] p-4 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.8)] sm:p-6">
+      <div className="contact-tabs-inner flex min-h-[26rem] flex-col rounded-3xl border border-white/10 p-4 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.8)] sm:p-6">
         <AnimatePresence mode="wait" initial={false}>
           {step === "schedule" ? (
             today && windowEnd && viewMonth && selectedDate ? (

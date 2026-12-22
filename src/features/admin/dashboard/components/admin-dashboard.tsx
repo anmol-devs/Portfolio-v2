@@ -71,7 +71,7 @@ export function KpiCard({
         className={cn(
           "admin-tile-lift group flex h-full min-h-[148px] min-w-0 flex-col rounded-[24px] border p-4 sm:min-h-[174px] sm:p-5",
           dark
-            ? "border-white/10 bg-[#121210] text-ink shadow-[0_18px_38px_-26px_rgba(0,0,0,0.95)]"
+            ? "border-white/10 bg-[#101010] text-ink shadow-[0_18px_38px_-26px_rgba(0,0,0,0.95)]"
             : "border-white/[0.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] hover:border-white/15",
         )}
       >

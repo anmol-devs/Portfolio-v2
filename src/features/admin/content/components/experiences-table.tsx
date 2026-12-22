@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { moveExperienceAction } from "@/server/admin/content/actions";
 import type { ExperienceAdminData } from "@/server/admin/content/types";
 
@@ -66,9 +67,7 @@ export function ExperiencesTable({ experiences }: { experiences: ExperienceAdmin
                 </td>
                 <td className="px-4 py-4 text-xs text-ink-muted">{period(experience)}</td>
                 <td className="px-4 py-4">
-                  <span className={`rounded-full border px-2.5 py-1 font-mono text-[0.6rem] uppercase tracking-[0.1em] ${experience.isVisible ? "border-success/40 text-success" : "border-line text-ink-muted"}`}>
-                    {experience.isVisible ? "Visible" : "Hidden"}
-                  </span>
+                  <AdminBadge tone={experience.isVisible ? "success" : "neutral"} dot>{experience.isVisible ? "Visible" : "Hidden"}</AdminBadge>
                 </td>
                 <td className="px-4 py-4 text-right">
                   <Link href={`/admin/experience/${experience.id}/edit`} className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink">Edit</Link>
@@ -92,9 +91,7 @@ export function ExperiencesTable({ experiences }: { experiences: ExperienceAdmin
                   <p className="mt-1 break-words text-xs leading-5 text-ink-muted">{experience.company} · {experience.location}</p>
                 </div>
               </div>
-              <span className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.56rem] uppercase tracking-[0.1em] ${experience.isVisible ? "border-success/40 text-success" : "border-line text-ink-muted"}`}>
-                {experience.isVisible ? "Visible" : "Hidden"}
-              </span>
+              <AdminBadge tone={experience.isVisible ? "success" : "neutral"} dot className="shrink-0">{experience.isVisible ? "Visible" : "Hidden"}</AdminBadge>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
               <span className="text-xs text-ink-muted">{period(experience)}</span>

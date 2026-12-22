@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import {
   BarChart3,
   Briefcase,
@@ -20,9 +21,10 @@ import {
   Settings,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { signOutAction } from "@/server/auth/actions";
+import { SmoothDropdownItem, SmoothDropdownMenu } from "@/features/admin/components/smooth-dropdown";
 
 const primaryLinks = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -36,7 +38,7 @@ const primaryLinks = [
 const toolLinks = [
   { label: "Settings", href: "/admin/settings", icon: Settings },
   { label: "Media Library", href: "/admin/media", icon: ImageIcon },
-  { label: "About Page", href: "/admin/about", icon: FileText },
+  { label: "About Section", href: "/admin/about", icon: FileText },
   { label: "Security", href: "/admin/security", icon: ShieldCheck },
   { label: "Backup", href: "/admin/backup", icon: Database },
 ] as const;
@@ -60,11 +62,13 @@ export function AdminShell({
   userName,
   userEmail,
   unreadCount,
+  avatar,
   children,
 }: {
   userName: string;
   userEmail: string;
   unreadCount: number;
+  avatar?: { src: string; alt: string } | null;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "/admin";
@@ -72,32 +76,8 @@ export function AdminShell({
   const hasActiveTool = toolLinks.some((item) => isActivePath(pathname, item.href));
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const accountRef = useRef<HTMLDivElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
   const topNavScrollRef = useRef<HTMLDivElement>(null);
   const hasScrolledNavRef = useRef(false);
-
-  useEffect(() => {
-    const close = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (accountRef.current?.contains(target) || moreRef.current?.contains(target)) return;
-      setAccountOpen(false);
-      setMoreOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setAccountOpen(false);
-        setMoreOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
 
   useLayoutEffect(() => {
     const container = topNavScrollRef.current;
@@ -175,8 +155,16 @@ export function AdminShell({
       <header className="relative z-40 mx-auto w-full max-w-[88rem] px-4 pt-4 sm:px-6 lg:pl-20 lg:pr-6">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 min-[1360px]:grid-cols-[auto_1fr_auto] min-[1360px]:gap-4">
           <Link href="/admin" className="inline-flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-paper font-geist text-[0.72rem] font-semibold tracking-[-0.04em] text-paper-ink">
-              AS
+            <span
+              data-admin-avatar
+              className={cn(
+                "relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border font-geist text-[0.72rem] font-semibold tracking-[-0.04em]",
+                avatar ? "border-white/15 bg-surface-raised" : "border-white/10 bg-paper text-paper-ink",
+              )}
+            >
+              {avatar ? (
+                <Image src={avatar.src} alt="" fill sizes="36px" className="object-cover object-center" />
+              ) : initials}
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate font-geist text-sm font-semibold tracking-[-0.02em] text-ink">{userName}</span>
@@ -206,125 +194,124 @@ export function AdminShell({
               <ExternalLink aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
             </Link>
 
-            <div ref={moreRef} className="relative lg:hidden">
-              <button
-                type="button"
-                aria-label="More admin tools"
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                onClick={() => {
-                  setMoreOpen((open) => !open);
-                  setAccountOpen(false);
-                }}
-                className={cn(
-                  "relative grid size-9 place-items-center rounded-full border border-white/10 bg-surface transition-colors hover:text-ink",
-                  hasActiveTool ? "text-ink" : "text-ink-muted",
-                )}
-              >
-                <Ellipsis aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                {hasActiveTool ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-paper" /> : null}
-              </button>
-              <AnimatePresence>
-                {moreOpen ? (
-                  <motion.div
-                    role="menu"
-                    aria-label="Admin tools"
-                    initial={{ opacity: 0, y: -5, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 top-full z-50 mt-2 w-52 origin-top-right rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
-                  >
-                    {toolLinks.map((item) => {
-                      const Icon = item.icon;
-                      const active = isActivePath(pathname, item.href);
-                      return (
-                        <Link
-                          key={item.href}
-                          role="menuitem"
-                          href={item.href}
-                          onClick={() => setMoreOpen(false)}
-                          className={cn(
-                            "flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors",
-                            active ? "bg-paper text-paper-ink" : "text-ink-muted hover:bg-surface-raised hover:text-ink",
-                          )}
-                        >
-                          <Icon aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                    <Link
-                      role="menuitem"
-                      href="/"
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setMoreOpen(false)}
-                      className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
-                    >
-                      <ExternalLink aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                      View public site
-                    </Link>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
-
-            <div ref={accountRef} className="relative">
-              <button
-                type="button"
-                aria-label={`${initials} — Admin account menu`}
-                aria-haspopup="menu"
-                aria-expanded={accountOpen}
-                onClick={() => {
-                  setAccountOpen((open) => !open);
-                  setMoreOpen(false);
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-surface pl-1 pr-2 text-ink-muted transition-colors hover:text-ink"
-              >
-                <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-surface-raised font-geist text-[0.6rem] font-semibold text-ink">
-                  {initials}
-                </span>
-                <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform duration-150", accountOpen && "rotate-180")} strokeWidth={1.8} />
-              </button>
-              <AnimatePresence>
-                {accountOpen ? (
-                  <motion.div
-                    role="menu"
-                    aria-label="Account"
-                    initial={{ opacity: 0, y: -5, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 top-full z-50 mt-2 w-60 origin-top-right rounded-2xl border border-white/10 bg-surface p-1.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
-                  >
-                    <div className="border-b border-line/70 px-3 py-2.5">
-                      <p className="truncate text-sm font-medium text-ink">{userName}</p>
-                      <p className="mt-0.5 truncate text-xs text-ink-muted">{userEmail}</p>
-                    </div>
-                    <Link
-                      role="menuitem"
-                      href="/admin/security"
-                      onClick={() => setAccountOpen(false)}
-                      className="mt-1 flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
-                    >
-                      <ShieldCheck aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                      Security &amp; sessions
-                    </Link>
-                    <form action={signOutAction}>
-                      <button
-                        type="submit"
+            <SmoothDropdownMenu
+              open={moreOpen}
+              onOpenChange={(open) => {
+                setMoreOpen(open);
+                if (open) setAccountOpen(false);
+              }}
+              buttonLabel="More admin tools"
+              buttonClassName={cn(
+                "relative grid size-9 place-items-center rounded-full border border-white/10 bg-surface transition-colors hover:text-ink",
+                hasActiveTool ? "text-ink" : "text-ink-muted",
+              )}
+              buttonContent={(
+                <>
+                  <Ellipsis aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                  {hasActiveTool ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-paper" /> : null}
+                </>
+              )}
+              menuLabel="Admin tools"
+              panelWidth={224}
+              className="lg:hidden"
+            >
+              <div className="flex flex-col gap-0.5">
+                {toolLinks.map((item, index) => {
+                  const Icon = item.icon;
+                  const active = isActivePath(pathname, item.href);
+                  return (
+                    <SmoothDropdownItem key={item.href} open={moreOpen} index={index}>
+                      <Link
                         role="menuitem"
-                        className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors",
+                          active ? "bg-paper text-paper-ink" : "text-ink-muted hover:bg-white/[0.06] hover:text-ink",
+                        )}
                       >
-                        <LogOut aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                        Sign out
-                      </button>
-                    </form>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
+                        <Icon aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                        {item.label}
+                      </Link>
+                    </SmoothDropdownItem>
+                  );
+                })}
+                <SmoothDropdownItem open={moreOpen} index={toolLinks.length}>
+                  <Link
+                    role="menuitem"
+                    href="/"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+                  >
+                    <ExternalLink aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                    View public site
+                  </Link>
+                </SmoothDropdownItem>
+              </div>
+            </SmoothDropdownMenu>
+
+            <SmoothDropdownMenu
+              open={accountOpen}
+              onOpenChange={(open) => {
+                setAccountOpen(open);
+                if (open) setMoreOpen(false);
+              }}
+              buttonLabel={`${userName} — Admin account menu`}
+              buttonClassName="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-surface pl-1 pr-2 text-ink-muted transition-colors hover:text-ink"
+              buttonContent={(
+                <>
+                  <span
+                    aria-hidden="true"
+                    data-admin-avatar-menu
+                    className={cn(
+                      "relative grid size-7 place-items-center overflow-hidden rounded-full border font-geist text-[0.6rem] font-semibold",
+                      avatar ? "border-white/15 bg-surface-raised" : "border-white/10 bg-surface-raised text-ink",
+                    )}
+                  >
+                    {avatar ? (
+                      <Image src={avatar.src} alt="" fill sizes="28px" className="object-cover object-center" />
+                    ) : initials}
+                  </span>
+                  <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform duration-150", accountOpen && "rotate-180")} strokeWidth={1.8} />
+                </>
+              )}
+              menuLabel="Account"
+              panelWidth={240}
+            >
+              <div className="flex flex-col gap-0.5">
+                <SmoothDropdownItem open={accountOpen} index={0}>
+                  <div className="border-b border-line/70 px-3 py-2.5">
+                    <p className="truncate text-sm font-medium text-ink">{userName}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">{userEmail}</p>
+                  </div>
+                </SmoothDropdownItem>
+                <SmoothDropdownItem open={accountOpen} index={1}>
+                  <Link
+                    role="menuitem"
+                    href="/admin/security"
+                    onClick={() => setAccountOpen(false)}
+                    className="mt-1 flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+                  >
+                    <ShieldCheck aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                    Security &amp; sessions
+                  </Link>
+                </SmoothDropdownItem>
+                <SmoothDropdownItem open={accountOpen} index={2}>
+                  <form action={signOutAction}>
+                    <button
+                      type="submit"
+                      role="menuitem"
+                      className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
+                    >
+                      <LogOut aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                      Sign out
+                    </button>
+                  </form>
+                </SmoothDropdownItem>
+              </div>
+            </SmoothDropdownMenu>
           </div>
         </div>
       </header>
@@ -352,7 +339,7 @@ export function AdminShell({
                 />
               ) : null}
               <Icon aria-hidden="true" className="relative z-10 size-[18px]" strokeWidth={1.75} />
-              <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/10 bg-[#121210] px-2.5 py-1 text-xs text-ink opacity-0 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/10 bg-[#101010] px-2.5 py-1 text-xs text-ink opacity-0 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                 {item.label}
               </span>
             </Link>
@@ -367,7 +354,7 @@ export function AdminShell({
           className="group relative grid size-10 place-items-center rounded-full text-ink-muted outline-none transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <ExternalLink aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-          <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/10 bg-[#121210] px-2.5 py-1 text-xs text-ink opacity-0 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/10 bg-[#101010] px-2.5 py-1 text-xs text-ink opacity-0 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
             View public site
           </span>
         </Link>

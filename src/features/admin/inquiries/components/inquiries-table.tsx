@@ -1,13 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, MessageSquare } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { InquiryNotificationBadge, InquiryTypeBadge } from "@/features/admin/inquiries/components/inquiry-badge";
 import type { ContactMessageAdminData } from "@/server/contact/types";
 import { cn } from "@/lib/cn";
-
-const notificationClass = {
-  sent: "border-success/35 text-success",
-  pending: "border-accent/35 text-accent",
-  failed: "border-red-400/35 text-red-300",
-} as const;
 
 function formatReceived(value: string) {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value));
@@ -21,16 +16,6 @@ function formatBooking(date: string, time: string) {
     timeZone: "Asia/Kolkata",
   }).format(new Date(`${date}T12:00:00.000+05:30`));
   return `${formattedDate} · ${time} IST`;
-}
-
-function TypeBadge({ type }: { type: ContactMessageAdminData["type"] }) {
-  const booking = type === "book_call";
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.62rem] font-medium", booking ? "border-focus/35 bg-focus/10 text-focus" : "border-white/12 bg-white/[0.04] text-ink-muted")}>
-      {booking ? <CalendarDays aria-hidden="true" className="size-3" strokeWidth={1.8} /> : <MessageSquare aria-hidden="true" className="size-3" strokeWidth={1.8} />}
-      {booking ? "Book a Call" : "Direct Contact"}
-    </span>
-  );
 }
 
 export function InquiriesTable({ messages }: { messages: ContactMessageAdminData[] }) {
@@ -69,12 +54,12 @@ export function InquiriesTable({ messages }: { messages: ContactMessageAdminData
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-4"><TypeBadge type={message.type} /></td>
+                <td className="px-4 py-4"><InquiryTypeBadge type={message.type} /></td>
                 <td className="max-w-[22rem] px-4 py-4">
                   <p className="truncate text-sm font-medium text-ink">{message.booking ? formatBooking(message.booking.date, message.booking.time) : message.subject || "Website contact"}</p>
                   <p className="mt-1 truncate text-xs text-ink-muted">{message.message}</p>
                 </td>
-                <td className="px-4 py-4"><span className={cn("rounded-full border px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.1em]", notificationClass[message.notificationStatus])}>{message.notificationStatus}</span></td>
+                <td className="px-4 py-4"><InquiryNotificationBadge status={message.notificationStatus} /></td>
                 <td className="px-4 py-4 text-xs text-ink-muted">{formatReceived(message.createdAt)}</td>
                 <td className="px-5 py-4 text-right"><Link href={`/admin/inquiries/${message.id}`} className="inline-flex min-h-10 items-center gap-1.5 text-sm text-ink-muted underline underline-offset-4 transition-colors hover:text-ink">Read <ArrowUpRight aria-hidden="true" className="size-3.5" /></Link></td>
               </tr>
@@ -91,13 +76,13 @@ export function InquiriesTable({ messages }: { messages: ContactMessageAdminData
                 <p className="truncate font-medium text-ink">{message.name}</p>
                 <p className="mt-0.5 truncate text-xs text-ink-muted">{message.email}</p>
               </div>
-              <TypeBadge type={message.type} />
+              <InquiryTypeBadge type={message.type} />
             </div>
             <p className="mt-3 truncate text-sm font-medium text-ink">{message.booking ? formatBooking(message.booking.date, message.booking.time) : message.subject || "Website contact"}</p>
             <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-muted">{message.message}</p>
             <div className="mt-3 flex items-center justify-between gap-3 text-[0.65rem] text-ink-muted">
               <span>{formatReceived(message.createdAt)}</span>
-              <span className={cn("rounded-full border px-2 py-0.5 font-mono uppercase tracking-[0.08em]", notificationClass[message.notificationStatus])}>{message.notificationStatus}</span>
+              <InquiryNotificationBadge status={message.notificationStatus} />
             </div>
           </Link>
         ))}

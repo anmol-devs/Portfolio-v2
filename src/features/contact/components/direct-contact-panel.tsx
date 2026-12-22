@@ -107,7 +107,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className="relative grid grid-cols-1 gap-x-5 gap-y-5 rounded-[24px] border border-white/10 bg-white/[0.035] p-4 sm:grid-cols-2 sm:p-6"
+        className="contact-tabs-inner relative grid grid-cols-1 gap-x-5 gap-y-5 rounded-[24px] border border-white/10 p-4 sm:grid-cols-2 sm:p-6"
       >
           <div>
             <label htmlFor="direct-name" className="block font-geist text-[13px] font-medium text-ink-muted">

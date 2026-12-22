@@ -31,8 +31,12 @@ export async function POST(request: Request) {
   const decision = await consumeRateLimit(rateLimitSubject(`admin-upload:${session.session.id}`), RATE_LIMIT_POLICIES.adminUpload);
   if (!decision.success) return json({ error: "Upload limit reached. Try again later." }, 429);
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_REQUEST_BYTES) return json({ error: "Upload is too large." }, 413);
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const contentLength = Number(contentLengthHeader);
+    if (!Number.isFinite(contentLength) || contentLength < 0) return json({ error: "Invalid upload request." }, 400);
+    if (contentLength > MAX_REQUEST_BYTES) return json({ error: "Upload is too large." }, 413);
+  }
 
   let formData: FormData;
   try {
@@ -44,6 +48,7 @@ export async function POST(request: Request) {
   const file = formData.get("file");
   const altText = String(formData.get("altText") ?? "").trim();
   if (!(file instanceof File) || file.size === 0) return json({ error: "Choose a file to upload." }, 400);
+  if (file.size > MAX_REQUEST_BYTES) return json({ error: "Upload is too large." }, 413);
   if (altText.length > 300) return json({ error: "Alt text must be 300 characters or fewer." }, 400);
 
   let inspection;

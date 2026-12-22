@@ -112,8 +112,11 @@ export function MusicTrackForm({
               name="language"
               label="Language playlist"
               value={language}
-              onChange={(event) => {
-                const next = event.target.value;
+              options={languages.map((item) => ({
+                value: item.key,
+                label: `${item.label}${item.isVisible ? "" : " (hidden)"}`,
+              }))}
+              onChange={(next) => {
                 setLanguage(next);
                 if (isCreate) {
                   const nextLanguage = languages.find((item) => item.key === next);
@@ -121,11 +124,7 @@ export function MusicTrackForm({
                 }
                 setDirty(true);
               }}
-            >
-              {languages.map((item) => (
-                <option key={item.key} value={item.key}>{item.label}{item.isVisible ? "" : " (hidden)"}</option>
-              ))}
-            </AdminSelectField>
+            />
             <AdminTextField
               id="order"
               name="order"

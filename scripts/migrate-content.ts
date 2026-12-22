@@ -67,10 +67,14 @@ async function applyMigration(data: ReturnType<typeof buildLegacyMigration>) {
 
 async function main() {
   const apply = process.argv.includes("--apply");
+  const allowProduction = process.argv.includes("--allow-production");
   const sourceUri = requireEnv("SOURCE_MONGODB_URI");
   const sourceDbName = process.env.SOURCE_DB_NAME?.trim();
   const targetUri = requireEnv("MONGODB_URI");
   const targetDbName = requireEnv("MONGODB_DB_NAME");
+  if (apply && targetDbName === "portfolio_prod" && !allowProduction) {
+    throw new Error("Refusing to modify portfolio_prod without --allow-production");
+  }
   const canonicalBaseUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
 
   const sourceClient = new MongoClient(sourceUri);

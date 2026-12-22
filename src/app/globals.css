@@ -29,10 +29,29 @@
 }
 
 .admin-theme {
-  --surface: oklch(0.222 0.004 80);
-  --surface-raised: oklch(0.275 0.004 80);
-  --line: oklch(0.345 0.004 80);
-  --ink-muted: oklch(0.75 0.006 80);
+  --canvas: #0d0d0d;
+  --surface: #141414;
+  --surface-raised: #1c1c1c;
+  --line: #2c2c2c;
+  --ink: #f2f2f2;
+  --ink-muted: #a6a6a6;
+  --paper: #f2f2f2;
+  --paper-ink: #111111;
+  --paper-muted: #5c5c5c;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.admin-theme :where(.font-mono, code, kbd, samp, pre) {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-glass-host],
+[data-glass-host] * {
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .admin-tile-lift {
@@ -1473,12 +1492,18 @@
 
   .contact-tabs-shell {
     --contact-tabs-surface: var(--surface-raised);
-    --contact-tabs-surface: color-mix(in oklab, var(--surface-raised) 55%, var(--canvas));
+    --contact-tabs-surface: color-mix(in oklab, var(--surface-raised) 70%, var(--canvas));
+    --contact-tabs-inner-surface: var(--surface-raised);
+    --contact-tabs-inner-surface: color-mix(in oklab, var(--contact-tabs-surface) 94%, white);
     background: var(--canvas) !important;
   }
 
   .contact-tabs-panel {
     background: var(--contact-tabs-surface) !important;
+  }
+
+  .contact-tabs-inner {
+    background: var(--contact-tabs-inner-surface) !important;
   }
 
   .contact-tabs-active-tab {

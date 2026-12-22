@@ -43,7 +43,7 @@
 ## Routes
 
 - `/` - Home
-- `/about` - Extended biography, education, current focus and working principles
+- Homepage About section - Concise two-paragraph introduction shown directly below the hero
 - `/admin` - Protected admin area
 
 ## Bottom Dock
@@ -55,7 +55,7 @@ The dock contains exactly:
 3. Resume
 4. Contact
 
-The dedicated `/about` route remains available but is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
+The standalone About route has been removed; About content lives only in the homepage section and is not a dock item or footer link. Resume opens a dedicated viewer page with the current PDF inline and explicit open/download actions. Experience and GitHub Activity remain on the home page but are not dock items.
 
 - A single floating capsule holds the four links and the disabled theme control. It uses the reference track tint, padding and pill geometry with no extra rim, shadow or backdrop blur; no enclosing bar is used.
 - The dock uses the Liquid Glass UI `GlassLens` segmented-control markup and optics, adapted to four real anchor links through `data-glass-option`. The selected link owns the neutral-700 resting highlight, hides it while the lens travels, and gives its label the reference travelling colour; the lens paints and visibly bends and magnifies the labels it passes.

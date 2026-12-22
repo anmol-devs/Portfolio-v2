@@ -35,6 +35,35 @@ export class MediaValidationError extends Error {
   }
 }
 
+export async function readResponseBufferLimited(response: Response, maxBytes: number) {
+  if (!response.body) return null;
+  const declared = response.headers.get("content-length");
+  if (declared !== null) {
+    const length = Number(declared);
+    if (!Number.isFinite(length) || length < 0 || length > maxBytes) return null;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), total);
+}
+
 export function sanitizeFileName(input: string) {
   const base = path.basename(input.replaceAll("\\", "/")).slice(0, 180);
   const extension = path.extname(base).toLowerCase();

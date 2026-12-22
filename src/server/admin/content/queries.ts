@@ -11,11 +11,11 @@ import {
   richTextToPlain,
 } from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
 import { toRichTextParagraphs, toRichTextSpans } from "@/server/db/models/richText";
 import type {
-  AboutAdminData,
   ExperienceAdminData,
+  HomepageAboutAdminData,
   ProjectAdminData,
   SettingsAdminData,
   SocialLinkAdminData,
@@ -29,7 +29,6 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
   if (!settings) throw new Error("Site settings are not configured.");
 
   const defaultHomepage = getDefaultHomepageCopy();
-  const aboutParagraphs = toRichTextParagraphs(settings.homepageCopy?.aboutParagraphs);
   const projectParagraphs = toRichTextParagraphs(settings.homepageCopy?.projectParagraphs);
   return {
     ownerName: settings.ownerName,
@@ -64,8 +63,6 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
     contactTitle: settings.sectionCopy.contactTitle,
     contactCta: settings.sectionCopy.contactCta,
     footerNote: settings.sectionCopy.footerNote,
-    aboutTitle: settings.sectionCopy.aboutTitle || DEFAULT_ABOUT_TITLE,
-    homepageAboutParagraphs: aboutParagraphs.length ? aboutParagraphs : defaultHomepage.aboutParagraphs,
     homepageProjectParagraphs: projectParagraphs.length ? projectParagraphs : defaultHomepage.projectParagraphs,
     heroArtworkMediaId: settings.hero.artworkMediaId?.toString() ?? "",
     heroPortraitMediaId: settings.hero.portraitMediaId?.toString() ?? "",
@@ -74,25 +71,38 @@ export async function getSettingsForAdmin(): Promise<SettingsAdminData> {
   };
 }
 
-export async function getAboutForAdmin(): Promise<AboutAdminData> {
+export type AdminProfileAvatar = {
+  src: string;
+  alt: string;
+};
+
+export async function getAdminProfileAvatar(): Promise<AdminProfileAvatar | null> {
   await connectDB();
-  const about = await AboutPage.findOne({ key: "about" }).lean();
-  if (!about) throw new Error("About page content is not configured.");
+  const settings = await SiteSettings.findOne({ key: "site" })
+    .select({ "hero.portraitMediaId": 1 })
+    .lean();
+  const portraitId = settings?.hero?.portraitMediaId;
+  if (!portraitId) return null;
+  const portrait = await MediaAsset.findOne({ _id: portraitId, kind: "image", status: "active" })
+    .select({ url: 1, altText: 1 })
+    .lean();
+  if (!portrait?.url) return null;
+  return {
+    src: portrait.url,
+    alt: portrait.altText?.trim() || "Profile photo",
+  };
+}
+
+export async function getHomepageAboutForAdmin(): Promise<HomepageAboutAdminData> {
+  await connectDB();
+  const settings = await SiteSettings.findOne({ key: "site" }).lean();
+  if (!settings) throw new Error("Site settings are not configured.");
+  const defaultHomepage = getDefaultHomepageCopy();
+  const paragraphs = toRichTextParagraphs(settings.homepageCopy?.aboutParagraphs);
 
   return {
-    headline: about.headline,
-    introduction: about.introduction,
-    paragraphs: [...about.paragraphs],
-    paragraphsRich: (() => {
-      const stored = toRichTextParagraphs(about.paragraphsRich);
-      return stored.length ? stored : about.paragraphs.map((paragraph) => normalizeRichText(paragraph));
-    })(),
-    educationDegree: about.education.degree,
-    educationInstitution: about.education.institution,
-    educationDetail: about.education.detail,
-    educationPeriod: about.education.period,
-    currentFocus: about.currentFocus,
-    principles: about.principles.map((principle) => ({ title: principle.title, description: principle.description })),
+    aboutTitle: settings.sectionCopy.aboutTitle || DEFAULT_ABOUT_TITLE,
+    paragraphsRich: paragraphs.length ? paragraphs : defaultHomepage.aboutParagraphs,
   };
 }
 

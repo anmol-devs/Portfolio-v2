@@ -8,8 +8,8 @@ type AdminPlaceholderProps = {
 export function AdminPlaceholder({ title, description }: AdminPlaceholderProps) {
   return (
     <Container className="py-12 sm:py-16">
-      <p className="type-eyebrow text-accent">Admin foundation</p>
-      <h1 className="type-title mt-5 max-w-[14ch]">{title}</h1>
+      <p className="font-geist text-[0.72rem] font-medium uppercase leading-[1.2] tracking-[0.16em] text-accent">Admin foundation</p>
+      <h1 className="mt-5 max-w-[14ch] text-balance font-geist text-[clamp(2.25rem,1.4rem+3vw,4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">{title}</h1>
       <p className="type-body mt-5 max-w-[60ch] text-ink-muted">{description}</p>
       <div className="mt-10 rounded-[1.5rem] border border-dashed border-line bg-surface/60 p-6 sm:p-8">
         <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">Phase 1 route shell</p>

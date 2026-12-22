@@ -60,7 +60,7 @@ describe("BottomDock", () => {
   });
 
   it("does not mark a dock item current on a non-dock route", () => {
-    pathname.mockReturnValue("/about");
+    pathname.mockReturnValue("/privacy");
     render(<BottomDock />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });

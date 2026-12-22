@@ -138,35 +138,12 @@ export type SiteView = {
   seo: SeoView;
 };
 
-export type AboutView = {
-  headline: string;
-  introduction: string;
-  paragraphs: readonly string[];
-  paragraphsRich: readonly RichText[];
-  education: {
-    degree: string;
-    institution: string;
-    detail: string;
-    period: string;
-  };
-  currentFocus: string;
-  principles: ReadonlyArray<{
-    title: string;
-    description: string;
-  }>;
-};
-
 export type HomePageData = {
   site: SiteView;
   projects: readonly ProjectView[];
   experiences: readonly ExperienceView[];
   githubActivity: GitHubActivityView;
   music: readonly MusicPlaylistView[];
-};
-
-export type AboutPageData = {
-  site: SiteView;
-  about: AboutView;
 };
 
 export type ResumeDocumentView = {

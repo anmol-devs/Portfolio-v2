@@ -14,8 +14,12 @@ function requireEnv(name: string) {
 
 async function main() {
   const apply = process.argv.includes("--apply");
+  const allowProduction = process.argv.includes("--allow-production");
   const uri = requireEnv("MONGODB_URI");
   const dbName = requireEnv("MONGODB_DB_NAME");
+  if (apply && dbName === "portfolio_prod" && !allowProduction) {
+    throw new Error("Refusing to modify portfolio_prod without --allow-production");
+  }
 
   await mongoose.connect(uri, { dbName, autoIndex: false, serverSelectionTimeoutMS: 15_000 });
   const settings = await SiteSettings.findOne({ key: "site" });

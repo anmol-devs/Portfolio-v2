@@ -8,10 +8,10 @@ import {
 import { getIndiaDateString, getIndiaTimeSlotIndex } from "@/lib/ist-date";
 import { getTrustedOrigins } from "@/server/auth/origins";
 import { connectDB } from "@/server/db/connection";
-import { AnalyticsDaily } from "@/server/db/models";
+import { AnalyticsDaily, Project } from "@/server/db/models";
 import { consumeRateLimit, rateLimitSubject } from "@/server/security/rate-limit";
 import { RATE_LIMIT_POLICIES } from "@/server/security/rate-limit/policies";
-import { getClientIp } from "@/server/security/request";
+import { getClientIp, readLimitedJson } from "@/server/security/request";
 
 const pageViewSchema = z.object({
   path: z.string().trim().max(160),
@@ -45,16 +45,9 @@ export async function POST(request: Request) {
     if (!allowed) return quietResponse(403);
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 1024) return quietResponse(413);
-
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return quietResponse(400);
-  }
-  const parsed = pageViewSchema.safeParse(payload);
+  const body = await readLimitedJson(request, 1024);
+  if (!body.ok) return quietResponse(body.reason === "too_large" ? 413 : 400);
+  const parsed = pageViewSchema.safeParse(body.data);
   if (!parsed.success) return quietResponse(400);
   const path = normalizeAnalyticsPath(parsed.data.path);
   if (!path) return quietResponse(204);
@@ -67,6 +60,11 @@ export async function POST(request: Request) {
   if (!decision.success) {
     const retryAfter = Math.max(1, Math.ceil((decision.resetAt - Date.now()) / 1000));
     return new Response(null, { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfter) } });
+  }
+  if (path.startsWith("/projects/")) {
+    await connectDB();
+    const exists = await Project.exists({ slug: path.slice("/projects/".length), status: "published" });
+    if (!exists) return quietResponse(204);
   }
 
   const now = new Date();

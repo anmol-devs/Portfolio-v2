@@ -49,6 +49,6 @@ export function shouldSilentlyAcceptHoneypot(value: string | undefined) {
 }
 
 export const contactReplySchema = z.object({
-  messageId: z.string().min(1),
+  messageId: z.string().regex(/^[a-f0-9]{24}$/i, "Message not found."),
   reply: z.string().trim().min(20, "Write at least 20 characters.").max(5000),
 });

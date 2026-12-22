@@ -35,7 +35,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 ## Navigation and Admin Information Architecture
 
 - Top pill navigation: Dashboard, Analytics, Inquiries, Projects, Experience, Music.
-- Floating tool rail: Settings, Media Library, About Page, Security, Backup, View Site.
+- Floating tool rail: Settings, Media Library, About Section, Security, Backup, View Site.
 - Header right side: unread inquiry status, public-site link, account menu with sign out/security access.
 - Auth, reset-password, setup-2FA, and verification pages remain focused outside the dashboard shell and keep existing auth/security behavior.
 - Retire standalone Social Links and Tech Stack from primary navigation. Social links move into Settings; preserve stored Tech Stack data and redirect legacy routes safely. Redirect `/admin/messages` to `/admin/inquiries` and `/admin/social-links` to `/admin/settings?tab=social`.
@@ -49,7 +49,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 - [x] Rich-text rendering uses React spans only, never raw HTML or Markdown, mapping `emphasis` to the existing brighter-ink style and `underline` to the existing dashed-underline style in the active public context.
 - [x] Inline editor supports selection-based Highlight, Dashed underline, Clear formatting, Ctrl/Cmd+B, Ctrl/Cmd+U, plain-text paste, keyboard access, and live styled editing.
 - [x] Legacy plain strings remain mirrored for compatibility. Read-time normalization preserves current automatic highlights until an explicit rich value is saved.
-- [x] Idempotent backfill populates homepage About/Projects copy, About page rich paragraphs, Music intro marks, and project tagline/paragraph/caption marks without overwriting existing values.
+- [x] Idempotent backfill populates homepage About/Projects copy, Music intro marks, and project tagline/paragraph/caption marks without overwriting existing values; legacy AboutPage records remain migration-only.
 
 ### Settings, links, and resume
 
@@ -121,7 +121,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 - [x] `npm run check` passes.
 - [x] Unit tests cover rich text, schemas, ordering/homepage selection, booking validation, LRC, languages/default, deletion tokens, analytics aggregation/readiness, and media references.
 - [x] Focused Playwright suites cover admin shell/dashboard motion and charts, settings rich copy/social/resume, inquiries types, projects/homepage selection, experience, dynamic music/LRC/default, double-approval rejection/success, and public flows.
-- [x] Public visual/DOM regression at desktop and mobile confirms unchanged `/`, `/about`, `/projects`, `/projects/[slug]`, `/contact`, and `/resume` design/layout.
+- [x] Public visual/DOM regression at desktop and mobile confirms unchanged `/`, `/projects`, `/projects/[slug]`, `/contact`, and `/resume` design/layout, with the standalone `/about` route removed.
 - [x] Responsive and accessibility verification at 1440, 1024, 768, 390, and 320px, including axe serious/critical checks and keyboard operation.
 - [x] `npm run build` passes.
 - [x] `graphify update .` completes after source/docs changes.
@@ -134,3 +134,5 @@ This document is the authoritative implementation checklist for the portfolio ad
 - 2026-12-17: Verification completed: `npm run check` (113 unit tests), `npm run build`, authenticated admin Playwright suite, public/music/contact/security/scroll-fade Playwright suites, responsive overflow and axe checks at 1440/1024/768/390/320px, and fresh desktop/mobile screenshot review.
 - 2026-12-17: `db:admin:backfill:apply` ran idempotently on `portfolio_dev` (rich copy backfill, legacy social index replacement, Aphrodite restored as the seeded default track). Note: the two existing published legacy projects StayWise.ai and Intervor AI still carry five technologies and will require trimming to four the next time they are edited under the 3–4 rule.
 - 2026-12-18: Final reference-fidelity and responsive audit polish: scoped raised admin surfaces, centered desktop/tablet navigation, keyboard and auto-centered segmented tabs, reference KPI hover/roll motion, balanced dashboard gauge/chart rows, mobile 2×2 KPI cards, mobile Experience cards, server-side Media Library pagination and search, 320px overflow hardening, double-approval dialog focus trapping, and accessible pagination. Re-verified with a 126-view real-browser layout audit (0 overflow, 0 collisions, 0 hidden active tabs), 43/43 live interaction checks, `npm run check` (113 unit tests), full Playwright suite (162 passed, 20 expected skips), expanded axe sweep, `npm run build`, and `graphify update .`.
+- 2026-12-19: Removed the standalone `/about` public route while keeping the homepage About section unchanged. The admin About Section editor now updates the homepage heading and two rich paragraphs on SiteSettings, and duplicate About controls were removed from Settings.
+- 2026-12-19: Replaced every admin select and header menu with shared smooth dropdown primitives using spring-morphed containers, delayed list reveals, staggered items and shared-layout active indicators.

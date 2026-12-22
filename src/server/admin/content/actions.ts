@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isValidObjectId } from "mongoose";
 import {
-  parseAboutForm,
   parseExperienceForm,
+  parseHomepageAboutForm,
   parseProjectForm,
   parseSettingsForm,
   parseSocialLinkForm,
@@ -17,7 +17,7 @@ import { homepageSelectionIssue, normalizeOrderUpdates, parseDateInput, planOrde
 import type { ContentActionState } from "@/server/admin/content/types";
 import { richTextToPlain } from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
-import { AboutPage, Experience, MediaAsset, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { Experience, MediaAsset, Project, SiteSettings, SocialLink } from "@/server/db/models";
 import { storeRichTextParagraphs, storeRichTextSpans } from "@/server/db/models/richText";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
@@ -142,11 +142,9 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   settings.sectionCopy.musicTitle = parsed.data.musicTitle;
   settings.sectionCopy.musicIntro = richTextToPlain(parsed.data.musicIntroRich);
   settings.sectionCopy.musicIntroRich = storeRichTextSpans(parsed.data.musicIntroRich);
-  settings.sectionCopy.aboutTitle = parsed.data.aboutTitle;
   settings.sectionCopy.contactTitle = parsed.data.contactTitle;
   settings.sectionCopy.contactCta = parsed.data.contactCta;
   settings.sectionCopy.footerNote = parsed.data.footerNote;
-  settings.set("homepageCopy.aboutParagraphs", storeRichTextParagraphs(parsed.data.homepageAboutParagraphs));
   settings.set("homepageCopy.projectParagraphs", storeRichTextParagraphs(parsed.data.homepageProjectParagraphs));
   settings.resume.mediaId = resume?._id;
   settings.resume.fileName = resume?.fileName;
@@ -169,6 +167,7 @@ export async function updateSettingsAction(_previous: ContentActionState, formDa
   });
   invalidatePortfolioContent(["site", "media"]);
   revalidatePath("/admin/settings");
+  revalidatePath("/admin", "layout");
   return { status: "success", message: "Site settings saved. Public pages will refresh from the new tag." };
 }
 
@@ -176,40 +175,29 @@ export async function updateAboutAction(_previous: ContentActionState, formData:
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
 
-  const parsed = parseAboutForm(formData);
+  const parsed = parseHomepageAboutForm(formData);
   if (!parsed.success) return errorState("Review the highlighted values.", firstIssueMessage(parsed));
 
   await connectDB();
-  const about = await AboutPage.findOne({ key: "about" });
-  if (!about) return errorState("About page content is not configured.");
-
-  about.headline = parsed.data.headline;
-  about.introduction = parsed.data.introduction;
-  about.paragraphs = parsed.data.paragraphsRich.map((paragraph) => richTextToPlain(paragraph));
-  about.set("paragraphsRich", storeRichTextParagraphs(parsed.data.paragraphsRich));
-  about.education.degree = parsed.data.educationDegree;
-  about.education.institution = parsed.data.educationInstitution;
-  about.education.detail = parsed.data.educationDetail;
-  about.education.period = parsed.data.educationPeriod;
-  about.currentFocus = parsed.data.currentFocus;
-  about.principles = parsed.data.principleTitles.map((title, index) => ({
-    title,
-    description: parsed.data.principleDescriptions[index],
-  }));
+  const settings = await SiteSettings.findOne({ key: "site" });
+  if (!settings) return errorState("Site settings are not configured.");
+  settings.sectionCopy.aboutTitle = parsed.data.aboutTitle;
+  settings.set("homepageCopy.aboutParagraphs", storeRichTextParagraphs(parsed.data.paragraphsRich));
 
   try {
-    await about.save();
+    await settings.save();
   } catch {
-    return errorState("Could not save the About page. Check the values and try again.");
+    return errorState("Could not save the About section. Check the values and try again.");
   }
 
   await auditAdminMutation(mutation.context, {
-    action: "content.about.updated",
-    targetType: "AboutPage",
-    targetId: about._id.toString(),
+    action: "content.homepage-about.updated",
+    targetType: "SiteSettings",
+    targetId: settings._id.toString(),
   });
-  invalidatePortfolioContent(["about"]);
-  return { status: "success", message: "About page saved." };
+  invalidatePortfolioContent(["site"]);
+  revalidatePath("/admin/about");
+  return { status: "success", message: "Homepage About section saved." };
 }
 
 export async function createProjectAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {

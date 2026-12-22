@@ -95,6 +95,7 @@ export function ProjectForm({
   );
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<ProjectAdminStatus>(project?.status ?? "draft");
+  const [launchStatus, setLaunchStatus] = useState<"live" | "building">(project?.launchStatus ?? "live");
   const [isFeatured, setIsFeatured] = useState(project?.status === "published" ? project.isFeatured : false);
   const [features, setFeatures] = useState(project?.features.length ? project.features : [""]);
   const [technologies, setTechnologies] = useState(project?.technologies.length ? project.technologies : ["", "", ""]);
@@ -150,20 +151,37 @@ export function ProjectForm({
 
         <AdminPanel title="Publishing & homepage folder" description="Only published projects can be selected for the homepage folder. Choose up to three projects across the admin.">
           <div className="space-y-4">
-            <AdminSelectField id="status" name="status" label="Status" value={status} onChange={(event) => {
-              const nextStatus = event.target.value as ProjectAdminStatus;
-              setStatus(nextStatus);
-              if (nextStatus !== "published") setIsFeatured(false);
-              setDirty(true);
-            }}>
-              {(["draft", "published", "archived"] satisfies ProjectAdminStatus[]).map((value) => (
-                <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>
-              ))}
-            </AdminSelectField>
-            <AdminSelectField id="launchStatus" name="launchStatus" label="Public launch status" defaultValue={project?.launchStatus ?? "live"}>
-              <option value="live">Live</option>
-              <option value="building">Building</option>
-            </AdminSelectField>
+            <AdminSelectField
+              id="status"
+              name="status"
+              label="Status"
+              value={status}
+              options={[
+                { value: "draft", label: "Draft" },
+                { value: "published", label: "Published" },
+                { value: "archived", label: "Archived" },
+              ]}
+              onChange={(next) => {
+                const nextStatus = next as ProjectAdminStatus;
+                setStatus(nextStatus);
+                if (nextStatus !== "published") setIsFeatured(false);
+                setDirty(true);
+              }}
+            />
+            <AdminSelectField
+              id="launchStatus"
+              name="launchStatus"
+              label="Public launch status"
+              value={launchStatus}
+              options={[
+                { value: "live", label: "Live" },
+                { value: "building", label: "Building" },
+              ]}
+              onChange={(next) => {
+                setLaunchStatus(next as "live" | "building");
+                setDirty(true);
+              }}
+            />
             <AdminCheckbox
               id="isFeatured"
               name="isFeatured"

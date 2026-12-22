@@ -17,7 +17,7 @@ The project must run without paid subscriptions. Production and preview therefor
 - One free Redis database.
 - Use Upstash only in production for distributed rate limiting and security counters.
 - Local and preview environments do not receive the production Upstash token.
-- Local development uses an in-memory fallback. Production fails closed when Upstash credentials are missing.
+- Local development and local production builds served from localhost use an in-memory fallback. Deployed production fails closed when Upstash credentials are missing.
 - Better Auth auth endpoints and custom server-action limits both use the production Redis database.
 
 ## Authentication Secrets

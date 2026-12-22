@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { AdminActionMessage } from "@/features/admin/content/components/content-ui";
 import {
@@ -78,7 +79,7 @@ export function MusicLanguageManager({ languages }: { languages: MusicLanguageAd
             <h2 className="font-geist text-lg font-semibold tracking-[-0.02em] text-ink">Playlist languages</h2>
             <p className="mt-1 max-w-[64ch] text-xs leading-5 text-ink-muted">Order controls the public language menu. Hidden languages keep their tracks but disappear from the public player.</p>
           </div>
-          <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{languages.length} languages</span>
+          <AdminBadge>{languages.length} language{languages.length === 1 ? "" : "s"}</AdminBadge>
         </div>
         <div className="mt-5 space-y-3">
           {languages.map((language, index) => (
@@ -86,7 +87,7 @@ export function MusicLanguageManager({ languages }: { languages: MusicLanguageAd
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="font-mono text-[0.6rem] text-ink-muted">{String(language.order + 1).padStart(2, "0")}</span>
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[0.55rem] text-ink-muted">{language.key}</span>
+                  <AdminBadge size="sm" tone="info">{language.key}</AdminBadge>
                   <span className="text-xs text-ink-muted">{language.trackCount} track{language.trackCount === 1 ? "" : "s"}</span>
                 </div>
                 <div className="flex items-center gap-2">

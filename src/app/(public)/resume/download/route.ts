@@ -1,14 +1,27 @@
+import { isVercelBlobUrl } from "@/lib/blob-url";
 import { getResumeView } from "@/server/portfolio/queries";
 
 function safeFileName(fileName: string) {
-  return fileName.replace(/[\r\n"]/g, "").trim() || "resume.pdf";
+  const cleaned = fileName
+    .replace(/[\u0000-\u001f\u007f-\u009f"\\]/g, " ")
+    .replace(/[^\x20-\x7e]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  return cleaned || "resume.pdf";
 }
 
 export async function GET() {
   const resume = await getResumeView();
   if (!resume) return new Response("Resume not found", { status: 404 });
+  if (!isVercelBlobUrl(resume.url)) return new Response("Resume unavailable", { status: 502 });
 
-  const upstream = await fetch(resume.url, { cache: "no-store" });
+  let upstream: Response;
+  try {
+    upstream = await fetch(resume.url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  } catch {
+    return new Response("Resume unavailable", { status: 502 });
+  }
   if (!upstream.ok || !upstream.body) return new Response("Resume unavailable", { status: 502 });
 
   const headers = new Headers({

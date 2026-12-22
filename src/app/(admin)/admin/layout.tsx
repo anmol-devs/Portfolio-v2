@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { AdminShell } from "@/features/admin/components/admin-shell";
 import { formatAdminLoginIdentifier } from "@/lib/admin-login";
 import { getAdminSession } from "@/server/auth/access";
+import { getAdminProfileAvatar } from "@/server/admin/content/queries";
 import { getMessageCounts } from "@/server/contact/queries";
 
 export const instant = false;
@@ -16,13 +17,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await connection();
   const session = await getAdminSession();
 
-  if (!session) {
-    return <div className="min-h-dvh bg-canvas text-ink">{children}</div>;
+  if (!session || !session.user.twoFactorEnabled) {
+    return <div className="admin-theme min-h-dvh bg-canvas text-ink">{children}</div>;
   }
-  const counts = await getMessageCounts();
+  const [counts, profileAvatar] = await Promise.all([
+    getMessageCounts(),
+    getAdminProfileAvatar(),
+  ]);
 
   return (
-    <AdminShell userName={session.user.name || "Anmol Singh"} userEmail={formatAdminLoginIdentifier(session.user.email)} unreadCount={counts.unread}>
+    <AdminShell
+      userName={session.user.name || "Anmol Singh"}
+      userEmail={formatAdminLoginIdentifier(session.user.email)}
+      unreadCount={counts.unread}
+      avatar={profileAvatar}
+    >
       {children}
     </AdminShell>
   );

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { AdminBadge } from "@/features/admin/components/admin-badge";
 import { DoubleApprovalDelete } from "@/features/admin/components/double-approval-delete";
 import { AdminActionMessage } from "@/features/admin/content/components/content-ui";
 import {
@@ -97,7 +98,7 @@ export function SocialLinksManager({ links }: { links: SocialLinkAdminData[] }) 
               Custom links appear after the core icons with a generic external-link icon when active.
             </p>
           </div>
-          <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink-muted">{customLinks.length} custom</span>
+          <AdminBadge>{customLinks.length} custom</AdminBadge>
         </div>
         <div className="mt-5 space-y-3">
           {customLinks.length === 0 ? (
