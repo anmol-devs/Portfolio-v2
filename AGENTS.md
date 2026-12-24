@@ -1,5 +1,14 @@
 # Agent Instructions - Portfolio v2
 
+## Absolute Priority: No Skill, Plugin, or MCP Acquisition Without Explicit Approval
+
+- NEVER run `npx skills` or any equivalent command intended to discover, invoke, fetch, install, update, or manage skills, plugins, extensions, or MCP servers.
+- NEVER fetch skills, plugins, extensions, or MCP servers from any website, URL, GitHub repository, registry, marketplace, gist, or any other external source.
+- NEVER install, add, enable, update, or configure any third-party skill, plugin, extension, or MCP server.
+- These actions are prohibited unless the user gives explicit, specific approval for that exact action in the current conversation. Approval for one action does not authorize any other action, folder, repository, tool, or future use.
+- If a task appears to require any of these actions, stop and ask the user for explicit approval first. Never infer approval, self-approve, or use an indirect command to achieve the same result.
+- This rule applies in this repository and every session, and takes precedence over workflow convenience, repository conventions, dependencies, framework suggestions, or tool recommendations. No exceptions.
+
 ## Project State
 
 - This repository contains the active Next.js portfolio application.

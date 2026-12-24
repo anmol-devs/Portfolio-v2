@@ -135,13 +135,17 @@ test("shows the homepage hero portrait in the booking panel instead of initials"
   await expect(page.getByRole("tabpanel").getByText("AS", { exact: true })).toHaveCount(0);
 });
 
-test("uses pointer cursors for every enabled contact action", async ({ page }) => {
+test("uses pointer cursors for every enabled contact action", async ({ page }, testInfo) => {
   await page.goto("/contact");
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
   const panel = page.getByRole("tabpanel");
   await expect(tablist.getByRole("tab")).toHaveCount(2);
-  await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(panel.getByRole("button", { name: "Choose timing" })).toBeVisible();
+  } else {
+    await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+  }
 
   const assertPointerCursors = async (scope: typeof tablist | typeof panel) => {
     await expect.poll(async () => {
@@ -162,7 +166,7 @@ test("uses pointer cursors for every enabled contact action", async ({ page }) =
   await assertPointerCursors(panel);
 });
 
-test("uses one crisp outline on every contact field", async ({ page }) => {
+test("uses one crisp outline on every contact field", async ({ page }, testInfo) => {
   await page.goto("/contact");
 
   const tablist = page.getByRole("tablist", { name: "Contact options" });
@@ -202,7 +206,12 @@ test("uses one crisp outline on every contact field", async ({ page }) => {
   await expectSingleOutline(panel.getByLabel("Message"));
 
   await tablist.getByRole("tab", { name: "Book a call" }).click();
-  await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  if (testInfo.project.name === "mobile") {
+    await panel.getByRole("button", { name: "Choose timing" }).click();
+    await panel.getByRole("menuitemradio", { name: "9:30 AM", exact: true }).click();
+  } else {
+    await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  }
   await panel.getByRole("button", { name: "Next", exact: true }).click();
   await expectSingleOutline(panel.getByLabel("Your name"));
   await expectSingleOutline(panel.getByLabel("Email", { exact: true }));
@@ -257,7 +266,7 @@ test("uses one calm focus outline without duplicate rings on dock, tabs, and con
   await expectSingleOutline(directHeading.locator("xpath=..").locator('a[href^="mailto:"]').first());
 });
 
-test("completes the book-a-call flow from calendar to confirmation", async ({ page }) => {
+test("completes the book-a-call flow from calendar to confirmation", async ({ page }, testInfo) => {
   let submittedPayload: Record<string, unknown> | undefined;
   await page.route("**/api/contact", async (route) => {
     submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
@@ -272,7 +281,12 @@ test("completes the book-a-call flow from calendar to confirmation", async ({ pa
   const panel = page.getByRole("tabpanel");
   await expect(panel.getByRole("button", { name: "Next month" })).toBeVisible();
 
-  await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  if (testInfo.project.name === "mobile") {
+    await panel.getByRole("button", { name: "Choose timing" }).click();
+    await panel.getByRole("menuitemradio", { name: "9:30 AM", exact: true }).click();
+  } else {
+    await panel.getByRole("button", { name: "9:30 AM", exact: true }).click();
+  }
   const next = panel.getByRole("button", { name: "Next", exact: true });
   await expect(next).toBeEnabled();
   await next.click();
@@ -295,8 +309,42 @@ test("completes the book-a-call flow from calendar to confirmation", async ({ pa
   expect(submittedPayload?.preferredDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(submittedPayload?.submissionId).toMatch(/^[0-9a-f-]{36}$/i);
   await panel.getByRole("button", { name: "Book another time" }).click();
-  await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(panel.getByRole("button", { name: "Choose timing" })).toBeVisible();
+  } else {
+    await expect(panel.getByRole("button", { name: "9:00 AM", exact: true })).toBeVisible();
+  }
   await expect(panel.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+});
+
+test("uses a mobile timing dropdown without changing desktop timing controls", async ({ page }, testInfo) => {
+  await page.goto("/contact");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("button", { name: "Next month" })).toBeVisible();
+
+  if (testInfo.project.name === "mobile") {
+    const trigger = panel.getByRole("button", { name: "Choose timing" });
+    await expect(trigger).toBeVisible();
+    await expect(panel.getByRole("button", { name: "9:30 AM", exact: true })).toHaveCount(0);
+    const card = panel.locator(".contact-tabs-inner");
+    const heightBefore = await card.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+
+    await trigger.click();
+    const menu = panel.getByRole("menu", { name: "Choose timing" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(6);
+    const heightOpen = await card.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+    expect(Math.abs(heightOpen - heightBefore)).toBeLessThanOrEqual(1);
+
+    await menu.getByRole("menuitemradio", { name: "9:30 AM", exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect(trigger).toHaveAccessibleName(/9:30 AM/);
+    await expect(panel.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+  } else {
+    await expect(panel.getByRole("button", { name: "Choose timing" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "9:30 AM", exact: true })).toBeVisible();
+    await expect(panel.getByRole("menu")).toHaveCount(0);
+  }
 });
 
 test("limits bookable dates to a rolling 40-day window", async ({ page }) => {
@@ -398,6 +446,93 @@ test("supports arrow-key tab navigation", async ({ page }) => {
   await expect(tablist.getByRole("tab", { name: "Direct contact" })).toBeFocused();
 });
 
+test("shortens the direct contact form only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/contact");
+  await page.getByRole("tab", { name: "Direct contact" }).click();
+  const form = page.locator("form.contact-tabs-inner");
+  await expect(form).toBeVisible();
+  const metrics = await form.evaluate((element) => {
+    const textarea = element.querySelector("textarea");
+    const button = element.querySelector('button[type="submit"]');
+    const inputs = [...element.querySelectorAll('input:not([name="website"])')];
+    return {
+      formHeight: Math.round(element.getBoundingClientRect().height),
+      textareaHeight: textarea ? Math.round(textarea.getBoundingClientRect().height) : 0,
+      inputHeights: inputs.map((input) => Math.round(input.getBoundingClientRect().height)),
+      buttonHeight: button ? Math.round(button.getBoundingClientRect().height) : 0,
+    };
+  });
+
+  if (testInfo.project.name === "mobile") {
+    expect(metrics.formHeight).toBeLessThanOrEqual(410);
+    expect(metrics.textareaHeight).toBeLessThanOrEqual(120);
+    expect(metrics.inputHeights.every((height) => height >= 44 && height <= 46)).toBe(true);
+    expect(metrics.buttonHeight).toBe(44);
+  } else {
+    expect(metrics.formHeight).toBeGreaterThanOrEqual(426);
+    expect(metrics.textareaHeight).toBeGreaterThanOrEqual(176);
+    expect(metrics.inputHeights.every((height) => height === 56)).toBe(true);
+    expect(metrics.buttonHeight).toBe(48);
+  }
+});
+
+test("uses smaller direct contact typography only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/contact");
+  await page.getByRole("tab", { name: "Direct contact" }).click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("heading", { name: "Get in touch" })).toBeVisible();
+
+  const typography = await panel.evaluate((element) => {
+    const labelIds = ["direct-name", "direct-email", "direct-message"];
+    const labels = labelIds.map((id) => {
+      const label = element.querySelector(`label[for="${id}"]`);
+      return label ? Number.parseFloat(getComputedStyle(label).fontSize) : 0;
+    });
+    const input = element.querySelector("#direct-name");
+    const textarea = element.querySelector("#direct-message");
+    const button = element.querySelector('form button[type="submit"]');
+    return {
+      labels,
+      input: input ? Number.parseFloat(getComputedStyle(input).fontSize) : 0,
+      textarea: textarea ? Number.parseFloat(getComputedStyle(textarea).fontSize) : 0,
+      inputPlaceholder: input ? Number.parseFloat(getComputedStyle(input, "::placeholder").fontSize) : 0,
+      textareaPlaceholder: textarea ? Number.parseFloat(getComputedStyle(textarea, "::placeholder").fontSize) : 0,
+      button: button ? Number.parseFloat(getComputedStyle(button).fontSize) : 0,
+    };
+  });
+
+  if (testInfo.project.name === "mobile") {
+    expect(typography.labels).toEqual([12, 12, 12]);
+    expect(typography.input).toBe(14);
+    expect(typography.textarea).toBe(14);
+    expect(typography.inputPlaceholder).toBe(14);
+    expect(typography.textareaPlaceholder).toBe(14);
+    expect(typography.button).toBe(14);
+  } else {
+    expect(typography.labels).toEqual([13, 13, 13]);
+    expect(typography.input).toBe(14);
+    expect(typography.textarea).toBe(14);
+    expect(typography.inputPlaceholder).toBe(14);
+    expect(typography.textareaPlaceholder).toBe(14);
+    expect(typography.button).toBe(15);
+  }
+});
+
+test("hides the booking intro copy only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/contact");
+  const panel = page.getByRole("tabpanel");
+  const heading = panel.getByRole("heading", { name: "Book a call", exact: true });
+  const description = panel.getByText("Grab 30 minutes with me. We'll talk through what you're building, where you're stuck, and whether I can help.");
+
+  if (testInfo.project.name === "mobile") {
+    await expect(heading).toBeHidden();
+    await expect(description).toBeHidden();
+  } else {
+    await expect(heading).toBeVisible();
+    await expect(description).toBeVisible();
+  }
+});
+
 test("reorders the two contact tabs with a pointer drag", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "Pointer reorder is verified on desktop.");
   await page.goto("/contact");
@@ -463,7 +598,7 @@ test("keeps the contact page responsive and accessible", async ({ page }) => {
   expect(blockingViolations).toEqual([]);
 });
 
-test("prevents mobile browsers from zooming into contact fields", async ({ page }) => {
+test("uses compact text inside mobile contact fields", async ({ page }) => {
   await page.goto("/contact");
   const coarsePointer = await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches);
   test.skip(!coarsePointer, "Touch input is only present in the mobile project.");
@@ -472,5 +607,5 @@ test("prevents mobile browsers from zooming into contact fields", async ({ page 
   const sizes = await page.locator("#direct-name, #direct-email, #direct-message").evaluateAll((fields) =>
     fields.map((field) => Number.parseFloat(getComputedStyle(field).fontSize)),
   );
-  expect(sizes.every((size) => size >= 16)).toBe(true);
+  expect(sizes).toEqual([14, 14, 14]);
 });

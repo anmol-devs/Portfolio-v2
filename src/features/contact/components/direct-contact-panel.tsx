@@ -11,7 +11,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 type FormState = "idle" | "pending" | "success" | "error";
 
 const fieldClass =
-  "mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:h-14 lg:text-sm";
+  "direct-contact-field mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:mt-2 sm:h-14 sm:text-base lg:text-sm";
 
 export function DirectContactPanel({ profile }: { profile: ProfileView }) {
   const [emailLocal, emailDomain] = profile.email.split("@");
@@ -107,10 +107,10 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className="contact-tabs-inner relative grid grid-cols-1 gap-x-5 gap-y-5 rounded-[24px] border border-white/10 p-4 sm:grid-cols-2 sm:p-6"
+        className="contact-tabs-inner relative grid grid-cols-1 gap-x-4 gap-y-3.5 rounded-[24px] border border-white/10 p-3.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-5 sm:p-6"
       >
           <div>
-            <label htmlFor="direct-name" className="block font-geist text-[13px] font-medium text-ink-muted">
+            <label htmlFor="direct-name" className="block font-geist text-xs font-medium text-ink-muted sm:text-[13px]">
               Your name
             </label>
             <input
@@ -125,7 +125,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
             />
           </div>
           <div>
-            <label htmlFor="direct-email" className="block font-geist text-[13px] font-medium text-ink-muted">
+            <label htmlFor="direct-email" className="block font-geist text-xs font-medium text-ink-muted sm:text-[13px]">
               Email address
             </label>
             <input
@@ -141,7 +141,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
             />
           </div>
           <div className="flex flex-col sm:col-span-2">
-            <label htmlFor="direct-message" className="block font-geist text-[13px] font-medium text-ink-muted">
+            <label htmlFor="direct-message" className="block font-geist text-xs font-medium text-ink-muted sm:text-[13px]">
               Message
             </label>
             <textarea
@@ -150,9 +150,9 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
               required
               minLength={20}
               maxLength={5000}
-              rows={6}
+              rows={3}
               placeholder="Write something…"
-              className="mt-2 min-h-44 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base leading-6 text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 lg:text-sm"
+              className="direct-contact-field mt-1.5 min-h-28 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm leading-6 text-ink transition-[border-color] placeholder:text-ink-muted/50 hover:border-white/20 sm:mt-2 sm:min-h-44 sm:py-3 sm:text-base lg:text-sm"
             />
           </div>
           <div className="sm:col-span-2">
@@ -163,7 +163,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
             <button
               type="submit"
               disabled={state === "pending" || state === "success"}
-              className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-ink text-[15px] font-medium text-canvas transition-colors duration-150 hover:bg-ink/90 disabled:cursor-wait disabled:opacity-90"
+              className="relative flex h-11 w-full items-center justify-center overflow-hidden rounded-xl bg-ink text-sm font-medium text-canvas transition-colors duration-150 hover:bg-ink/90 disabled:cursor-wait disabled:opacity-90 sm:h-12 sm:text-[15px]"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
@@ -193,7 +193,7 @@ export function DirectContactPanel({ profile }: { profile: ProfileView }) {
               </AnimatePresence>
             </button>
             {state === "error" && message ? (
-              <p role="alert" className="mt-3 text-sm text-red-400">
+              <p role="alert" className="mt-3 text-xs text-red-400 sm:text-sm">
                 {message}
               </p>
             ) : null}

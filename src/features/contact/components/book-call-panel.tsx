@@ -4,6 +4,8 @@ import Image from "next/image";
 import {
   ArrowLeft,
   CalendarCheck2,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -14,7 +16,7 @@ import {
   Video,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MediaImageView, ProfileView } from "@/features/public-home/types";
 import {
   BOOKING_TIME_SLOTS,
@@ -151,12 +153,15 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
   const viewMonth = viewMonthOverride ?? firstAllowedMonth;
   const selectedDate = selectedDateOverride ?? defaultSelectedDate;
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [timeMenuOpen, setTimeMenuOpen] = useState(false);
   const [step, setStep] = useState<Step>("schedule");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submissionIdRef = useRef("");
+  const timeMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const timeMenuRef = useRef<HTMLDivElement>(null);
 
   const cells = viewMonth ? calendarCells(viewMonth) : [];
   const canGoPrev = Boolean(
@@ -167,6 +172,58 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
   );
   const firstName = profile.name.split(/\s+/)[0] ?? profile.name;
   const bookingFirstName = name.trim().split(/\s+/)[0] || firstName;
+  const selectTime = (time: string) => {
+    setSelectedTime(time);
+    setSubmitError("");
+    setTimeMenuOpen(false);
+  };
+  const handleTimeMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = [...(timeMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setTimeMenuOpen(false);
+      timeMenuButtonRef.current?.focus();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : (Math.max(0, currentIndex) + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[nextIndex]?.focus();
+  };
+
+  useEffect(() => {
+    if (!timeMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && !timeMenuRef.current?.contains(target) && !timeMenuButtonRef.current?.contains(target)) {
+        setTimeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setTimeMenuOpen(false);
+      timeMenuButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    const frame = requestAnimationFrame(() => {
+      const items = timeMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]');
+      const current = items ? [...items].find((item) => item.getAttribute("aria-checked") === "true") ?? items[0] : undefined;
+      current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [timeMenuOpen]);
 
   const changeMonth = (amount: number) => {
     if (!today || !windowEnd || !viewMonth || !firstAllowedMonth || !lastAllowedMonth) return;
@@ -177,6 +234,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
     setViewMonthOverride(next);
     setSelectedDateOverride(nextDate);
     setSelectedTime(null);
+    setTimeMenuOpen(false);
     setSubmitError("");
   };
 
@@ -184,6 +242,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
     if (!today || !windowEnd || !isAvailable(day, today, windowEnd)) return;
     setSelectedDateOverride(day);
     setSelectedTime(null);
+    setTimeMenuOpen(false);
     setSubmitError("");
   };
 
@@ -193,6 +252,7 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
     if (!next) return;
     setStep("schedule");
     setSelectedTime(null);
+    setTimeMenuOpen(false);
     setName("");
     setEmail("");
     setSubmitError("");
@@ -204,14 +264,16 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
   return (
     <div className="grid gap-8 px-4 py-6 min-[360px]:px-5 min-[360px]:py-7 sm:px-7 sm:py-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-9 lg:py-9">
       <div className="flex flex-col">
-        <h2 className="font-geist text-[clamp(2.1rem,3vw,2.9rem)] font-semibold leading-none tracking-[-0.045em] text-ink">
-          Book a call
-        </h2>
-        <p className="mt-4 max-w-[34ch] text-sm leading-6 text-ink-muted sm:text-base">
-          Grab 30 minutes with me. We&apos;ll talk through what you&apos;re building, where you&apos;re stuck, and whether I can help.
-        </p>
+        <div className="hidden md:block">
+          <h2 className="font-geist text-[clamp(2.1rem,3vw,2.9rem)] font-semibold leading-none tracking-[-0.045em] text-ink">
+            Book a call
+          </h2>
+          <p className="mt-4 max-w-[34ch] text-sm leading-6 text-ink-muted sm:text-base">
+            Grab 30 minutes with me. We&apos;ll talk through what you&apos;re building, where you&apos;re stuck, and whether I can help.
+          </p>
+        </div>
 
-        <div className="mt-7 flex items-center gap-3">
+        <div className="flex items-center gap-3 md:mt-7">
           {portrait && !portraitFailed ? (
             <Image
               src={portrait.src}
@@ -356,19 +418,72 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                 </div>
 
                 <div className="md:border-l md:border-white/10 md:pl-5">
-                  <p className="font-geist text-[13px] font-medium text-ink-muted">
+                  <p className="hidden font-geist text-[13px] font-medium text-ink-muted md:block">
                     {formatSelectedDate(selectedDate)}
                   </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
+                  <div className="relative mt-3 md:hidden">
+                    <button
+                      ref={timeMenuButtonRef}
+                      type="button"
+                      onClick={() => setTimeMenuOpen((open) => !open)}
+                      onKeyDown={(event) => {
+                        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                          event.preventDefault();
+                          setTimeMenuOpen(true);
+                        }
+                      }}
+                      aria-label={selectedTime ? `Choose timing, selected ${selectedTime}` : "Choose timing"}
+                      aria-haspopup="menu"
+                      aria-expanded={timeMenuOpen}
+                      aria-controls="booking-time-menu"
+                      className="flex h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-left text-sm font-medium text-ink transition-colors hover:border-white/20"
+                    >
+                      <span className={selectedTime ? "text-ink" : "text-ink-muted"}>
+                        {selectedTime ?? "Choose timing"}
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={cn("size-4 shrink-0 text-ink-muted transition-transform duration-200", timeMenuOpen && "rotate-180")}
+                      />
+                    </button>
+                    <AnimatePresence>
+                      {timeMenuOpen ? (
+                        <motion.div
+                          ref={timeMenuRef}
+                          id="booking-time-menu"
+                          role="menu"
+                          aria-label="Choose timing"
+                          onKeyDown={handleTimeMenuKeyDown}
+                          initial={{ opacity: 0, y: 5, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                          transition={{ duration: 0.16, ease: EASE }}
+                          className="absolute inset-x-0 bottom-full z-40 mb-2 rounded-xl border border-line bg-surface p-1 shadow-[0_18px_50px_rgba(0,0,0,0.65)]"
+                        >
+                          {BOOKING_TIME_SLOTS.map((time) => (
+                            <button
+                              key={time}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={selectedTime === time}
+                              onClick={() => selectTime(time)}
+                              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm text-ink outline-none transition-colors hover:bg-white/[0.055] focus:bg-white/[0.055]"
+                            >
+                              <span>{time}</span>
+                              {selectedTime === time ? <Check aria-hidden="true" className="size-4 text-focus" /> : null}
+                            </button>
+                          ))}
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
+                  </div>
+                  <div className="mt-3 hidden grid-cols-2 gap-2 md:grid md:grid-cols-1">
                     {BOOKING_TIME_SLOTS.map((time) => (
                       <button
                         key={time}
                         type="button"
                         aria-pressed={selectedTime === time}
-                        onClick={() => {
-                          setSelectedTime(time);
-                          setSubmitError("");
-                        }}
+                        onClick={() => selectTime(time)}
                         className={cn(
                           "h-10 rounded-lg border text-sm font-medium tabular-nums transition-colors",
                           selectedTime === time
@@ -383,7 +498,10 @@ export function BookCallPanel({ profile, portrait }: { profile: ProfileView; por
                   <button
                     type="button"
                     disabled={!selectedTime}
-                    onClick={() => setStep("details")}
+                    onClick={() => {
+                      setTimeMenuOpen(false);
+                      setStep("details");
+                    }}
                     className="mt-4 h-10 w-full rounded-lg bg-ink text-sm font-medium text-canvas transition-opacity disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     Next

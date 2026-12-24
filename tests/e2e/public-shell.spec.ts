@@ -1212,8 +1212,18 @@ test("keeps the footer in the homepage column and clear of the dock", async ({ p
     if (testInfo.project.name === "desktop") {
       const rowCenters = [emailBox, bookingBox, madeBox].map((box) => box!.y + box!.height / 2);
       expect(Math.max(...rowCenters) - Math.min(...rowCenters)).toBeLessThan(1);
+      expect(emailBox!.height).toBeCloseTo(44, 0);
+      expect(bookingBox!.height).toBeCloseTo(44, 0);
       expect(bookingBox!.x - (emailBox!.x + emailBox!.width)).toBeGreaterThanOrEqual(16);
       expect(madeBox!.x - (bookingBox!.x + bookingBox!.width)).toBeGreaterThanOrEqual(16);
+    } else {
+      expect(bookingBox!.y).toBeGreaterThan(emailBox!.y);
+      expect(madeBox!.y).toBeGreaterThan(bookingBox!.y);
+      expect(emailBox!.height).toBeCloseTo(32, 0);
+      expect(bookingBox!.height).toBeCloseTo(32, 0);
+      expect(bookingBox!.y - (emailBox!.y + emailBox!.height)).toBeCloseTo(2, 0);
+      expect(emailBox!.y - (lineBox!.y + lineBox!.height)).toBeCloseTo(26, 0);
+      expect(madeBox!.y - (bookingBox!.y + bookingBox!.height)).toBeCloseTo(16, 0);
     }
     expect(Math.max(madeBox!.y + madeBox!.height, emailBox!.y + emailBox!.height)).toBeLessThanOrEqual(dockBox!.y - 10);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);

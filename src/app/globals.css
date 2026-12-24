@@ -1956,7 +1956,7 @@
 }
 
 @media (pointer: coarse) {
-  :where(input:not([type="hidden"]), textarea, select) {
+  :where(input:not([type="hidden"]), textarea, select):not(.direct-contact-field) {
     font-size: 16px;
   }
 }
