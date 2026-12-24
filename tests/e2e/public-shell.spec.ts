@@ -572,6 +572,88 @@ test("navigates between adjacent project case studies", async ({ page }) => {
   await expect(page.locator("[data-detail-tools]:visible")).toHaveText("React · Node.js · MongoDB · Redis · Tailwind CSS");
 });
 
+test("places the project hero image above its content only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/projects/crodonian");
+  const header = page.locator("[data-project-detail] header");
+  await expect(header).toBeVisible();
+  const layout = await header.evaluate((element) => {
+    const content = element.firstElementChild;
+    const image = element.lastElementChild;
+    if (!content || !image) return null;
+    const contentBox = content.getBoundingClientRect();
+    const imageBox = image.getBoundingClientRect();
+    const galleryBox = document.querySelector('[data-project-detail] section[aria-label$="interface views"] figure > div')?.getBoundingClientRect() ?? null;
+    return {
+      content: { top: contentBox.top, bottom: contentBox.bottom, left: contentBox.left, right: contentBox.right },
+      image: { top: imageBox.top, bottom: imageBox.bottom, left: imageBox.left, right: imageBox.right, width: imageBox.width, height: imageBox.height },
+      gallery: galleryBox ? { left: galleryBox.left, width: galleryBox.width, height: galleryBox.height } : null,
+    };
+  });
+  expect(layout).not.toBeNull();
+
+  if (testInfo.project.name === "mobile") {
+    expect(layout!.image.bottom).toBeLessThanOrEqual(layout!.content.top + 1);
+    expect(layout!.image.top).toBeLessThan(layout!.content.top);
+    expect(layout!.gallery).not.toBeNull();
+    expect(layout!.image.width).toBeCloseTo(342, 0);
+    expect(layout!.image.height).toBeCloseTo(256.5, 0);
+    expect(layout!.image.left).toBeCloseTo(layout!.gallery!.left, 0);
+    expect(layout!.image.width).toBeCloseTo(layout!.gallery!.width, 0);
+    expect(layout!.image.height).toBeCloseTo(layout!.gallery!.height, 0);
+  } else {
+    expect(layout!.content.right).toBeLessThanOrEqual(layout!.image.left + 1);
+    expect(layout!.content.top).toBeLessThan(layout!.image.bottom);
+    expect(layout!.image.width).toBeCloseTo(320, 0);
+    expect(layout!.image.height).toBeCloseTo(200, 0);
+  }
+});
+
+test("matches the reference mobile gallery frame inset and spacing without changing desktop", async ({ page }, testInfo) => {
+  await page.goto("/projects/crodonian");
+  const section = page.locator('[data-project-detail] section[aria-label$="interface views"]');
+  const figures = section.locator("figure");
+  await expect(figures).toHaveCount(2);
+  const metrics = await section.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const items = [...element.querySelectorAll("figure")];
+    const frames = items.map((item) => item.firstElementChild?.getBoundingClientRect() ?? null);
+    const caption = items[0]?.querySelector("figcaption");
+    const container = element.parentElement;
+    return {
+      paddingLeft: style.paddingLeft,
+      paddingRight: style.paddingRight,
+      rowGap: style.rowGap,
+      captionMarginTop: caption ? getComputedStyle(caption).marginTop : null,
+      containerPaddingLeft: container ? getComputedStyle(container).paddingLeft : null,
+      first: frames[0] ? { top: frames[0].top, bottom: frames[0].bottom, left: frames[0].left, right: frames[0].right, width: frames[0].width, height: frames[0].height } : null,
+      second: frames[1] ? { top: frames[1].top, bottom: frames[1].bottom, left: frames[1].left, right: frames[1].right, width: frames[1].width, height: frames[1].height } : null,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+
+  expect(metrics.first).not.toBeNull();
+  expect(metrics.second).not.toBeNull();
+  expect(metrics.overflow).toBe(false);
+
+  if (testInfo.project.name === "mobile") {
+    expect(metrics.paddingLeft).toBe("8px");
+    expect(metrics.paddingRight).toBe("8px");
+    expect(metrics.rowGap).toBe("24px");
+    expect(metrics.captionMarginTop).toBe("8px");
+    expect(parseFloat(metrics.containerPaddingLeft ?? "0") + parseFloat(metrics.paddingLeft)).toBe(24);
+    expect(metrics.first!.width).toBeCloseTo(342, 0);
+    expect(metrics.first!.height).toBeCloseTo(256.5, 0);
+    expect(metrics.first!.bottom).toBeLessThan(metrics.second!.top);
+  } else {
+    expect(metrics.paddingLeft).toBe("0px");
+    expect(metrics.paddingRight).toBe("0px");
+    expect(metrics.rowGap).toBe("32px");
+    expect(metrics.captionMarginTop).toBe("12px");
+    expect(metrics.first!.top).toBeCloseTo(metrics.second!.top, 0);
+    expect(metrics.first!.right).toBeLessThanOrEqual(metrics.second!.left + 1);
+  }
+});
+
 test("keeps the mobile glass folder inside the viewport", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Mobile-only file row behavior.");
   for (const width of [390, 320]) {
@@ -840,6 +922,66 @@ test("drags the glass lens with touch on mobile", async ({ page, context }, test
   await expect(navigation.locator("[aria-current]")).toHaveCount(1);
   await expect(navigation).toHaveAttribute("data-active-index", "1");
   await expect(host).toHaveCSS("transform", "none", { timeout: 3000 });
+});
+
+test("shrinks the dock while scrolling down and restores it on scroll up only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  await expect(navigation).toBeVisible();
+  await page.waitForTimeout(500);
+  const measure = () => navigation.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const matrix = style.transform === "none" ? null : new DOMMatrixReadOnly(style.transform);
+    const rect = element.getBoundingClientRect();
+    const fade = document.querySelector<HTMLElement>("[data-scroll-fade-edge]")?.getBoundingClientRect() ?? null;
+    return {
+      compact: element.dataset.compact,
+      scaleX: matrix ? Math.hypot(matrix.a, matrix.b) : 1,
+      scaleY: matrix ? Math.hypot(matrix.c, matrix.d) : 1,
+      width: rect.width,
+      height: rect.height,
+      top: rect.top,
+      bottom: rect.bottom,
+      centerX: rect.left + rect.width / 2,
+      fadeTop: fade?.top ?? null,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+
+  const before = await measure();
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  await page.waitForTimeout(450);
+  const down = await measure();
+  await page.evaluate(() => window.scrollBy({ top: -120, behavior: "instant" }));
+  await page.waitForTimeout(450);
+  const up = await measure();
+
+  if (testInfo.project.name === "mobile") {
+    expect(down.compact).toBe("true");
+    expect(down.scaleX).toBeCloseTo(0.9, 2);
+    expect(down.scaleY).toBeCloseTo(0.9, 2);
+    expect(down.width / before.width).toBeCloseTo(0.9, 2);
+    expect(down.height / before.height).toBeCloseTo(0.9, 2);
+    expect(down.width / down.height).toBeCloseTo(before.width / before.height, 2);
+    expect(Math.abs(down.bottom - before.bottom)).toBeLessThanOrEqual(1);
+    expect(Math.abs(down.centerX - before.centerX)).toBeLessThanOrEqual(1);
+    expect(down.fadeTop).not.toBeNull();
+    expect(Math.abs((down.fadeTop ?? 0) - down.top)).toBeLessThanOrEqual(1);
+    expect(down.overflow).toBe(false);
+
+    expect(up.compact).toBe("false");
+    expect(up.scaleX).toBeCloseTo(1, 2);
+    expect(up.width).toBeCloseTo(before.width, 0);
+    expect(up.height).toBeCloseTo(before.height, 0);
+    expect(Math.abs((up.fadeTop ?? 0) - up.top)).toBeLessThanOrEqual(1);
+  } else {
+    expect(down.compact).toBe("false");
+    expect(down.scaleX).toBeCloseTo(1, 2);
+    expect(down.width).toBeCloseTo(before.width, 0);
+    expect(down.height).toBeCloseTo(before.height, 0);
+    expect(up.compact).toBe("false");
+    expect(up.width).toBeCloseTo(before.width, 0);
+  }
 });
 
 test("opens the reference glass lens on press", async ({ page }, testInfo) => {

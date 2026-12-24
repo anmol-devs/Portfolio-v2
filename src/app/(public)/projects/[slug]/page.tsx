@@ -88,7 +88,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </Link>
 
         <header className="mt-10 grid items-center gap-8 md:mt-14 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-12">
-          <div className="max-w-[26rem]">
+          <div className="order-2 max-w-[26rem] md:order-1">
             <h1 className="font-geist text-[2.14rem] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-ink">
               {project.title}.{" "}<span className="font-normal text-ink-muted"><RichText value={project.caseStudy.taglineRich} emphasisClassName="text-ink" /></span>
             </h1>
@@ -106,7 +106,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
 
           <ViewTransition name={`project-${project.id}`} share="project-morph" default="none">
-            <div className="relative aspect-[8/5] overflow-hidden rounded-[1.1rem] border border-white/15 bg-canvas shadow-[0_20px_50px_-40px_rgba(0,0,0,0.95)]">
+            <div className="order-1 relative mx-2 aspect-[4/3] overflow-hidden rounded-[1.1rem] border border-white/15 bg-canvas shadow-[0_20px_50px_-40px_rgba(0,0,0,0.95)] md:order-2 md:mx-0 md:aspect-[8/5]">
               <ProjectCover project={project} sizes="(max-width: 1024px) 100vw, 352px" priority />
               <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
             </div>
@@ -115,7 +115,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
         <section
           aria-label={`${project.title} interface views`}
-          className="mt-16 grid gap-x-3 gap-y-8 sm:grid-cols-2 lg:relative lg:left-1/2 lg:w-[min(82rem,calc(100vw-4rem))] lg:-translate-x-1/2"
+          className="mt-16 grid gap-x-3 gap-y-6 px-2 sm:grid-cols-2 sm:gap-y-8 sm:px-0 lg:relative lg:left-1/2 lg:w-[min(82rem,calc(100vw-4rem))] lg:-translate-x-1/2"
         >
           {project.caseStudy.imageCaptions.slice(0, 2).map((caption, index) => (
             <figure key={caption} className="group min-w-0">
@@ -127,7 +127,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 />
                 <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
               </div>
-              <figcaption className="mt-3 text-sm leading-6 text-ink-muted">
+              <figcaption className="mt-2 text-sm leading-6 text-ink-muted sm:mt-3">
                 <RichText value={project.caseStudy.imageCaptionsRich[index] ?? caption} emphasisClassName="font-medium text-ink" />
               </figcaption>
             </figure>

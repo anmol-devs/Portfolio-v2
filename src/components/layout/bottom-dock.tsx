@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { dockItems, type DockItem } from "@/config/navigation";
 import { DockGlyph } from "@/components/layout/dock-glyph";
 import { GlassLens } from "@/components/liquid-glass/glass-lens";
+import { DOCK_MOBILE_COMPACT_SCALE, DOCK_MOBILE_QUERY, DOCK_SCALE_CHANGE_EVENT } from "@/lib/dock-scale";
+
+const SCROLL_DIRECTION_THRESHOLD = 8;
 
 function isCurrent(item: DockItem, pathname: string, hash: string) {
   if (item.sectionHash) return pathname === "/" && hash === item.sectionHash;
@@ -20,6 +23,7 @@ export function BottomDock() {
   const [hash, setHash] = useState("");
   const [intent, setIntent] = useState<{ index: number; sourcePathname: string; targetPathname: string } | null>(null);
   const [lensReady, setLensReady] = useState(false);
+  const [compact, setCompact] = useState(false);
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const routeIndex = dockItems.findIndex((item) => isCurrent(item, pathname, hash));
   const activeIndex = intent && (pathname === intent.sourcePathname || pathname === intent.targetPathname)
@@ -50,6 +54,68 @@ export function BottomDock() {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mobile = window.matchMedia(DOCK_MOBILE_QUERY);
+    let compactNow = false;
+    let lastY = Math.max(0, window.scrollY || 0);
+    let distance = 0;
+
+    const apply = (next: boolean) => {
+      if (compactNow === next) return;
+      compactNow = next;
+      setCompact(next);
+      window.dispatchEvent(new Event(DOCK_SCALE_CHANGE_EVENT));
+    };
+
+    const onScroll = () => {
+      if (!mobile.matches) {
+        distance = 0;
+        lastY = Math.max(0, window.scrollY || 0);
+        apply(false);
+        return;
+      }
+      const y = Math.max(0, window.scrollY || 0);
+      const delta = y - lastY;
+      lastY = y;
+      if (y <= 0) {
+        distance = 0;
+        apply(false);
+        return;
+      }
+      if (delta === 0) return;
+      if (delta < 0 && compactNow) {
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (y >= maxY) {
+          distance = 0;
+          return;
+        }
+      }
+      if (distance !== 0 && Math.sign(distance) !== Math.sign(delta)) distance = 0;
+      distance += delta;
+      if (distance >= SCROLL_DIRECTION_THRESHOLD) {
+        distance = 0;
+        apply(true);
+      } else if (distance <= -SCROLL_DIRECTION_THRESHOLD) {
+        distance = 0;
+        apply(false);
+      }
+    };
+
+    const onViewportChange = () => {
+      distance = 0;
+      lastY = Math.max(0, window.scrollY || 0);
+      if (!mobile.matches) apply(false);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    mobile.addEventListener("change", onViewportChange);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      mobile.removeEventListener("change", onViewportChange);
+    };
+  }, []);
+
   useEffect(() => () => {
     if (intentTimer.current) clearTimeout(intentTimer.current);
   }, []);
@@ -74,9 +140,11 @@ export function BottomDock() {
       <nav
         aria-label="Primary"
         data-dock="liquid"
+        data-compact={compact ? "true" : "false"}
         data-active={activeIndex >= 0 ? "true" : "false"}
         data-active-index={activeIndex}
-        className="flex items-center justify-center"
+        className="flex origin-bottom items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={compact ? { transform: `scale(${DOCK_MOBILE_COMPACT_SCALE})` } : undefined}
       >
         <div
           data-glass-host

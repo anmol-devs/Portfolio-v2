@@ -73,10 +73,16 @@ function cornerOf(el: Element, w: number, h: number) {
 
 /** The uniform CSS scale on an element, exact at rest and while transformed. */
 function transformScale(el: HTMLElement) {
-  const transform = getComputedStyle(el).transform
-  if (!transform || transform === 'none') return { x: 1, y: 1 }
-  const matrix = new DOMMatrixReadOnly(transform)
-  return { x: Math.hypot(matrix.a, matrix.b), y: Math.hypot(matrix.c, matrix.d) }
+  let x = 1
+  let y = 1
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const transform = getComputedStyle(node).transform
+    if (!transform || transform === 'none') continue
+    const matrix = new DOMMatrixReadOnly(transform)
+    x *= Math.hypot(matrix.a, matrix.b)
+    y *= Math.hypot(matrix.c, matrix.d)
+  }
+  return { x, y }
 }
 
 const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()

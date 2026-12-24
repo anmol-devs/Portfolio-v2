@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { DOCK_SCALE_CHANGE_EVENT, DOCK_SCALE_TRACK_MS } from "@/lib/dock-scale";
 import { bottomScrollFade } from "@/lib/scroll-fade";
 
 const DOCK_SELECTOR = 'nav[data-dock="liquid"]';
@@ -36,6 +37,8 @@ export function ScrollFadeEdge() {
     let settleFrame = 0;
     let settleFrom = 0;
     let settleStart = 0;
+    let bandSyncFrame = 0;
+    let bandSyncUntil = 0;
     let initialized = false;
 
     const readBandHeight = () => {
@@ -108,6 +111,24 @@ export function ScrollFadeEdge() {
       updateAmount(animate);
     };
 
+    const syncBandHeight = () => {
+      bandSyncFrame = 0;
+      const next = readBandHeight();
+      if (Math.abs(next - bandHeight) > 0.01) {
+        bandHeight = next;
+        overlay.style.setProperty("--scroll-fade-height", `${bandHeight}px`);
+        updateAmount(false);
+      }
+      if (performance.now() < bandSyncUntil) {
+        bandSyncFrame = window.requestAnimationFrame(syncBandHeight);
+      }
+    };
+
+    const onDockScaleChange = () => {
+      bandSyncUntil = performance.now() + (reducedMotion.matches ? 0 : DOCK_SCALE_TRACK_MS);
+      if (!bandSyncFrame) bandSyncFrame = window.requestAnimationFrame(syncBandHeight);
+    };
+
     const onScroll = () => updateAmount(false);
     const onResize = () => updateLayout(initialized);
 
@@ -117,6 +138,7 @@ export function ScrollFadeEdge() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     window.visualViewport?.addEventListener("resize", onResize);
+    window.addEventListener(DOCK_SCALE_CHANGE_EVENT, onDockScaleChange);
 
     const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(onResize) : null;
     resizeObserver?.observe(document.body);
@@ -127,8 +149,10 @@ export function ScrollFadeEdge() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener(DOCK_SCALE_CHANGE_EVENT, onDockScaleChange);
       resizeObserver?.disconnect();
       cancelSettle();
+      if (bandSyncFrame) window.cancelAnimationFrame(bandSyncFrame);
       overlay.style.removeProperty("--scroll-fade-bottom");
       overlay.style.removeProperty("--scroll-fade-height");
       delete overlay.dataset.active;
