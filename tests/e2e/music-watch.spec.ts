@@ -422,7 +422,8 @@ test("keeps desktop dimensions fixed and mobile width stable while lyrics expand
     expect(lyricAlignment).not.toBeNull();
     expect(Math.abs(lyricAlignment!.lyricCenter - lyricAlignment!.textCenter)).toBeLessThan(2);
   } else {
-    expect(playerAfter!.width).toBeGreaterThanOrEqual(342);
+    expect(playerAfter!.width).toBeGreaterThanOrEqual(305);
+    expect(playerAfter!.width).toBeLessThanOrEqual(314);
     expect(playerAfter!.height).toBeGreaterThan(playerBefore!.height + 4);
     expect(titleBox!.y - playerAfter!.y).toBeLessThan(titleBefore!.y - playerBefore!.y - 8);
     expect(panelBox!.y).toBeGreaterThan(artistBox!.y + artistBox!.height - 1);
@@ -493,9 +494,10 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
     } else {
       expect(mobileWatchBox!.y).toBeGreaterThan(mobilePlayerBox!.y + mobilePlayerBox!.height);
     }
-    if (width === 390) expect(mobilePlayerBox!.width).toBeGreaterThanOrEqual(342);
-    if (width === 390) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(346);
-    if (width === 320) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(300);
+    if (width === 390) expect(mobilePlayerBox!.width).toBeGreaterThanOrEqual(305);
+    if (width === 390) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(314);
+    if (width === 320) expect(mobilePlayerBox!.width).toBeGreaterThanOrEqual(240);
+    if (width === 320) expect(mobilePlayerBox!.width).toBeLessThanOrEqual(263);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }
 

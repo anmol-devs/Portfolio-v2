@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { DEFAULT_HERO_ROTATING_ROLES, DEFAULT_HIRE_LABEL } from "@/config/hero";
 import { DEFAULT_ABOUT_TITLE, getDefaultHomepageCopy } from "@/config/homepage-copy";
 import { connectDB } from "@/server/db/connection";
-import { Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { Experience, MediaAsset, MusicTrack, Project, SiteSettings, SocialLink, TechStackItem, Testimonial } from "@/server/db/models";
 import { DEFAULT_MUSIC_INTRO, DEFAULT_MUSIC_TITLE } from "@/config/music";
 import { buildMusicPlaylists } from "@/features/public-home/music-player-logic";
 import { legacyMusicIntroRichText, legacyProjectCaptionRichText, legacyProjectParagraphRichText, normalizeRichText } from "@/lib/rich-text";
@@ -21,6 +21,7 @@ import type {
   ResumePageData,
   SiteView,
   TechnologyView,
+  TestimonialView,
 } from "@/features/public-home/types";
 import { siteConfig } from "@/config/site";
 import { getGitHubActivityView } from "@/server/github/queries";
@@ -312,6 +313,36 @@ export async function getExperiencesView(): Promise<ExperienceView[]> {
   }));
 }
 
+export async function getTestimonialsView(): Promise<TestimonialView[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(PORTFOLIO_CACHE_TAGS.testimonials, PORTFOLIO_CACHE_TAGS.media);
+
+  await connectDB();
+
+  const testimonials = await Testimonial.find({ isVisible: true })
+    .sort({ order: 1, createdAt: 1 })
+    .lean();
+  const avatarIds = testimonials
+    .map((testimonial) => testimonial.avatarMediaId)
+    .filter((id): id is Types.ObjectId => Boolean(id));
+  const media = avatarIds.length
+    ? await MediaAsset.find({ _id: { $in: avatarIds }, status: "active", kind: "image" })
+        .select({ url: 1, width: 1, height: 1, altText: 1 })
+        .lean()
+    : [];
+  const mediaById = new Map(media.map((asset) => [asset._id.toString(), asset]));
+
+  return testimonials.map((testimonial) => ({
+    id: testimonial._id.toString(),
+    authorName: testimonial.authorName,
+    authorRole: testimonial.authorRole?.trim() || undefined,
+    authorCompany: testimonial.authorCompany?.trim() || undefined,
+    quoteRich: normalizeRichText(toRichTextSpans(testimonial.quoteRich)),
+    avatar: resolveMediaImage(mediaById, testimonial.avatarMediaId),
+  }));
+}
+
 export async function getMusicPlaylistsView(): Promise<MusicPlaylistView[]> {
   "use cache";
   cacheLife("max");
@@ -385,11 +416,12 @@ export async function getMusicLyricsView(id: string): Promise<MusicLyricLine[] |
 }
 
 export async function getHomePageData(): Promise<HomePageData> {
-  const [site, projects, experiences, music] = await Promise.all([
+  const [site, projects, experiences, music, testimonials] = await Promise.all([
     getSiteView(),
     getFeaturedProjectsView(),
     getExperiencesView(),
     getMusicPlaylistsView(),
+    getTestimonialsView(),
   ]);
 
   const githubUsername =
@@ -404,5 +436,6 @@ export async function getHomePageData(): Promise<HomePageData> {
     experiences,
     githubActivity,
     music,
+    testimonials,
   };
 }

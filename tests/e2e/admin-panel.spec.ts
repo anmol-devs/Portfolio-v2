@@ -49,6 +49,7 @@ test("navigates the admin shell, dashboard ranges, and analytics views", async (
   const topNav = page.getByRole("navigation", { name: "Admin sections" });
   await expect(topNav).toBeVisible();
   await expect(topNav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+  await expect(topNav.getByRole("link", { name: "Testimonials" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Site readiness" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Page views", exact: true })).toBeVisible();
   if (testInfo.project.name === "desktop") {
@@ -692,6 +693,167 @@ test("creates a hidden language and a default track with duration-filtered LRC l
   }
 });
 
+test("creates, reorders, hides, protects the avatar reference, and double-approval deletes a testimonial", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Testimonial CRUD mutation flow runs once on desktop.");
+  test.slow();
+  const db = await connectAdminTestDb();
+  const suffix = uniqueTestSuffix("testimonial");
+  const authorName = `E2E Author ${suffix}`;
+  const secondAuthor = `E2E Second ${suffix}`;
+  const mediaFileName = `e2e-avatar-${suffix}.png`;
+  const now = new Date();
+  const templateAsset = await db.collection("mediaassets").findOne({ status: "active", kind: "image" });
+  const mediaInsert = await db.collection("mediaassets").insertOne({
+    kind: "image",
+    provider: "vercel-blob",
+    storageKey: `portfolio_e2e/testimonials/${mediaFileName}`,
+    url: templateAsset?.url ?? "https://example.com/e2e-avatar.png",
+    fileName: mediaFileName,
+    mimeType: templateAsset?.mimeType ?? "image/png",
+    sizeBytes: templateAsset?.sizeBytes ?? 1024,
+    width: templateAsset?.width ?? 400,
+    height: templateAsset?.height ?? 400,
+    altText: "E2E testimonial avatar",
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  try {
+    await page.goto("/admin/testimonials/new");
+    await expect(page.getByRole("heading", { level: 1, name: "New testimonial." })).toBeVisible();
+    await page.locator("#authorName").fill(authorName);
+    await page.locator("#authorRole").fill("Product Lead");
+    await page.locator("#authorCompany").fill("Acme Studio");
+
+    const editor = page.getByRole("textbox", { name: "Testimonial quote" });
+    await editor.fill(`Working with Anmol brought rare clarity and steady delivery ${suffix}.`);
+    const selectedText = await editor.evaluate((root) => {
+      const target = "clarity";
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode() as Text | null;
+      while (node) {
+        const parent = node.parentElement;
+        if (parent && !parent.closest("[data-rich-marks]")) {
+          const start = node.textContent?.indexOf(target) ?? -1;
+          if (start >= 0) {
+            (root as HTMLElement).focus();
+            const range = document.createRange();
+            range.setStart(node, start);
+            range.setEnd(node, start + target.length);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            document.dispatchEvent(new Event("selectionchange"));
+            return target;
+          }
+        }
+        node = walker.nextNode() as Text | null;
+      }
+      return "";
+    });
+    expect(selectedText).toBe("clarity");
+
+    const toolbar = page.getByRole("toolbar", { name: "Testimonial quote formatting" });
+    await expect(toolbar.getByRole("button", { name: "Highlight selection" })).toBeEnabled();
+    await toolbar.getByRole("button", { name: "Highlight selection" }).click();
+    await expect.poll(async () => editor.evaluate((root) => (
+      [...root.querySelectorAll("[data-rich-marks]")].some((span) => span.textContent === "clarity" && (span.getAttribute("data-rich-marks") ?? "").includes("emphasis"))
+    ))).toBe(true);
+    await expect(toolbar.getByRole("button", { name: "Dashed underline selection" })).toBeEnabled();
+    await toolbar.getByRole("button", { name: "Dashed underline selection" }).click();
+    await expect.poll(async () => editor.evaluate((root) => (
+      [...root.querySelectorAll("[data-rich-marks]")].some((span) => span.textContent === "clarity" && (span.getAttribute("data-rich-marks") ?? "").includes("underline"))
+    ))).toBe(true);
+
+    const avatarSelect = page.getByRole("combobox", { name: "Author avatar image" });
+    await avatarSelect.click();
+    const avatarList = page.getByRole("listbox", { name: "Author avatar image" });
+    const avatarOption = avatarList.getByRole("option", { name: new RegExp(mediaFileName) });
+    await expect(avatarOption).toBeVisible();
+    await avatarOption.click();
+    await expect(avatarSelect).toContainText(mediaFileName);
+
+    await page.getByRole("button", { name: "Create testimonial" }).click();
+    await expect(page).toHaveURL(/\/admin\/testimonials\/[a-f0-9]{24}\/edit$/, { timeout: 15_000 });
+    const createdId = page.url().match(/\/admin\/testimonials\/([a-f0-9]{24})\/edit$/)?.[1];
+    expect(createdId).toBeTruthy();
+
+    const created = await db.collection("testimonials").findOne({ authorName });
+    expect(created).not.toBeNull();
+    expect(created?.authorRole).toBe("Product Lead");
+    expect(created?.authorCompany).toBe("Acme Studio");
+    expect(created?.avatarMediaId?.toString()).toBe(mediaInsert.insertedId.toString());
+    expect(created?.isVisible).toBe(true);
+    expect(created?.quoteRich).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: "clarity", marks: expect.arrayContaining(["emphasis", "underline"]) }),
+    ]));
+
+    const secondInsert = await db.collection("testimonials").insertOne({
+      authorName: secondAuthor,
+      quote: "Second testimonial quote for ordering verification.",
+      quoteRich: [{ text: "Second testimonial quote for ordering verification.", marks: [] }],
+      isVisible: false,
+      order: Number(created?.order ?? 0) + 1,
+      createdAt: new Date(now.getTime() + 1000),
+      updatedAt: new Date(now.getTime() + 1000),
+    });
+    expect(secondInsert.insertedId).toBeTruthy();
+
+    await page.goto("/admin/testimonials");
+    await expect(page.getByRole("heading", { level: 1, name: "Testimonials." })).toBeVisible();
+    await expect(page.getByRole("link", { name: authorName })).toBeVisible();
+    await expect(page.getByRole("link", { name: secondAuthor })).toBeVisible();
+    const moveSecondUp = page.getByRole("button", { name: `Move ${secondAuthor} up` });
+    await expect(moveSecondUp).toBeEnabled();
+    await moveSecondUp.click();
+    await expect.poll(async () => {
+      const [first, second] = await Promise.all([
+        db.collection("testimonials").findOne({ authorName }),
+        db.collection("testimonials").findOne({ authorName: secondAuthor }),
+      ]);
+      return Boolean(first && second && Number(second.order) < Number(first.order));
+    }).toBe(true);
+
+    await page.goto("/");
+    const publicCard = page.locator("#testimonials article").filter({ hasText: authorName });
+    await publicCard.scrollIntoViewIfNeeded();
+    await expect(publicCard).toBeVisible();
+    await expect(publicCard.getByRole("img", { name: "E2E testimonial avatar" })).toBeVisible();
+    await expect(publicCard.locator(".prose-emphasis")).toContainText("clarity");
+    await expect(publicCard.locator("span.underline")).toContainText("clarity");
+
+    await page.goto(`/admin/media?q=${encodeURIComponent(mediaFileName)}`);
+    await expect(page.getByText(`Testimonial avatar: ${authorName}`)).toBeVisible();
+    await expect(page.getByText("Remove references before trashing")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Move to trash" })).toHaveCount(0);
+
+    await page.goto(`/admin/testimonials/${createdId}/edit`);
+    await expect(page.getByRole("heading", { level: 1, name: authorName })).toBeVisible();
+    await page.locator("#isVisible").uncheck();
+    await page.getByRole("button", { name: "Save testimonial" }).click();
+    await expect(page.locator("form").getByRole("status")).toContainText("Testimonial saved.", { timeout: 15_000 });
+    await expect.poll(async () => (await db.collection("testimonials").findOne({ authorName }))?.isVisible).toBe(false);
+
+    await page.goto("/");
+    await expect(page.locator("#testimonials article").filter({ hasText: authorName })).toHaveCount(0);
+
+    await page.goto(`/admin/testimonials/${createdId}/edit`);
+    await page.getByRole("button", { name: "Delete this testimonial" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Review this deletion" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Continue to final confirmation" }).click({ timeout: 15_000 });
+    await expect(dialog.getByRole("heading", { name: "Confirm permanent deletion" })).toBeVisible({ timeout: 15_000 });
+    await dialog.locator("input").fill(authorName);
+    await dialog.getByRole("button", { name: "Delete permanently" }).click();
+    await expect(page).toHaveURL(/\/admin\/testimonials$/, { timeout: 15_000 });
+    await expect.poll(async () => db.collection("testimonials").countDocuments({ authorName })).toBe(0);
+  } finally {
+    await db.collection("testimonials").deleteMany({ authorName: { $in: [authorName, secondAuthor] } });
+    await db.collection("mediaassets").deleteOne({ _id: mediaInsert.insertedId });
+  }
+});
+
 test("keeps admin routes responsive, keyboard-usable, and free of critical axe violations", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "The breakpoint sweep runs once from the desktop project.");
   test.slow();
@@ -702,6 +864,7 @@ test("keeps admin routes responsive, keyboard-usable, and free of critical axe v
     "/admin/inquiries",
     "/admin/projects",
     "/admin/experience",
+    "/admin/testimonials",
     "/admin/music",
     "/admin/settings",
   ];
@@ -737,6 +900,7 @@ test("keeps admin routes responsive, keyboard-usable, and free of critical axe v
       "/admin/inquiries",
       "/admin/projects",
       "/admin/experience",
+      "/admin/testimonials",
       "/admin/music",
       "/admin/media",
       "/admin/settings?tab=copy",

@@ -34,7 +34,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 
 ## Navigation and Admin Information Architecture
 
-- Top pill navigation: Dashboard, Analytics, Inquiries, Projects, Experience, Music.
+- Top pill navigation: Dashboard, Analytics, Inquiries, Projects, Experience, Testimonials, Music.
 - Floating tool rail: Settings, Media Library, About Section, Security, Backup, View Site.
 - Header right side: unread inquiry status, public-site link, account menu with sign out/security access.
 - Auth, reset-password, setup-2FA, and verification pages remain focused outside the dashboard shell and keep existing auth/security behavior.
@@ -92,6 +92,16 @@ This document is the authoritative implementation checklist for the portfolio ad
 - [x] LRC parsing validates timed lines, shows line count/first/last preview and warnings, stores sorted lines, omits lines beyond `duration + 1s` when duration is known, derives `hasLyrics`, and supports removing lyrics.
 - [x] Music admin lists language readiness/track counts, default selection, publication, audio/lyrics/cover badges, ordering, and create/edit/delete.
 
+### Testimonials
+
+- [x] `Testimonial` collection stores required trimmed `authorName` (1–100), optional `authorRole`/`authorCompany` (up to 120), mirrored plain `quote` plus required rich `quoteRich` (10–600 plain-text characters using the existing emphasis/underline marks, at most 240 spans), optional active image `avatarMediaId`, `isVisible` default true, `order` min 0, and timestamps; indexes cover visible ordering and avatar references.
+- [x] `/admin/testimonials` provides visible/hidden counts, desktop table and mobile cards with author/avatar/quote preview, visibility badge, up/down ordering, edit links, and New testimonial action.
+- [x] `/admin/testimonials/new` and `/admin/testimonials/[id]/edit` provide Author, Publishing, rich Quote (`RichTextEditor` with emphasis/dashed-underline marks), and optional Avatar (`MediaPickerField` with preview/upload/select) panels, save feedback, unsaved-change protection, metadata, and edit-page double-approved deletion.
+- [x] Server validation checks active-image avatar references, create appends order, reorder swaps adjacent entries and normalizes gaps, delete normalizes remaining order, and create/update/reorder/delete write audit events.
+- [x] Cache invalidation adds the `testimonials` tag and `/` path, and media invalidation refreshes testimonials. Media Library reference protection includes `Testimonial avatar: <authorName>` so in-use avatar media cannot be trashed until the testimonial changes or is deleted.
+- [x] The public homepage adds `#testimonials` after Music & Live Watch with fixed `Kind words` heading, admin-managed populated cards, or the animated empty state with folder and heart motion. CTA remains a visual no-op pending an approved submission flow.
+- [x] Mobile-only music sizing scales `[data-music-player]` by `zoom: 0.9` below 640px, keeping desktop/tablet layout unchanged while preserving centered proportions and the 220px watch below.
+
 ### Analytics and dashboard
 
 - [x] `AnalyticsDaily` stores aggregate page views by Asia/Kolkata date + normalized public path, device class, referrer class, and four six-hour IST time slots. No PII, cookies, or persistent identifiers.
@@ -105,7 +115,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 ### Double-approval deletion
 
 - [x] Shared deletion dialog: trigger opens review step with entity/consequences; first approval requests a short-lived server-signed token bound to actor/entity/version; final step requires typing the exact entity title and verifies token, title, and unchanged version.
-- [x] Applies to projects, experience, music tracks/languages, custom URLs, inquiries, and moving media to trash. Every delete writes an audit event and invalidates relevant caches.
+- [x] Applies to projects, experience, testimonials, music tracks/languages, custom URLs, inquiries, and moving media to trash. Every delete writes an audit event and invalidates relevant caches.
 
 ## Delivery Order
 
@@ -136,3 +146,4 @@ This document is the authoritative implementation checklist for the portfolio ad
 - 2026-12-18: Final reference-fidelity and responsive audit polish: scoped raised admin surfaces, centered desktop/tablet navigation, keyboard and auto-centered segmented tabs, reference KPI hover/roll motion, balanced dashboard gauge/chart rows, mobile 2×2 KPI cards, mobile Experience cards, server-side Media Library pagination and search, 320px overflow hardening, double-approval dialog focus trapping, and accessible pagination. Re-verified with a 126-view real-browser layout audit (0 overflow, 0 collisions, 0 hidden active tabs), 43/43 live interaction checks, `npm run check` (113 unit tests), full Playwright suite (162 passed, 20 expected skips), expanded axe sweep, `npm run build`, and `graphify update .`.
 - 2026-12-19: Removed the standalone `/about` public route while keeping the homepage About section unchanged. The admin About Section editor now updates the homepage heading and two rich paragraphs on SiteSettings, and duplicate About controls were removed from Settings.
 - 2026-12-19: Replaced every admin select and header menu with shared smooth dropdown primitives using spring-morphed containers, delayed list reveals, staggered items and shared-layout active indicators.
+- 2026-12-24: Added admin-managed Testimonials end to end: model, validation, rich quote editor, optional active-media avatar with reference protection, CRUD/reorder/visibility actions, cache invalidation, double-approval deletion, responsive admin list/cards, primary navigation entry, and the public `Kind words` homepage section with the reference folder/heart empty state and populated rich-text cards. Also applied the 10% proportional mobile-only music player scale while preserving desktop/tablet geometry and the music-first/watch-below mobile order.

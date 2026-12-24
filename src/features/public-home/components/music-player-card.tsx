@@ -370,7 +370,7 @@ export function MusicPlayerCard({ playlists }: { playlists: readonly MusicPlayli
   });
 
   return (
-    <div data-music-player className="relative mx-auto w-full max-w-[21.5rem] overflow-hidden rounded-[1.5rem] border border-line/80 bg-surface p-2.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] sm:max-w-[27rem] sm:rounded-[1.55rem] sm:p-4 lg:max-w-none">
+    <div data-music-player className="relative mx-auto w-full max-w-[21.5rem] overflow-hidden rounded-[1.5rem] border border-line/80 bg-surface p-2.5 shadow-[0_24px_64px_-44px_rgba(0,0,0,0.95)] max-sm:[zoom:0.9] sm:max-w-[27rem] sm:rounded-[1.55rem] sm:p-4 lg:max-w-none">
       <audio
         ref={audioRef}
         src={audioSrc}

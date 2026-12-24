@@ -11,7 +11,7 @@ import {
   richTextToPlain,
 } from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
-import { Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem } from "@/server/db/models";
+import { Experience, MediaAsset, Project, SiteSettings, SocialLink, TechStackItem, Testimonial } from "@/server/db/models";
 import { toRichTextParagraphs, toRichTextSpans } from "@/server/db/models/richText";
 import type {
   ExperienceAdminData,
@@ -20,6 +20,7 @@ import type {
   SettingsAdminData,
   SocialLinkAdminData,
   TechStackAdminData,
+  TestimonialAdminData,
   ProjectCoverOption,
 } from "@/server/admin/content/types";
 
@@ -307,6 +308,59 @@ export async function getExperienceForAdmin(id: string): Promise<ExperienceAdmin
     isVisible: experience.isVisible,
     order: experience.order,
     updatedAt: new Date(experience.updatedAt).toISOString(),
+  };
+}
+
+export async function getTestimonialsForAdmin(): Promise<TestimonialAdminData[]> {
+  await connectDB();
+  const testimonials = await Testimonial.find().sort({ order: 1, createdAt: 1 }).lean();
+  const avatarIds = testimonials
+    .map((testimonial) => testimonial.avatarMediaId)
+    .filter((id): id is Types.ObjectId => Boolean(id));
+  const avatars = avatarIds.length
+    ? await MediaAsset.find({ _id: { $in: avatarIds }, status: "active", kind: "image" })
+        .select({ url: 1 })
+        .lean()
+    : [];
+  const avatarUrlById = new Map(avatars.map((asset) => [asset._id.toString(), asset.url]));
+
+  return testimonials.map((testimonial) => ({
+    id: testimonial._id.toString(),
+    authorName: testimonial.authorName,
+    authorRole: testimonial.authorRole ?? "",
+    authorCompany: testimonial.authorCompany ?? "",
+    quote: testimonial.quote,
+    quoteRich: normalizeRichText(toRichTextSpans(testimonial.quoteRich)),
+    avatarMediaId: testimonial.avatarMediaId?.toString() ?? "",
+    avatarUrl: testimonial.avatarMediaId ? avatarUrlById.get(testimonial.avatarMediaId.toString()) : undefined,
+    isVisible: testimonial.isVisible,
+    order: testimonial.order,
+    updatedAt: new Date(testimonial.updatedAt).toISOString(),
+  }));
+}
+
+export async function getTestimonialForAdmin(id: string): Promise<TestimonialAdminData | null> {
+  if (!isValidObjectId(id)) return null;
+  await connectDB();
+  const testimonial = await Testimonial.findById(id).lean();
+  if (!testimonial) return null;
+  const avatar = testimonial.avatarMediaId
+    ? await MediaAsset.findOne({ _id: testimonial.avatarMediaId, status: "active", kind: "image" })
+        .select({ url: 1 })
+        .lean()
+    : null;
+  return {
+    id: testimonial._id.toString(),
+    authorName: testimonial.authorName,
+    authorRole: testimonial.authorRole ?? "",
+    authorCompany: testimonial.authorCompany ?? "",
+    quote: testimonial.quote,
+    quoteRich: normalizeRichText(toRichTextSpans(testimonial.quoteRich)),
+    avatarMediaId: testimonial.avatarMediaId?.toString() ?? "",
+    avatarUrl: avatar?.url,
+    isVisible: testimonial.isVisible,
+    order: testimonial.order,
+    updatedAt: new Date(testimonial.updatedAt).toISOString(),
   };
 }
 

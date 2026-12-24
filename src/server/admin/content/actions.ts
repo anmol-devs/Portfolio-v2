@@ -9,6 +9,7 @@ import {
   parseProjectForm,
   parseSettingsForm,
   parseSocialLinkForm,
+  parseTestimonialForm,
   firstIssueMessage,
   readFormString,
 } from "@/server/admin/content/form-data";
@@ -17,7 +18,7 @@ import { homepageSelectionIssue, normalizeOrderUpdates, parseDateInput, planOrde
 import type { ContentActionState } from "@/server/admin/content/types";
 import { richTextToPlain } from "@/lib/rich-text";
 import { connectDB } from "@/server/db/connection";
-import { Experience, MediaAsset, Project, SiteSettings, SocialLink } from "@/server/db/models";
+import { Experience, MediaAsset, Project, SiteSettings, SocialLink, Testimonial } from "@/server/db/models";
 import { storeRichTextParagraphs, storeRichTextSpans } from "@/server/db/models/richText";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
 
@@ -53,6 +54,14 @@ async function normalizeSocialLinkOrder() {
   }
 }
 
+async function normalizeTestimonialOrder() {
+  const entries = await Testimonial.find().sort({ order: 1, createdAt: 1 }).select({ order: 1 }).lean();
+  const updates = normalizeOrderUpdates(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })));
+  if (updates.length > 0) {
+    await Testimonial.bulkWrite(updates.map((update) => ({ updateOne: { filter: { _id: update.id }, update: { $set: { order: update.order } } } })));
+  }
+}
+
 async function validateProjectCover(coverMediaId: string, status: "draft" | "published" | "archived") {
   if (!coverMediaId) {
     return status === "published"
@@ -85,6 +94,15 @@ async function validateCaseStudyGallery(mediaIds: string[], status: "draft" | "p
       return match ? [match] : [];
     }),
   };
+}
+
+async function validateTestimonialAvatar(avatarMediaId: string) {
+  if (!avatarMediaId) return { ok: true as const, value: undefined };
+  if (!isValidObjectId(avatarMediaId)) return { ok: false as const, message: "Choose a valid avatar image." };
+  const media = await MediaAsset.findOne({ _id: avatarMediaId, kind: "image", status: "active" }).select({ _id: 1 }).lean();
+  return media
+    ? { ok: true as const, value: media._id }
+    : { ok: false as const, message: "The selected avatar image is unavailable." };
 }
 
 export async function updateSettingsAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
@@ -498,6 +516,111 @@ export async function moveExperienceAction(formData: FormData) {
   invalidatePortfolioContent(["experience"]);
   revalidatePath("/admin/experience");
   redirect("/admin/experience");
+}
+
+export async function createTestimonialAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const parsed = parseTestimonialForm(formData);
+  if (!parsed.success) return errorState("Review the testimonial values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const avatar = await validateTestimonialAvatar(parsed.data.avatarMediaId);
+  if (!avatar.ok) return errorState(avatar.message, avatar.message);
+  const last = await Testimonial.findOne().sort({ order: -1 }).select({ order: 1 }).lean();
+
+  let testimonial;
+  try {
+    testimonial = await Testimonial.create({
+      authorName: parsed.data.authorName,
+      authorRole: parsed.data.authorRole || undefined,
+      authorCompany: parsed.data.authorCompany || undefined,
+      quote: richTextToPlain(parsed.data.quoteRich),
+      quoteRich: storeRichTextSpans(parsed.data.quoteRich),
+      avatarMediaId: avatar.value,
+      isVisible: parsed.data.isVisible,
+      order: (last?.order ?? -1) + 1,
+    });
+  } catch {
+    return errorState("Could not create the testimonial. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.testimonial.created",
+    targetType: "Testimonial",
+    targetId: testimonial._id.toString(),
+    metadata: { authorName: testimonial.authorName },
+  });
+  invalidatePortfolioContent(["testimonials"]);
+  revalidatePath("/admin/testimonials");
+  redirect(`/admin/testimonials/${testimonial._id.toString()}/edit`);
+}
+
+export async function updateTestimonialAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) return errorState(mutation.message);
+  const id = readFormString(formData, "testimonialId");
+  if (!isValidObjectId(id)) return errorState("Testimonial not found.");
+  const parsed = parseTestimonialForm(formData);
+  if (!parsed.success) return errorState("Review the testimonial values.", firstIssueMessage(parsed));
+
+  await connectDB();
+  const testimonial = await Testimonial.findById(id);
+  if (!testimonial) return errorState("Testimonial not found.");
+  const avatar = await validateTestimonialAvatar(parsed.data.avatarMediaId);
+  if (!avatar.ok) return errorState(avatar.message, avatar.message);
+
+  testimonial.authorName = parsed.data.authorName;
+  testimonial.authorRole = parsed.data.authorRole || undefined;
+  testimonial.authorCompany = parsed.data.authorCompany || undefined;
+  testimonial.quote = richTextToPlain(parsed.data.quoteRich);
+  testimonial.quoteRich = storeRichTextSpans(parsed.data.quoteRich);
+  testimonial.avatarMediaId = avatar.value;
+  testimonial.isVisible = parsed.data.isVisible;
+
+  try {
+    await testimonial.save();
+  } catch {
+    return errorState("Could not save the testimonial. Check the values and try again.");
+  }
+
+  await auditAdminMutation(mutation.context, {
+    action: "content.testimonial.updated",
+    targetType: "Testimonial",
+    targetId: testimonial._id.toString(),
+    metadata: { authorName: testimonial.authorName, isVisible: testimonial.isVisible },
+  });
+  invalidatePortfolioContent(["testimonials"]);
+  revalidatePath("/admin/testimonials");
+  revalidatePath("/admin");
+  return { status: "success", message: "Testimonial saved." };
+}
+
+export async function moveTestimonialAction(formData: FormData) {
+  const mutation = await beginAdminMutation();
+  if (!mutation.ok) throw new Error(mutation.message);
+  const id = readFormString(formData, "testimonialId");
+  const direction = readFormString(formData, "direction");
+  if (!isValidObjectId(id) || (direction !== "up" && direction !== "down")) throw new Error("Invalid reorder request.");
+
+  await connectDB();
+  const entries = await Testimonial.find().select({ order: 1 }).lean();
+  const changes = planOrderMove(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })), id, direction);
+  if (changes.length === 0) redirect("/admin/testimonials");
+
+  await Testimonial.bulkWrite(
+    changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
+  );
+  await normalizeTestimonialOrder();
+  await auditAdminMutation(mutation.context, {
+    action: "content.testimonial.reordered",
+    targetType: "Testimonial",
+    targetId: id,
+    metadata: { direction },
+  });
+  invalidatePortfolioContent(["testimonials"]);
+  revalidatePath("/admin/testimonials");
+  redirect("/admin/testimonials");
 }
 
 export async function createSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {

@@ -7,6 +7,7 @@ import {
   socialLinkContentSchema,
   slugify,
   techStackContentSchema,
+  testimonialContentSchema,
 } from "@/server/admin/content/schemas";
 import { normalizeRichText, type RichText } from "@/lib/rich-text";
 
@@ -144,6 +145,17 @@ export function parseTechStackForm(formData: FormData) {
   return techStackContentSchema.safeParse({
     label: readFormString(formData, "label"),
     iconKey: readFormString(formData, "iconKey"),
+    isVisible: readFormBoolean(formData, "isVisible"),
+  });
+}
+
+export function parseTestimonialForm(formData: FormData) {
+  return testimonialContentSchema.safeParse({
+    authorName: readFormString(formData, "authorName"),
+    authorRole: readFormString(formData, "authorRole"),
+    authorCompany: readFormString(formData, "authorCompany"),
+    quoteRich: readFormRichText(formData, "quoteRich"),
+    avatarMediaId: readFormString(formData, "avatarMediaId"),
     isVisible: readFormBoolean(formData, "isVisible"),
   });
 }

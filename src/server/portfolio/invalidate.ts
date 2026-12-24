@@ -2,7 +2,7 @@ import "server-only";
 import { revalidatePath, updateTag } from "next/cache";
 import { PORTFOLIO_CACHE_TAGS } from "@/server/portfolio/cache-tags";
 
-export type PortfolioContentKind = "site" | "projects" | "tech-stack" | "experience" | "music" | "social" | "media" | "github";
+export type PortfolioContentKind = "site" | "projects" | "tech-stack" | "experience" | "music" | "testimonials" | "social" | "media" | "github";
 
 const invalidationMap: Record<PortfolioContentKind, string[]> = {
   site: [PORTFOLIO_CACHE_TAGS.siteSettings],
@@ -10,8 +10,9 @@ const invalidationMap: Record<PortfolioContentKind, string[]> = {
   "tech-stack": [PORTFOLIO_CACHE_TAGS.techStack],
   experience: [PORTFOLIO_CACHE_TAGS.experience],
   music: [PORTFOLIO_CACHE_TAGS.music],
+  testimonials: [PORTFOLIO_CACHE_TAGS.testimonials],
   social: [PORTFOLIO_CACHE_TAGS.socialLinks, PORTFOLIO_CACHE_TAGS.siteSettings],
-  media: [PORTFOLIO_CACHE_TAGS.media, PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.siteSettings, PORTFOLIO_CACHE_TAGS.music],
+  media: [PORTFOLIO_CACHE_TAGS.media, PORTFOLIO_CACHE_TAGS.projects, PORTFOLIO_CACHE_TAGS.siteSettings, PORTFOLIO_CACHE_TAGS.music, PORTFOLIO_CACHE_TAGS.testimonials],
   github: [PORTFOLIO_CACHE_TAGS.githubActivity],
 };
 
@@ -21,6 +22,7 @@ const pathMap: Record<PortfolioContentKind, string[]> = {
   "tech-stack": ["/"],
   experience: ["/"],
   music: ["/"],
+  testimonials: ["/"],
   social: ["/"],
   media: ["/", "/resume"],
   github: ["/"],

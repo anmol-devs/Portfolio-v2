@@ -28,4 +28,16 @@ describe("deletion approval tokens", () => {
     expect(verifyDeleteApprovalToken(token, { ...expected, title: "Other" }, { now: 2_000, secret })).toMatchObject({ ok: false, reason: "mismatch" });
     expect(verifyDeleteApprovalToken(token, expected, { now: 10_000_000, secret })).toMatchObject({ ok: false, reason: "expired" });
   });
+
+  it("binds testimonial approvals to the testimonial entity type", () => {
+    const testimonialExpected = {
+      ...expected,
+      type: "testimonial" as const,
+      title: "Aarav Sharma",
+    };
+    const payload = createDeleteApprovalPayload({ ...testimonialExpected, now: 1_000, nonce: "nonce" });
+    const token = createDeleteApprovalToken(payload, secret);
+    expect(verifyDeleteApprovalToken(token, testimonialExpected, { now: 2_000, secret })).toMatchObject({ ok: true });
+    expect(verifyDeleteApprovalToken(token, expected, { now: 2_000, secret })).toMatchObject({ ok: false, reason: "mismatch" });
+  });
 });

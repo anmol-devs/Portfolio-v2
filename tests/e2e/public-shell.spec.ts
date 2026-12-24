@@ -38,7 +38,7 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
   const viewportWidth = page.viewportSize()?.width ?? 1440;
   const expectedSize = viewportWidth < 640 ? "15px" : "18px";
 
-  for (const name of ["About", "Projects", "Experience", "GitHub Activity", "Good work needs rhythm."]) {
+  for (const name of ["About", "Projects", "Experience", "GitHub Activity", "Good work needs rhythm.", "Kind words"]) {
     const style = await page.getByRole("heading", { name, exact: true }).evaluate((heading) => {
       const computed = getComputedStyle(heading);
       return { fontSize: computed.fontSize, fontFamily: computed.fontFamily, fontStyle: computed.fontStyle, fontWeight: computed.fontWeight };
@@ -47,6 +47,43 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
     expect(style.fontFamily.toLowerCase(), `${name} heading font`).toContain("geist");
     expect(style.fontStyle, `${name} heading style`).toBe("normal");
     expect(style.fontWeight, `${name} heading weight`).toBe("600");
+  }
+});
+
+test("places Kind words after Music & Watch and before the footer", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#testimonials");
+  await expect(section).toBeVisible();
+  await expect(section.getByRole("heading", { level: 2, name: "Kind words" })).toBeVisible();
+
+  const order = await page.evaluate(() => {
+    const music = document.querySelector("#music");
+    const testimonials = document.querySelector("#testimonials");
+    const footer = document.querySelector("footer");
+    if (!music || !testimonials || !footer) return null;
+    return {
+      musicBefore: Boolean(music.compareDocumentPosition(testimonials) & Node.DOCUMENT_POSITION_FOLLOWING),
+      footerAfter: Boolean(testimonials.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(order).toEqual({ musicBefore: true, footerAfter: true });
+
+  const emptyCta = section.getByRole("button", { name: "Add Testimonial" });
+  const cards = section.locator("article");
+  expect((await emptyCta.count()) + (await cards.count())).toBeGreaterThan(0);
+});
+
+test("keeps the testimonials section inside narrow mobile viewports", async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const section = page.locator("#testimonials");
+    await section.scrollIntoViewIfNeeded();
+    const box = await section.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   }
 });
 

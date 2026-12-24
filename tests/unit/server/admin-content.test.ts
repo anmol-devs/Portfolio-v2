@@ -13,6 +13,7 @@ import {
   socialLinkContentSchema,
   slugify,
   techStackContentSchema,
+  testimonialContentSchema,
 } from "@/server/admin/content/schemas";
 
 describe("admin content schemas", () => {
@@ -164,6 +165,39 @@ describe("admin content schemas", () => {
     expect(techStackContentSchema.safeParse({ label: "React", iconKey: "react", isVisible: true }).success).toBe(true);
     expect(techStackContentSchema.safeParse({ label: "", iconKey: "react", isVisible: true }).success).toBe(false);
     expect(techStackContentSchema.safeParse({ label: "React", iconKey: "unsupported", isVisible: true }).success).toBe(false);
+  });
+
+  it("validates testimonial author, rich quote bounds, and avatar ids", () => {
+    const valid = {
+      authorName: "Aarav Sharma",
+      authorRole: "Product Designer",
+      authorCompany: "Acme",
+      quoteRich: normalizeRichText([
+        { text: "The ", marks: [] },
+        { text: "clearest onboarding flow", marks: ["emphasis", "underline"] },
+        { text: " I have used in years.", marks: [] },
+      ]),
+      avatarMediaId: "0123456789abcdef01234567",
+      isVisible: true,
+    };
+    const parsed = testimonialContentSchema.safeParse(valid);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.quoteRich.some((span) => span.marks.includes("emphasis") && span.marks.includes("underline"))).toBe(true);
+      expect(richTextToPlain(parsed.data.quoteRich)).toBe("The clearest onboarding flow I have used in years.");
+    }
+
+    expect(testimonialContentSchema.safeParse({ ...valid, authorName: " " }).success).toBe(false);
+    expect(testimonialContentSchema.safeParse({ ...valid, authorRole: "x".repeat(121) }).success).toBe(false);
+    expect(testimonialContentSchema.safeParse({ ...valid, authorCompany: "x".repeat(121) }).success).toBe(false);
+    expect(testimonialContentSchema.safeParse({ ...valid, avatarMediaId: "not-an-id" }).success).toBe(false);
+    expect(testimonialContentSchema.safeParse({ ...valid, quoteRich: normalizeRichText("Too short") }).success).toBe(false);
+    expect(testimonialContentSchema.safeParse({ ...valid, quoteRich: normalizeRichText("x".repeat(601)) }).success).toBe(false);
+    const manySpans = Array.from({ length: 241 }, (_, index) => ({
+      text: "x",
+      marks: index % 2 === 0 ? ["emphasis"] : [],
+    }));
+    expect(testimonialContentSchema.safeParse({ ...valid, quoteRich: manySpans }).success).toBe(false);
   });
 });
 

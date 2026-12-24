@@ -73,7 +73,8 @@ The standalone About route has been removed; About content lives only in the hom
 4. Experience
 5. GitHub Activity
 6. Music & Live Watch
-7. Footer Meta Bar + Halftone Wordmark
+7. Testimonials (`Kind words`)
+8. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate Skills section. Technology names appear only as badges on Projects and Experience.
 
@@ -98,7 +99,6 @@ The home page has no separate Skills section. Technology names appear only as ba
 - Detailed skills matrices
 - Achievements and certifications
 - Sponsors
-- Testimonials
 - Blog
 - Books and bookmarks
 - Component showcase
@@ -152,7 +152,7 @@ The home page has no separate Skills section. Technology names appear only as ba
 
 - Sits after GitHub Activity and before the footer with the approved heading `Good work needs rhythm.` and supporting line `Music keeps me in flow. Time reminds me of the goal.`
 - The supporting line follows the About/Projects emphasis treatment: the first sentence is bright, and the final key word carries a thin dashed underline. The GitHub-to-Music gap is tightened by reducing both the GitHub bottom padding and the Music top padding.
-- Desktop places a roughly 432px music player left and a square live watch face right; mobile stacks a roughly 344px player first and the watch below with no horizontal overflow. The mobile cover-to-text gap uses an 18px separation without crowding the title column.
+- Desktop places a roughly 432px music player left and a square live watch face right; mobile keeps the player first and the watch below, with no horizontal overflow. Below 640px only, the player is scaled proportionally to 90% (`~309.6px` at 390px and `~259.2px` at 320px) so cover, text, controls, progress, queue and lyrics shrink together; tablet and desktop geometry stays unchanged. The mobile cover-to-text gap uses an 18px separation without crowding the title column.
 - Punjabi Songs is the default playlist and Aphrodite is the first paused track. The three-dot control is an accessible two-option language menu for Punjabi and Hindi.
 - The player header uses the reference's seven-pill canvas bars in the green success token, with the reference's exact width, gap, height, alpha and smoothing rules. The bars are driven by the live Web Audio analyser for the current track, use a centred motion fallback if the browser blocks or omits analyser data, rest as flat pills when paused, suspend while off-screen or hidden, and render at up to 3× device pixel ratio. The 50%-opacity Playing/Paused text and the heart/language controls share the same 44px centreline, and the progress rail matches the header's left and right edges.
 - Durations and elapsed/remaining times use Geist. The filled heart is red with a short spring pulse, no rotation, no persistent glow and no circular background. Active shuffle and repeat icons turn green without adding a circular background.
@@ -162,6 +162,15 @@ The home page has no separate Skills section. Technology names appear only as ba
 - Lyrics load only after the trigger is pressed and remain cached for the session. Clicking the lyric text hides the preview and restores the metallic trigger through the same height/fade transition. Desktop overlays the preview in the reserved title-right column, centers the lyric block against the title-and-artist block, keeps the artwork and text positions fixed, and never changes the player dimensions. Mobile eases the title to the artwork top, animates the preview from zero to its content height below the artist, and leaves a compact gap before the progress rail. The loading skeleton matches the loaded two-line height so the card expands once without rebounding. Lines wrap without clipping or overlapping; tracks without timed LRC data omit the trigger.
 - The artwork glow stays restrained: a small blue bloom at low opacity, with no large halo around the active cover.
 - The captionless watch face uses one thin outer boundary, a rounded-square tick ring, inward large cardinal numerals, Asia/Kolkata with a continuously sweeping cobalt second hand, updates its accessible label once per second, suspends while the tab is hidden and does not make any network request.
+
+## Testimonials
+
+- Sits after Music & Live Watch and before the footer in a dedicated `#testimonials` section using the standard 50rem `PublicContainer` and Geist section heading `Kind words`. Section spacing is `pt-10 pb-8 sm:pt-12 sm:pb-10`, with content starting at `mt-6 sm:mt-8` and no separate background band or gradient.
+- Testimonials are managed from `/admin/testimonials`; only visible entries are queried, sorted by explicit order then creation order. Optional author avatars resolve only from active image media and fall back to initials.
+- When no visible testimonials exist, the section renders the approved 21st.dev-inspired empty state: centered `Wall of` plus a `Love 💖` pill, a fixed 320x208 folder stage scaled responsively to fit narrow viewports, exact folder SVG geometry, paper lines, face and spacing, followed by `Oops..There are no testimonials`, `Be the first one to add a testimonial` and a dashed-pill `Add Testimonial` button. The button is an intentional no-op until a submission flow is approved.
+- The folder is an accessible native button (`aria-expanded`, Enter/Space). Clicking toggles the three papers and front panel with the reference spring values (`-38/-70`, `0/2`, `42/75` horizontal paths; `2/-75`, `0/-95`, `1/-80` vertical paths; rotations `-3/-8`, `0/1`, `3.5/9`, front panel `rotateX 0/-35` with bottom origin). Reduced-motion visitors get an instant state change without the heart loop.
+- Hovering the `Love 💖` pill pulses the heart with scale `[1, 1.1, 1]` over `0.7s` `easeInOut`; the loop is disabled under reduced motion. Surfaces use solid site paper/neutral tokens, never decorative gradients.
+- When visible testimonials exist, they render in a one-column mobile / two-column `sm+` grid of dark `surface` cards with `line` borders. Quotes use the shared `RichText` emphasis and dashed-underline treatments; the footer shows optional active avatar or initials, Geist semibold author name and optional `role · company`. Cards use a single staggered fade/rise reveal once in view, disabled for reduced motion, with no continuous decorative animation.
 
 ## Footer
 

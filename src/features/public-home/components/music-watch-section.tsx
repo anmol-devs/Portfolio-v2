@@ -33,7 +33,9 @@ export function MusicWatchSection({
         <MusicIntro intro={intro} />
 
         <div className="mt-8 grid gap-7 sm:mt-9 lg:grid-cols-[minmax(0,27rem)_280px] lg:items-center lg:justify-between">
-          <MusicPlayerCard playlists={playlists} />
+          <div className="mx-auto w-[90%] max-w-[19.35rem] sm:w-full sm:max-w-[27rem] lg:max-w-none">
+            <MusicPlayerCard playlists={playlists} />
+          </div>
           <div className="justify-self-center lg:justify-self-end">
             <LiveWatchFace />
           </div>

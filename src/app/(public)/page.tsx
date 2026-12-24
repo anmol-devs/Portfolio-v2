@@ -4,10 +4,11 @@ import { GitHubSection } from "@/features/public-home/components/github-section"
 import { MusicWatchSection } from "@/features/public-home/components/music-watch-section";
 import { ProfileHero } from "@/features/public-home/components/profile-hero";
 import { ProjectsSection } from "@/features/public-home/components/projects-section";
+import { TestimonialsSection } from "@/features/public-home/components/testimonials-section";
 import { getHomePageData } from "@/server/portfolio/queries";
 
 export default async function HomePage() {
-  const { site, projects, experiences, githubActivity, music } = await getHomePageData();
+  const { site, projects, experiences, githubActivity, music, testimonials } = await getHomePageData();
 
   return (
     <>
@@ -17,6 +18,7 @@ export default async function HomePage() {
       <ExperienceSection experiences={experiences} title={site.sectionCopy.experienceTitle} />
       <GitHubSection title={site.sectionCopy.githubTitle} activity={githubActivity} />
       <MusicWatchSection title={site.sectionCopy.musicTitle} intro={site.sectionCopy.musicIntroRich} playlists={music} />
+      <TestimonialsSection testimonials={testimonials} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { connectDB } from "@/server/db/connection";
-import { MusicTrack, Project, SiteSettings } from "@/server/db/models";
+import { MusicTrack, Project, SiteSettings, Testimonial } from "@/server/db/models";
 import { collectMusicReferenceLabels } from "@/server/media/reference-labels";
 
 export async function getMediaReferenceMap(ids: readonly string[]) {
@@ -11,7 +11,7 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
   if (validIds.length === 0) return references;
 
   const objectIds = validIds.map((id) => new Types.ObjectId(id));
-  const [settings, projects, musicTracks] = await Promise.all([
+  const [settings, projects, musicTracks, testimonials] = await Promise.all([
     SiteSettings.findOne({ key: "site" }).lean(),
     Project.find({ $or: [{ coverMediaId: { $in: objectIds } }, { "caseStudy.galleryMediaIds": { $in: objectIds } }] })
       .select({ title: 1, coverMediaId: 1, "caseStudy.galleryMediaIds": 1 })
@@ -20,6 +20,9 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
       $or: [{ coverMediaId: { $in: objectIds } }, { audioMediaId: { $in: objectIds } }],
     })
       .select({ title: 1, coverMediaId: 1, audioMediaId: 1 })
+      .lean(),
+    Testimonial.find({ avatarMediaId: { $in: objectIds } })
+      .select({ authorName: 1, avatarMediaId: 1 })
       .lean(),
   ]);
 
@@ -44,6 +47,9 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
   }
   for (const [id, labels] of collectMusicReferenceLabels(musicTracks)) {
     for (const label of labels) add(id, label);
+  }
+  for (const testimonial of testimonials) {
+    add(testimonial.avatarMediaId, `Testimonial avatar: ${testimonial.authorName}`);
   }
 
   return references;

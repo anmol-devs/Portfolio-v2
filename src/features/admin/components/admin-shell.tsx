@@ -17,6 +17,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  MessageSquareQuote,
   Music2,
   Settings,
   ShieldCheck,
@@ -32,6 +33,7 @@ const primaryLinks = [
   { label: "Inquiries", href: "/admin/inquiries", icon: Inbox },
   { label: "Projects", href: "/admin/projects", icon: FolderOpen },
   { label: "Experience", href: "/admin/experience", icon: Briefcase },
+  { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
   { label: "Music", href: "/admin/music", icon: Music2 },
 ] as const;
 

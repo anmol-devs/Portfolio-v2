@@ -98,6 +98,20 @@ export type ExperienceAdminData = {
   updatedAt: string;
 };
 
+export type TestimonialAdminData = {
+  id: string;
+  authorName: string;
+  authorRole: string;
+  authorCompany: string;
+  quote: string;
+  quoteRich: RichText;
+  avatarMediaId: string;
+  avatarUrl?: string;
+  isVisible: boolean;
+  order: number;
+  updatedAt: string;
+};
+
 export type SocialLinkAdminData = {
   id: string;
   platform: "LinkedIn" | "GitHub" | "X" | "Other";

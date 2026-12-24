@@ -8,6 +8,7 @@ export const DELETE_ENTITY_TYPES = [
   "social-link",
   "inquiry",
   "media",
+  "testimonial",
 ] as const;
 
 export type DeleteEntityType = (typeof DELETE_ENTITY_TYPES)[number];

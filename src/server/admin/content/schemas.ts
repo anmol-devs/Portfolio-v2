@@ -32,6 +32,15 @@ const richTextValueSchema = z
   .max(300)
   .transform((value) => normalizeRichText(value));
 
+const testimonialQuoteRichSchema = z
+  .array(richTextSpanInputSchema)
+  .max(240, "Use no more than 240 text spans.")
+  .transform((value) => normalizeRichText(value))
+  .refine((value) => {
+    const length = richTextToPlain(value).length;
+    return length >= 10 && length <= 600;
+  }, "Quote must be between 10 and 600 characters.");
+
 function richTextBounds(min: number, max: number, label: string) {
   return richTextValueSchema.refine((value) => {
     const length = richTextToPlain(value).length;
@@ -146,6 +155,15 @@ export const techStackContentSchema = z.object({
   isVisible: z.boolean(),
 });
 
+export const testimonialContentSchema = z.object({
+  authorName: z.string().trim().min(1, "Enter the author name.").max(100),
+  authorRole: z.string().trim().max(120).optional().default(""),
+  authorCompany: z.string().trim().max(120).optional().default(""),
+  quoteRich: testimonialQuoteRichSchema,
+  avatarMediaId: optionalMediaIdSchema,
+  isVisible: z.boolean(),
+});
+
 const dateInputSchema = z
   .string()
   .trim()
@@ -200,6 +218,7 @@ export type ProjectContentInput = z.infer<typeof projectContentSchema>;
 export type ExperienceContentInput = z.infer<typeof experienceContentSchema>;
 export type SocialLinkContentInput = z.infer<typeof socialLinkContentSchema>;
 export type TechStackContentInput = z.infer<typeof techStackContentSchema>;
+export type TestimonialContentInput = z.infer<typeof testimonialContentSchema>;
 
 export function planOrderMove<T extends { id: string; order: number }>(items: readonly T[], id: string, direction: "up" | "down") {
   const ordered = [...items].sort((left, right) => left.order - right.order);

@@ -20,6 +20,7 @@ import {
   MusicTrack,
   Project,
   SocialLink,
+  Testimonial,
 } from "@/server/db/models";
 import { getMediaReferences } from "@/server/media/references";
 import { invalidatePortfolioContent } from "@/server/portfolio/invalidate";
@@ -76,6 +77,10 @@ async function loadTarget(type: DeleteEntityType, id: string): Promise<DeleteTar
       const item = await MediaAsset.findById(id).select({ fileName: 1, updatedAt: 1 }).lean();
       return item ? { title: item.fileName, version: versionOf(item.updatedAt) } : null;
     }
+    case "testimonial": {
+      const item = await Testimonial.findById(id).select({ authorName: 1, updatedAt: 1 }).lean();
+      return item ? { title: item.authorName, version: versionOf(item.updatedAt) } : null;
+    }
   }
 }
 
@@ -115,6 +120,14 @@ async function normalizeMusicTracks(language: string) {
   const items = await MusicTrack.find({ language }).sort({ order: 1, createdAt: 1 }).select({ _id: 1 }).lean();
   if (items.length === 0) return;
   await MusicTrack.bulkWrite(items.map((item, index) => ({
+    updateOne: { filter: { _id: item._id }, update: { $set: { order: index } } },
+  })));
+}
+
+async function normalizeTestimonials() {
+  const items = await Testimonial.find().sort({ order: 1, createdAt: 1 }).select({ _id: 1 }).lean();
+  if (items.length === 0) return;
+  await Testimonial.bulkWrite(items.map((item, index) => ({
     updateOne: { filter: { _id: item._id }, update: { $set: { order: index } } },
   })));
 }
@@ -190,6 +203,7 @@ export async function confirmDeletionAction(formData: FormData): Promise<DeleteA
     "social-link": "SocialLink",
     inquiry: "ContactMessage",
     media: "MediaAsset",
+    testimonial: "Testimonial",
   };
 
   switch (type) {
@@ -268,6 +282,16 @@ export async function confirmDeletionAction(formData: FormData): Promise<DeleteA
       action = "content.media.trashed";
       invalidatePortfolioContent(["media"]);
       revalidatePath("/admin/media");
+      break;
+    }
+    case "testimonial": {
+      const deleted = await Testimonial.findByIdAndDelete(id).lean();
+      if (!deleted) return { status: "error", message: "This testimonial no longer exists." };
+      await normalizeTestimonials();
+      action = "content.testimonial.deleted";
+      invalidatePortfolioContent(["testimonials"]);
+      revalidatePath("/admin/testimonials");
+      revalidatePath("/admin");
       break;
     }
   }

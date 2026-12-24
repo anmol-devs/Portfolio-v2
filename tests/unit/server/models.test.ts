@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContactMessage, Experience, MediaAsset, MusicLanguage, MusicTrack, Project, SocialLink, TechStackItem } from "@/server/db/models";
+import { ContactMessage, Experience, MediaAsset, MusicLanguage, MusicTrack, Project, SocialLink, TechStackItem, Testimonial } from "@/server/db/models";
 
 const validProject = {
   slug: "staywise-ai",
@@ -160,6 +160,39 @@ describe("TechStackItem model", () => {
     const invalid = new TechStackItem({ label: "Unknown", iconKey: "unsupported" });
     const error = await invalid.validate().catch((validationError) => validationError);
     expect(error.errors.iconKey).toBeDefined();
+  });
+});
+
+describe("Testimonial model", () => {
+  it("validates rich quote bounds and author limits", async () => {
+    const valid = new Testimonial({
+      authorName: "Aarav Sharma",
+      authorRole: "Product Designer",
+      authorCompany: "Acme",
+      quote: "The clearest onboarding flow I have used in years.",
+      quoteRich: [{ text: "The clearest onboarding flow I have used in years.", marks: [] }],
+    });
+    await expect(valid.validate()).resolves.toBeUndefined();
+    expect(valid.isVisible).toBe(true);
+    expect(valid.order).toBe(0);
+
+    const invalid = new Testimonial({
+      authorName: " ",
+      quote: "",
+      quoteRich: [{ text: "short", marks: [] }],
+      order: -1,
+    });
+    const error = await invalid.validate().catch((validationError) => validationError);
+    expect(error.errors.authorName).toBeDefined();
+    expect(error.errors.quote).toBeDefined();
+    expect(error.errors.quoteRich).toBeDefined();
+    expect(error.errors.order).toBeDefined();
+  });
+
+  it("indexes visibility/order and avatar references", () => {
+    const indexes = Testimonial.schema.indexes().map(([spec]) => spec);
+    expect(indexes).toContainEqual({ isVisible: 1, order: 1 });
+    expect(indexes).toContainEqual({ avatarMediaId: 1 });
   });
 });
 

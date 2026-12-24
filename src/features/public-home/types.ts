@@ -46,6 +46,15 @@ export type ExperienceView = {
   technologies: readonly string[];
 };
 
+export type TestimonialView = {
+  id: string;
+  authorName: string;
+  authorRole?: string;
+  authorCompany?: string;
+  quoteRich: RichText;
+  avatar?: MediaImageView;
+};
+
 export type ProfileView = {
   name: string;
   role: string;
@@ -144,6 +153,7 @@ export type HomePageData = {
   experiences: readonly ExperienceView[];
   githubActivity: GitHubActivityView;
   music: readonly MusicPlaylistView[];
+  testimonials: readonly TestimonialView[];
 };
 
 export type ResumeDocumentView = {
