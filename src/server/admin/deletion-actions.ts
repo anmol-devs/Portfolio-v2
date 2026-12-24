@@ -203,7 +203,7 @@ export async function confirmDeletionAction(formData: FormData): Promise<DeleteA
     "social-link": "SocialLink",
     inquiry: "ContactMessage",
     media: "MediaAsset",
-    testimonial: "Testimonial",
+    testimonial: "Feedback",
   };
 
   switch (type) {
@@ -286,11 +286,11 @@ export async function confirmDeletionAction(formData: FormData): Promise<DeleteA
     }
     case "testimonial": {
       const deleted = await Testimonial.findByIdAndDelete(id).lean();
-      if (!deleted) return { status: "error", message: "This testimonial no longer exists." };
+      if (!deleted) return { status: "error", message: "This feedback entry no longer exists." };
       await normalizeTestimonials();
-      action = "content.testimonial.deleted";
+      action = "content.feedback.deleted";
       invalidatePortfolioContent(["testimonials"]);
-      revalidatePath("/admin/testimonials");
+      revalidatePath("/admin/feedback");
       revalidatePath("/admin");
       break;
     }

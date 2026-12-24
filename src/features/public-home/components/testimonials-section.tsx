@@ -7,12 +7,12 @@ import type { TestimonialView } from "@/features/public-home/types";
 export function TestimonialsSection({ testimonials }: { testimonials: readonly TestimonialView[] }) {
   return (
     <section
-      id="testimonials"
-      aria-labelledby="testimonials-heading"
+      id="feedback"
+      aria-labelledby="feedback-heading"
       className="scroll-mt-6 pb-8 pt-10 sm:pb-10 sm:pt-12"
     >
       <PublicContainer>
-        <SectionHeading id="testimonials-heading" title="Kind words" />
+        <SectionHeading id="feedback-heading" title="Kind words" />
         <div className="mt-6 sm:mt-8">
           {testimonials.length > 0 ? <TestimonialCards testimonials={testimonials} /> : <EmptyTestimonials />}
         </div>

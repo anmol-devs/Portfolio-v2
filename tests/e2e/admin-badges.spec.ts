@@ -114,13 +114,13 @@ test("renders consistent semantic status badges without clipping across admin ro
   ]);
   const pendingInquiryId = inserted.insertedIds[0].toString();
   const repliedInquiryId = inserted.insertedIds[1].toString();
-  const testimonialAuthor = `Badge Testimonial ${suffix}`;
+  const testimonialAuthor = `Badge Feedback ${suffix}`;
   const testimonialInsert = await db.collection("testimonials").insertOne({
     authorName: testimonialAuthor,
     authorRole: "Founder",
     authorCompany: "Badge Co",
-    quote: "A clear testimonial used to verify the admin badge styling.",
-    quoteRich: [{ text: "A clear testimonial used to verify the admin badge styling.", marks: [] }],
+    quote: "A clear feedback entry used to verify the admin badge styling.",
+    quoteRich: [{ text: "A clear feedback entry used to verify the admin badge styling.", marks: [] }],
     isVisible: true,
     order: 9999,
     createdAt: now,
@@ -140,8 +140,8 @@ test("renders consistent semantic status badges without clipping across admin ro
     await expect(visibleBadges(page, "success").filter({ hasText: "Visible" }).first()).toBeVisible();
     await expectHealthyBadges(page);
 
-    await page.goto("/admin/testimonials");
-    await expect(page.getByRole("heading", { level: 1, name: "Testimonials." })).toBeVisible();
+    await page.goto("/admin/feedback");
+    await expect(page.getByRole("heading", { level: 1, name: "Feedback." })).toBeVisible();
     await expect(visibleBadges(page, "success").filter({ hasText: "Visible" }).first()).toBeVisible();
     await expectHealthyBadges(page);
 

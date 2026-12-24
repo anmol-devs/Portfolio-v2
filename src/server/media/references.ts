@@ -49,7 +49,7 @@ export async function getMediaReferenceMap(ids: readonly string[]) {
     for (const label of labels) add(id, label);
   }
   for (const testimonial of testimonials) {
-    add(testimonial.avatarMediaId, `Testimonial avatar: ${testimonial.authorName}`);
+    add(testimonial.avatarMediaId, `Feedback avatar: ${testimonial.authorName}`);
   }
 
   return references;

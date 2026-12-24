@@ -7,7 +7,7 @@ import { getTestimonialsForAdmin } from "@/server/admin/content/queries";
 
 export const instant = false;
 
-export default async function AdminTestimonialsPage() {
+export default async function AdminFeedbackPage() {
   await requireAdmin();
   const testimonials = await getTestimonialsForAdmin();
   const visible = testimonials.filter((testimonial) => testimonial.isVisible).length;
@@ -16,11 +16,11 @@ export default async function AdminTestimonialsPage() {
     <AdminContainer>
       <AdminPageHeader
         eyebrow="Content management"
-        title="Testimonials."
-        description="Manage the quotes, author details, avatars, visibility and order shown on the homepage Kind words wall."
+        title="Feedback."
+        description="Manage the feedback quotes, author details, avatars, visibility and order shown on the homepage Kind words wall."
         actions={
-          <Link href="/admin/testimonials/new" className="inline-flex min-h-10 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">
-            New testimonial
+          <Link href="/admin/feedback/new" className="inline-flex min-h-10 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">
+            New feedback
           </Link>
         }
       />

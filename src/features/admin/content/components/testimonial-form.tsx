@@ -37,7 +37,7 @@ export function TestimonialForm({
       {testimonial ? <input type="hidden" name="testimonialId" value={testimonial.id} /> : null}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-        <AdminPanel title="Author" description="The name, role and company shown with the testimonial on the homepage.">
+        <AdminPanel title="Author" description="The name, role and company shown with the feedback on the homepage.">
           <div className="space-y-4">
             <AdminTextField id="authorName" name="authorName" label="Author name" defaultValue={testimonial?.authorName ?? ""} maxLength={100} required />
             <AdminTextField id="authorRole" name="authorRole" label="Role" defaultValue={testimonial?.authorRole ?? ""} maxLength={120} hint="Optional. For example: Product Designer." />
@@ -45,13 +45,13 @@ export function TestimonialForm({
           </div>
         </AdminPanel>
 
-        <AdminPanel title="Publishing" description="Control whether the testimonial appears on the public Kind words wall.">
+        <AdminPanel title="Publishing" description="Control whether the feedback appears on the public Kind words wall.">
           <div className="space-y-4">
             <AdminCheckbox
               id="isVisible"
               name="isVisible"
               label="Visible on public portfolio"
-              hint="Hidden testimonials stay in the admin but are left out of the homepage."
+              hint="Hidden feedback entries stay in the admin but are left out of the homepage."
               defaultChecked={testimonial?.isVisible ?? true}
             />
             {testimonial ? (
@@ -69,7 +69,7 @@ export function TestimonialForm({
               </dl>
             ) : (
               <p className="rounded-xl border border-line bg-canvas p-4 text-xs leading-5 text-ink-muted">
-                New testimonials are appended to the end. You can reorder them from the Testimonials list at any time.
+                New feedback entries are appended to the end. You can reorder them from the Feedback list at any time.
               </p>
             )}
           </div>
@@ -80,10 +80,10 @@ export function TestimonialForm({
         <RichTextEditor
           id="quoteRich"
           name="quoteRich"
-          label="Testimonial quote"
+          label="Feedback quote"
           defaultValue={testimonial?.quoteRich ?? []}
           maxLength={600}
-          placeholder="Write the testimonial quote…"
+          placeholder="Write the feedback quote…"
           hint="The public card keeps the same brighter-ink highlight and dashed underline used across the site."
           required
           onChange={() => setDirty(true)}
@@ -110,7 +110,7 @@ export function TestimonialForm({
       </AdminPanel>
 
       <AdminActionMessage status={state.status} message={state.fieldError ?? state.message} />
-      <AdminSaveBar pending={pending} label={isCreate ? "Create testimonial" : "Save testimonial"} />
+      <AdminSaveBar pending={pending} label={isCreate ? "Create feedback" : "Save feedback"} />
     </form>
   );
 }

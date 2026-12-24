@@ -83,7 +83,7 @@ export function EmptyTestimonials() {
             <button
               type="button"
               aria-expanded={open}
-              aria-label={open ? "Close testimonial folder" : "Open testimonial folder"}
+              aria-label={open ? "Close feedback folder" : "Open feedback folder"}
               onClick={() => setOpen((value) => !value)}
               className="group relative block h-full w-full cursor-pointer overflow-visible rounded-xl text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
             >
@@ -146,9 +146,9 @@ export function EmptyTestimonials() {
 
       <div className="space-y-4 text-center">
         <p className="font-geist text-lg tracking-[-0.02em] text-ink sm:text-xl">
-          Oops..There are no testimonials
+          Oops..There is no feedback
           <br />
-          <span className="text-base text-ink-muted sm:text-lg">Be the first one to add a testimonial</span>
+          <span className="text-base text-ink-muted sm:text-lg">Be the first one to add feedback</span>
         </p>
         <div className="flex flex-col items-center gap-4">
           <button
@@ -158,7 +158,7 @@ export function EmptyTestimonials() {
             <span className="grid size-6 place-items-center rounded-full bg-paper text-paper-ink">
               <Plus aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
             </span>
-            <span className="text-sm font-medium text-ink transition-colors duration-300">Add Testimonial</span>
+            <span className="text-sm font-medium text-ink transition-colors duration-300">Add Feedback</span>
           </button>
         </div>
       </div>

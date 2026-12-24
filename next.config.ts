@@ -34,6 +34,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      { source: "/admin/testimonials", destination: "/admin/feedback", permanent: false },
+      { source: "/admin/testimonials/:path*", destination: "/admin/feedback/:path*", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

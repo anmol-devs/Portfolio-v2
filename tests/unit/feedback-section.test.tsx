@@ -29,7 +29,7 @@ vi.mock("motion/react", async () => {
   };
 });
 
-describe("TestimonialsSection", () => {
+describe("Feedback section", () => {
   beforeEach(() => {
     vi.stubGlobal("ResizeObserver", class {
       observe() {}
@@ -48,22 +48,23 @@ describe("TestimonialsSection", () => {
     expect(screen.getByRole("heading", { name: "Kind words" })).toBeVisible();
     expect(screen.getByText("Wall of")).toBeVisible();
     expect(screen.getByText("Love")).toBeVisible();
-    expect(screen.getByText("Oops..There are no testimonials")).toBeVisible();
-    expect(screen.getByText("Be the first one to add a testimonial")).toBeVisible();
+    expect(screen.getByText("Oops..There is no feedback")).toBeVisible();
+    expect(screen.getByText("Be the first one to add feedback")).toBeVisible();
 
-    const folder = screen.getByRole("button", { name: "Open testimonial folder" });
+    const folder = screen.getByRole("button", { name: "Open feedback folder" });
     expect(folder).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(folder);
-    expect(screen.getByRole("button", { name: "Close testimonial folder" })).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Close testimonial folder" }));
-    expect(screen.getByRole("button", { name: "Open testimonial folder" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Close feedback folder" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Close feedback folder" }));
+    expect(screen.getByRole("button", { name: "Open feedback folder" })).toHaveAttribute("aria-expanded", "false");
 
-    expect(screen.getByRole("button", { name: "Add Testimonial" })).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Add Testimonial" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Feedback" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Add Feedback" })).not.toBeInTheDocument();
+    expect(container.querySelector("#feedback")).not.toBeNull();
     expect(container.querySelector('svg path[d^="M104.615"]')).not.toBeNull();
   });
 
-  it("renders populated testimonial cards with rich marks and initials fallback", () => {
+  it("renders populated feedback cards with rich marks and initials fallback", () => {
     render(
       <TestimonialsSection
         testimonials={[
@@ -88,7 +89,7 @@ describe("TestimonialsSection", () => {
     expect(highlighted).toHaveClass("prose-emphasis");
     expect(highlighted).toHaveClass("underline");
     expect(screen.getByText("AS")).toBeVisible();
-    expect(screen.queryByText("Oops..There are no testimonials")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Open testimonial folder" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Oops..There is no feedback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open feedback folder" })).not.toBeInTheDocument();
   });
 });

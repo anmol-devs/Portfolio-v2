@@ -52,13 +52,13 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
 
 test("places Kind words after Music & Watch and before the footer", async ({ page }) => {
   await page.goto("/");
-  const section = page.locator("#testimonials");
+  const section = page.locator("#feedback");
   await expect(section).toBeVisible();
   await expect(section.getByRole("heading", { level: 2, name: "Kind words" })).toBeVisible();
 
   const order = await page.evaluate(() => {
     const music = document.querySelector("#music");
-    const testimonials = document.querySelector("#testimonials");
+    const testimonials = document.querySelector("#feedback");
     const footer = document.querySelector("footer");
     if (!music || !testimonials || !footer) return null;
     return {
@@ -68,16 +68,16 @@ test("places Kind words after Music & Watch and before the footer", async ({ pag
   });
   expect(order).toEqual({ musicBefore: true, footerAfter: true });
 
-  const emptyCta = section.getByRole("button", { name: "Add Testimonial" });
+  const emptyCta = section.getByRole("button", { name: "Add Feedback" });
   const cards = section.locator("article");
   expect((await emptyCta.count()) + (await cards.count())).toBeGreaterThan(0);
 });
 
-test("keeps the testimonials section inside narrow mobile viewports", async ({ page }) => {
+test("keeps the feedback section inside narrow mobile viewports", async ({ page }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    const section = page.locator("#testimonials");
+    const section = page.locator("#feedback");
     await section.scrollIntoViewIfNeeded();
     const box = await section.boundingBox();
     expect(box).not.toBeNull();

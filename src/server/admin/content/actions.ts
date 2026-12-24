@@ -522,7 +522,7 @@ export async function createTestimonialAction(_previous: ContentActionState, for
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
   const parsed = parseTestimonialForm(formData);
-  if (!parsed.success) return errorState("Review the testimonial values.", firstIssueMessage(parsed));
+  if (!parsed.success) return errorState("Review the feedback values.", firstIssueMessage(parsed));
 
   await connectDB();
   const avatar = await validateTestimonialAvatar(parsed.data.avatarMediaId);
@@ -542,31 +542,31 @@ export async function createTestimonialAction(_previous: ContentActionState, for
       order: (last?.order ?? -1) + 1,
     });
   } catch {
-    return errorState("Could not create the testimonial. Check the values and try again.");
+    return errorState("Could not create the feedback entry. Check the values and try again.");
   }
 
   await auditAdminMutation(mutation.context, {
-    action: "content.testimonial.created",
-    targetType: "Testimonial",
+    action: "content.feedback.created",
+    targetType: "Feedback",
     targetId: testimonial._id.toString(),
     metadata: { authorName: testimonial.authorName },
   });
   invalidatePortfolioContent(["testimonials"]);
-  revalidatePath("/admin/testimonials");
-  redirect(`/admin/testimonials/${testimonial._id.toString()}/edit`);
+  revalidatePath("/admin/feedback");
+  redirect(`/admin/feedback/${testimonial._id.toString()}/edit`);
 }
 
 export async function updateTestimonialAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
   const mutation = await beginAdminMutation();
   if (!mutation.ok) return errorState(mutation.message);
   const id = readFormString(formData, "testimonialId");
-  if (!isValidObjectId(id)) return errorState("Testimonial not found.");
+  if (!isValidObjectId(id)) return errorState("Feedback entry not found.");
   const parsed = parseTestimonialForm(formData);
-  if (!parsed.success) return errorState("Review the testimonial values.", firstIssueMessage(parsed));
+  if (!parsed.success) return errorState("Review the feedback values.", firstIssueMessage(parsed));
 
   await connectDB();
   const testimonial = await Testimonial.findById(id);
-  if (!testimonial) return errorState("Testimonial not found.");
+  if (!testimonial) return errorState("Feedback entry not found.");
   const avatar = await validateTestimonialAvatar(parsed.data.avatarMediaId);
   if (!avatar.ok) return errorState(avatar.message, avatar.message);
 
@@ -581,19 +581,19 @@ export async function updateTestimonialAction(_previous: ContentActionState, for
   try {
     await testimonial.save();
   } catch {
-    return errorState("Could not save the testimonial. Check the values and try again.");
+    return errorState("Could not save the feedback entry. Check the values and try again.");
   }
 
   await auditAdminMutation(mutation.context, {
-    action: "content.testimonial.updated",
-    targetType: "Testimonial",
+    action: "content.feedback.updated",
+    targetType: "Feedback",
     targetId: testimonial._id.toString(),
     metadata: { authorName: testimonial.authorName, isVisible: testimonial.isVisible },
   });
   invalidatePortfolioContent(["testimonials"]);
-  revalidatePath("/admin/testimonials");
+  revalidatePath("/admin/feedback");
   revalidatePath("/admin");
-  return { status: "success", message: "Testimonial saved." };
+  return { status: "success", message: "Feedback saved." };
 }
 
 export async function moveTestimonialAction(formData: FormData) {
@@ -606,21 +606,21 @@ export async function moveTestimonialAction(formData: FormData) {
   await connectDB();
   const entries = await Testimonial.find().select({ order: 1 }).lean();
   const changes = planOrderMove(entries.map((entry) => ({ id: entry._id.toString(), order: entry.order })), id, direction);
-  if (changes.length === 0) redirect("/admin/testimonials");
+  if (changes.length === 0) redirect("/admin/feedback");
 
   await Testimonial.bulkWrite(
     changes.map((change) => ({ updateOne: { filter: { _id: change.id }, update: { $set: { order: change.order } } } })),
   );
   await normalizeTestimonialOrder();
   await auditAdminMutation(mutation.context, {
-    action: "content.testimonial.reordered",
-    targetType: "Testimonial",
+    action: "content.feedback.reordered",
+    targetType: "Feedback",
     targetId: id,
     metadata: { direction },
   });
   invalidatePortfolioContent(["testimonials"]);
-  revalidatePath("/admin/testimonials");
-  redirect("/admin/testimonials");
+  revalidatePath("/admin/feedback");
+  redirect("/admin/feedback");
 }
 
 export async function createSocialLinkAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {

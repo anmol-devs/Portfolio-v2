@@ -15,12 +15,12 @@ export default async function NewTestimonialPage() {
   return (
     <AdminContainer>
       <AdminPageHeader
-        eyebrow="Testimonials"
-        title="New testimonial."
-        description="Add an author, optional role and company, rich quote, optional avatar, and visibility."
+        eyebrow="Feedback"
+        title="New feedback."
+        description="Add an author, optional role and company, a feedback quote, optional avatar, and visibility."
         actions={
-          <Link href="/admin/testimonials" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">
-            Back to testimonials
+          <Link href="/admin/feedback" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">
+            Back to feedback
           </Link>
         }
       />

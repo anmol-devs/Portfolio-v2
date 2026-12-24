@@ -73,7 +73,7 @@ The standalone About route has been removed; About content lives only in the hom
 4. Experience
 5. GitHub Activity
 6. Music & Live Watch
-7. Testimonials (`Kind words`)
+7. Feedback (`Kind words`)
 8. Footer Meta Bar + Halftone Wordmark
 
 The home page has no separate Skills section. Technology names appear only as badges on Projects and Experience.
@@ -110,7 +110,7 @@ The home page has no separate Skills section. Technology names appear only as ba
 - Use one-time fade-and-rise section entrances, short local hover feedback and restrained hero choreography.
 - The hero artwork remains visually stable after entry.
 - Native scrolling only. No scroll hijacking, large parallax or continuous decorative motion.
-- Do not implement testimonial, sponsor or technology marquees.
+- Do not implement feedback, sponsor or technology marquees.
 - Do not implement a custom site-wide cursor, cursor-following character, sound toggle or theme-transition animation.
 - Motion remains enabled for all visitors under ADR 0002.
 
@@ -163,14 +163,14 @@ The home page has no separate Skills section. Technology names appear only as ba
 - The artwork glow stays restrained: a small blue bloom at low opacity, with no large halo around the active cover.
 - The captionless watch face uses one thin outer boundary, a rounded-square tick ring, inward large cardinal numerals, Asia/Kolkata with a continuously sweeping cobalt second hand, updates its accessible label once per second, suspends while the tab is hidden and does not make any network request.
 
-## Testimonials
+## Feedback
 
-- Sits after Music & Live Watch and before the footer in a dedicated `#testimonials` section using the standard 50rem `PublicContainer` and Geist section heading `Kind words`. Section spacing is `pt-10 pb-8 sm:pt-12 sm:pb-10`, with content starting at `mt-6 sm:mt-8` and no separate background band or gradient.
-- Testimonials are managed from `/admin/testimonials`; only visible entries are queried, sorted by explicit order then creation order. Optional author avatars resolve only from active image media and fall back to initials.
-- When no visible testimonials exist, the section renders the approved 21st.dev-inspired empty state: centered `Wall of` plus a `Love 💖` pill, a fixed 320x208 folder stage scaled responsively to fit narrow viewports, exact folder SVG geometry, paper lines, face and spacing, followed by `Oops..There are no testimonials`, `Be the first one to add a testimonial` and a dashed-pill `Add Testimonial` button. The button is an intentional no-op until a submission flow is approved.
+- Sits after Music & Live Watch and before the footer in a dedicated `#feedback` section using the standard 50rem `PublicContainer` and Geist section heading `Kind words`. Section spacing is `pt-10 pb-8 sm:pt-12 sm:pb-10`, with content starting at `mt-6 sm:mt-8` and no separate background band or gradient.
+- Feedback entries are managed from `/admin/feedback`; only visible entries are queried, sorted by explicit order then creation order. Optional author avatars resolve only from active image media and fall back to initials.
+- When no visible feedback exists, the section renders the approved 21st.dev-inspired empty state: centered `Wall of` plus a `Love 💖` pill, a fixed 320x208 folder stage scaled responsively to fit narrow viewports, exact folder SVG geometry, paper lines, face and spacing, followed by `Oops..There is no feedback`, `Be the first one to add feedback` and a dashed-pill `Add Feedback` button. The button is an intentional no-op until a submission flow is approved.
 - The folder is an accessible native button (`aria-expanded`, Enter/Space). Clicking toggles the three papers and front panel with the reference spring values (`-38/-70`, `0/2`, `42/75` horizontal paths; `2/-75`, `0/-95`, `1/-80` vertical paths; rotations `-3/-8`, `0/1`, `3.5/9`, front panel `rotateX 0/-35` with bottom origin). Reduced-motion visitors get an instant state change without the heart loop.
 - Hovering the `Love 💖` pill pulses the heart with scale `[1, 1.1, 1]` over `0.7s` `easeInOut`; the loop is disabled under reduced motion. Surfaces use solid site paper/neutral tokens, never decorative gradients.
-- When visible testimonials exist, they render in a one-column mobile / two-column `sm+` grid of dark `surface` cards with `line` borders. Quotes use the shared `RichText` emphasis and dashed-underline treatments; the footer shows optional active avatar or initials, Geist semibold author name and optional `role · company`. Cards use a single staggered fade/rise reveal once in view, disabled for reduced motion, with no continuous decorative animation.
+- When visible feedback exists, entries render in a one-column mobile / two-column `sm+` grid of dark `surface` cards with `line` borders. Quotes use the shared `RichText` emphasis and dashed-underline treatments; the footer shows optional active avatar or initials, Geist semibold author name and optional `role · company`. Cards use a single staggered fade/rise reveal once in view, disabled for reduced motion, with no continuous decorative animation.
 
 ## Footer
 

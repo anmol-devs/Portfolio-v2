@@ -44,7 +44,7 @@ function AuthorPreview({ testimonial, mobile = false }: { testimonial: Testimoni
       )}
       <div className="min-w-0">
         <Link
-          href={`/admin/testimonials/${testimonial.id}/edit`}
+          href={`/admin/feedback/${testimonial.id}/edit`}
           className={`block break-words font-medium text-ink underline-offset-4 hover:underline ${mobile ? "text-sm" : ""}`}
         >
           {testimonial.authorName}
@@ -66,12 +66,12 @@ export function TestimonialsTable({ testimonials }: { testimonials: TestimonialA
   if (testimonials.length === 0) {
     return (
       <div className="rounded-[24px] border border-dashed border-white/12 bg-surface p-8 text-center sm:p-10">
-        <p className="font-geist text-lg font-semibold text-ink">No testimonials yet.</p>
+        <p className="font-geist text-lg font-semibold text-ink">No feedback yet.</p>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
-          Add the first testimonial to build the Kind words wall on the homepage.
+          Add the first feedback entry to build the Kind words wall on the homepage.
         </p>
-        <Link href="/admin/testimonials/new" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">
-          Create testimonial
+        <Link href="/admin/feedback/new" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-sm font-semibold text-paper-ink">
+          Create feedback
         </Link>
       </div>
     );
@@ -108,7 +108,7 @@ export function TestimonialsTable({ testimonials }: { testimonials: TestimonialA
                 </td>
                 <td className="px-4 py-4 text-right align-top">
                   <Link
-                    href={`/admin/testimonials/${testimonial.id}/edit`}
+                    href={`/admin/feedback/${testimonial.id}/edit`}
                     className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
                   >
                     Edit
@@ -137,7 +137,7 @@ export function TestimonialsTable({ testimonials }: { testimonials: TestimonialA
             <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.08] pt-3">
               <OrderControls testimonial={testimonial} index={index} total={testimonials.length} mobile />
               <Link
-                href={`/admin/testimonials/${testimonial.id}/edit`}
+                href={`/admin/feedback/${testimonial.id}/edit`}
                 className="inline-flex h-10 items-center px-2 text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
               >
                 Edit

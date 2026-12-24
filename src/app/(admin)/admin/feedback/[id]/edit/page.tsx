@@ -21,12 +21,12 @@ export default async function EditTestimonialPage({ params }: { params: Promise<
   return (
     <AdminContainer>
       <AdminPageHeader
-        eyebrow="Testimonials"
+        eyebrow="Feedback"
         title={testimonial.authorName}
-        description={meta || "Edit this testimonial's quote, avatar, visibility and ordering."}
+        description={meta || "Edit this feedback's quote, avatar, visibility and ordering."}
         actions={
-          <Link href="/admin/testimonials" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">
-            Back to testimonials
+          <Link href="/admin/feedback" className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink-muted">
+            Back to feedback
           </Link>
         }
       />
@@ -34,17 +34,17 @@ export default async function EditTestimonialPage({ params }: { params: Promise<
         <TestimonialForm testimonial={testimonial} avatarOptions={avatarOptions} uploadEnabled={isBlobConfigured()} />
       </div>
       <AdminPanel
-        title="Delete testimonial"
-        description="Permanent deletion removes this testimonial from the admin and the homepage Kind words wall."
+        title="Delete feedback"
+        description="Permanent deletion removes this feedback entry from the admin and the homepage Kind words wall."
         className="mt-6 border-red-400/20"
       >
         <DoubleApprovalDelete
           entityType="testimonial"
           entityId={testimonial.id}
           entityTitle={testimonial.authorName}
-          description={`Permanently delete the testimonial from ${testimonial.authorName}? The homepage refreshes immediately.`}
-          redirectTo="/admin/testimonials"
-          triggerLabel="Delete this testimonial"
+          description={`Permanently delete the feedback from ${testimonial.authorName}? The homepage refreshes immediately.`}
+          redirectTo="/admin/feedback"
+          triggerLabel="Delete this feedback"
         />
       </AdminPanel>
     </AdminContainer>
