@@ -227,15 +227,15 @@ async function loadProjectsView(filter: Record<string, unknown>, limit?: number)
     const images = (project.caseStudy?.galleryMediaIds ?? [])
       .map((id) => resolveMediaImage(mediaById, id))
       .filter((image): image is HeroImageView => Boolean(image))
-      .slice(0, 2);
+      .slice(0, 3);
 
     const tagline = project.caseStudy?.tagline?.trim() || project.category || "Project";
     const paragraphs = project.caseStudy?.paragraphs?.map((paragraph) => paragraph.trim()).filter(Boolean).length
       ? project.caseStudy.paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean)
       : [project.summary];
-    const imageCaptions = project.caseStudy?.imageCaptions?.map((caption) => caption.trim()).filter(Boolean).slice(0, 2).length
-      ? project.caseStudy.imageCaptions.map((caption) => caption.trim()).filter(Boolean).slice(0, 2)
-      : project.features.slice(0, 2);
+    const imageCaptions = project.caseStudy?.imageCaptions?.map((caption) => caption.trim()).filter(Boolean).slice(0, 3).length
+      ? project.caseStudy.imageCaptions.map((caption) => caption.trim()).filter(Boolean).slice(0, 3)
+      : project.features.slice(0, 3);
     const storedTaglineRich = toRichTextSpans(project.caseStudy?.taglineRich);
     const storedParagraphsRich = toRichTextParagraphs(project.caseStudy?.paragraphsRich);
     const storedCaptionsRich = toRichTextParagraphs(project.caseStudy?.imageCaptionsRich);

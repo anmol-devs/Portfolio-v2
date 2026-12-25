@@ -4,11 +4,13 @@ Status: approved with the Crodonian image refresh on 2026-12-08.
 
 ## Asset Roles
 
-Each project uses three images:
+Each project uses three required images:
 
 1. `main artwork` — the project-detail hero and project-card image.
 2. `supporting image 1` — App Store-style presentation of the strongest product capability.
 3. `supporting image 2` — App Store-style presentation of the next strongest product capability.
+
+A project may include one optional third gallery image when a supplied real-world asset (such as a printed poster) should appear on the project page. The detail page keeps the first two images in the standard two-column 4:3 row and renders the optional third image centered beneath them in its native square presentation with its own caption.
 
 The homepage glass folder is not a project image. Its cobalt-blue folder treatment stays unchanged.
 
@@ -53,6 +55,13 @@ Durable archive:
 - `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\prompts`
 
 The archive contains the approved source artwork, product-design finals, clean and raw UI references, the original Crodonian logo, exact prompts, generation script, layout preview, and AI Studio provenance screenshots.
+
+## OutPresence Approved Sources
+
+- Archive: `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12` with `source`, `reference`, and `prompts` folders.
+- Main artwork uses only the OutPresence mark's ribbon and spark edges on deep graphite with electric-blue, cyan, and restrained gold accents.
+- Supporting designs were generated with Nano Banana 3 in Google AI Studio at 4:3, 2K, Images only, from clean captures of the review-helper and print-studio UI.
+- The user-supplied `Review Request Poster.png` is preserved unchanged and used as the optional third gallery image.
 
 ## Crodonian Prompts
 

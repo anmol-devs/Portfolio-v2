@@ -118,6 +118,15 @@ describe("admin content schemas", () => {
     expect(projectContentSchema.safeParse({ ...valid, caseStudyParagraphsRich: [] }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, caseStudyImageCaptionsRich: [] }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, caseStudyGalleryMediaIds: [] }).success).toBe(false);
+    expect(projectContentSchema.safeParse({
+      ...valid,
+      caseStudyImageCaptionsRich: [...valid.caseStudyImageCaptionsRich, normalizeRichText("Counter poster, scan or tap")],
+      caseStudyGalleryMediaIds: [...valid.caseStudyGalleryMediaIds, "0123456789abcdef01234568"],
+    }).success).toBe(true);
+    expect(projectContentSchema.safeParse({
+      ...valid,
+      caseStudyGalleryMediaIds: [...valid.caseStudyGalleryMediaIds, "0123456789abcdef01234568"],
+    }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js"] }).success).toBe(false);
     expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js", "MongoDB", "Redis"] }).success).toBe(true);
     expect(projectContentSchema.safeParse({ ...valid, technologies: ["React", "Node.js", "MongoDB", "Redis", "Python"] }).success).toBe(false);

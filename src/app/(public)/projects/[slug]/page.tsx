@@ -117,13 +117,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           aria-label={`${project.title} interface views`}
           className="mt-16 grid gap-x-3 gap-y-6 px-2 sm:grid-cols-2 sm:gap-y-8 sm:px-0 lg:relative lg:left-1/2 lg:w-[min(82rem,calc(100vw-4rem))] lg:-translate-x-1/2"
         >
-          {project.caseStudy.imageCaptions.slice(0, 2).map((caption, index) => (
-            <figure key={caption} className="group min-w-0">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line/80 bg-surface">
+          {project.caseStudy.imageCaptions.slice(0, 3).map((caption, index) => (
+            <figure
+              key={`${index}-${caption.slice(0, 24)}`}
+              className={`group min-w-0 ${index === 2 ? "sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[34rem]" : ""}`}
+            >
+              <div className={`relative overflow-hidden rounded-xl border border-line/80 bg-surface ${index === 2 ? "aspect-square" : "aspect-[4/3]"}`}>
                 <ProjectGalleryImage
                   image={project.caseStudy.images[index]}
                   title={project.title}
-                  sizes="(max-width: 640px) 100vw, 480px"
+                  sizes={index === 2 ? "(max-width: 640px) 100vw, 544px" : "(max-width: 640px) 100vw, 480px"}
                 />
                 <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
               </div>

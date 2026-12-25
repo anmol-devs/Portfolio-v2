@@ -113,10 +113,10 @@ export const projectContentSchema = z
     category: z.string().trim().min(1, "Enter a project category.").max(80),
     caseStudyTaglineRich: richTextBounds(0, 90, "Hero tagline"),
     caseStudyParagraphsRich: z.array(richTextBounds(40, 900, "Case-study paragraph")).max(4, "Use no more than four paragraphs."),
-    caseStudyImageCaptionsRich: z.array(richTextBounds(12, 120, "Image caption")).max(2, "Use no more than two captions."),
+    caseStudyImageCaptionsRich: z.array(richTextBounds(12, 120, "Image caption")).max(3, "Use no more than three captions."),
     caseStudyGalleryMediaIds: z.array(
       z.string().trim().regex(/^[a-f0-9]{24}$/i, "Choose a valid gallery image."),
-    ).max(2),
+    ).max(3, "Use no more than three gallery images."),
     features: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one feature.").max(8),
     technologies: z.array(z.string().trim().min(1).max(60)).max(20),
     liveUrl: optionalHttpUrlSchema,
@@ -137,11 +137,14 @@ export const projectContentSchema = z
       if (value.caseStudyParagraphsRich.length < 3 || value.caseStudyParagraphsRich.length > 4) {
         context.addIssue({ code: "custom", path: ["caseStudyParagraphsRich"], message: "Published projects need three or four case-study paragraphs." });
       }
-      if (value.caseStudyImageCaptionsRich.length !== 2) {
-        context.addIssue({ code: "custom", path: ["caseStudyImageCaptionsRich"], message: "Published projects need two image captions." });
+      if (value.caseStudyImageCaptionsRich.length < 2 || value.caseStudyImageCaptionsRich.length > 3) {
+        context.addIssue({ code: "custom", path: ["caseStudyImageCaptionsRich"], message: "Published projects need two or three image captions." });
       }
-      if (value.caseStudyGalleryMediaIds.length !== 2) {
-        context.addIssue({ code: "custom", path: ["caseStudyGalleryMediaIds"], message: "Published projects need two gallery images." });
+      if (value.caseStudyGalleryMediaIds.length < 2 || value.caseStudyGalleryMediaIds.length > 3) {
+        context.addIssue({ code: "custom", path: ["caseStudyGalleryMediaIds"], message: "Published projects need two or three gallery images." });
+      }
+      if (value.caseStudyGalleryMediaIds.length !== value.caseStudyImageCaptionsRich.length) {
+        context.addIssue({ code: "custom", path: ["caseStudyImageCaptionsRich"], message: "Published projects need one caption for each gallery image." });
       }
       if (value.technologies.length < 3 || value.technologies.length > 4) {
         context.addIssue({ code: "custom", path: ["technologies"], message: "Published projects need three or four tools or languages." });

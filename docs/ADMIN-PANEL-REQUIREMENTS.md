@@ -62,7 +62,7 @@ This document is the authoritative implementation checklist for the portfolio ad
 
 ### Projects and homepage selection
 
-- [x] Project editor covers listing metadata (title, slug, category, summary, features, status, launch state, GitHub URL) plus detail hero tagline rich text, live URL, hero image, two gallery images with individual rich captions, 3–4 rich paragraphs, and 3–4 technologies.
+- [x] Project editor covers listing metadata (title, slug, category, summary, features, status, launch state, GitHub URL) plus detail hero tagline rich text, live URL, hero image, two required gallery images with individual rich captions, an optional third gallery/poster image with caption, 3–4 rich paragraphs, and 3–4 technologies.
 - [x] Inline image picker supports uploading a validated image with required alt text or selecting an active image from the library, with preview.
 - [x] Published projects require 3–4 paragraphs, two gallery images, two captions, and 3–4 technologies; drafts remain flexible.
 - [x] Homepage selection uses existing `isFeatured` semantics: only published projects may be selected, at most three, server-enforced; selecting order follows project order. Unpublishing/archiving clears selection. The homepage folder continues to show the selected published projects in order.

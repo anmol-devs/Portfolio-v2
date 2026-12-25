@@ -103,6 +103,7 @@ export function ProjectForm({
   const [galleryMediaIds, setGalleryMediaIds] = useState<string[]>([
     project?.caseStudyGalleryMediaIds[0] ?? "",
     project?.caseStudyGalleryMediaIds[1] ?? "",
+    project?.caseStudyGalleryMediaIds[2] ?? "",
   ]);
   const initialParagraphs = project?.caseStudyParagraphsRich ?? [];
   const [paragraphs, setParagraphs] = useState<RichText[]>([
@@ -113,7 +114,12 @@ export function ProjectForm({
   ]);
   const [fourthParagraph, setFourthParagraph] = useState(initialParagraphs.length >= 4);
   const initialCaptions = project?.caseStudyImageCaptionsRich ?? [];
-  const [captions, setCaptions] = useState<RichText[]>([initialCaptions[0] ?? [], initialCaptions[1] ?? []]);
+  const [captions, setCaptions] = useState<RichText[]>([
+    initialCaptions[0] ?? [],
+    initialCaptions[1] ?? [],
+    initialCaptions[2] ?? [],
+  ]);
+  const [thirdGalleryImage, setThirdGalleryImage] = useState(Boolean(project?.caseStudyGalleryMediaIds[2] || initialCaptions[2]?.length));
   useUnsavedChanges(dirty);
 
   const updateParagraph = (index: number, value: RichText) => {
@@ -232,7 +238,7 @@ export function ProjectForm({
         </div>
       </AdminPanel>
 
-      <AdminPanel title="Case-study images" description="Two gallery images with individually highlighted captions are shown below the hero.">
+      <AdminPanel title="Case-study images" description="Two required gallery images and an optional third portrait or poster image, each with its own highlighted caption.">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           {[0, 1].map((index) => (
             <div key={index} className="space-y-4 rounded-[20px] border border-white/[0.08] bg-canvas/45 p-4">
@@ -265,6 +271,65 @@ export function ProjectForm({
             </div>
           ))}
         </div>
+        {thirdGalleryImage ? (
+          <div className="mt-5 max-w-2xl space-y-4 rounded-[20px] border border-white/[0.08] bg-canvas/45 p-4">
+            <MediaPickerField
+              id="caseStudyGalleryMediaId3"
+              name="caseStudyGalleryMediaIds"
+              label="Gallery image 3 (optional poster)"
+              value={galleryMediaIds[2] ?? ""}
+              onChange={(next) => {
+                setGalleryMediaIds((current) => {
+                  const updated = [...current];
+                  updated[2] = next;
+                  return updated;
+                });
+                setDirty(true);
+              }}
+              options={coverOptions}
+              uploadEnabled={uploadEnabled}
+              emptyLabel="Select a poster or portrait image"
+            />
+            <RichTextEditor
+              id="case-study-caption-3"
+              name="caseStudyImageCaptionsRich"
+              label="Caption 3 (optional)"
+              defaultValue={captions[2] ?? []}
+              maxLength={120}
+              hint="Shown below the centered third image. Highlight words to emphasize them."
+              onChange={(value) => updateCaption(2, value)}
+            />
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center text-xs text-red-200 underline underline-offset-4"
+              onClick={() => {
+                setThirdGalleryImage(false);
+                setGalleryMediaIds((current) => {
+                  const updated = [...current];
+                  updated[2] = "";
+                  return updated;
+                });
+                setCaptions((current) => {
+                  const updated = [...current];
+                  updated[2] = [];
+                  return updated;
+                });
+                setDirty(true);
+              }}
+            >
+              Remove optional third image
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="mt-5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 px-3.5 text-xs text-ink-muted transition-colors hover:text-ink"
+            onClick={() => { setThirdGalleryImage(true); setDirty(true); }}
+          >
+            <Plus aria-hidden="true" className="size-3.5" />
+            Add optional third image or poster
+          </button>
+        )}
       </AdminPanel>
 
       <AdminPanel title="Case-study narrative" description="Three or four paragraphs for published projects. Select words to highlight them with the brighter ink or dashed underline.">

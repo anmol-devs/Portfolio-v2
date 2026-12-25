@@ -77,11 +77,11 @@ async function validateProjectCover(coverMediaId: string, status: "draft" | "pub
 
 async function validateCaseStudyGallery(mediaIds: string[], status: "draft" | "published" | "archived") {
   const uniqueIds = [...new Set(mediaIds)];
-  if (status === "published" && uniqueIds.length !== 2) {
-    return { ok: false as const, message: "Choose two case-study images before publishing." };
+  if (status === "published" && (uniqueIds.length < 2 || uniqueIds.length > 3)) {
+    return { ok: false as const, message: "Choose two or three case-study images before publishing." };
   }
   if (uniqueIds.length === 0) return { ok: true as const, value: [] };
-  if (uniqueIds.length > 2 || uniqueIds.some((id) => !isValidObjectId(id))) {
+  if (uniqueIds.length > 3 || uniqueIds.some((id) => !isValidObjectId(id))) {
     return { ok: false as const, message: "Choose valid case-study images." };
   }
   const media = await MediaAsset.find({ _id: { $in: uniqueIds }, kind: "image", status: "active" }).select({ _id: 1 }).lean();

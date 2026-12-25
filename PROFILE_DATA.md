@@ -69,6 +69,14 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 
 ## Projects
 
+### OutPresence - Live
+
+- **Project date:** 17 November 2026
+- **Live URL:** https://outpresence.crodonian.com/
+- **Description:** Built OutPresence, a local-presence platform that turns everyday counter visits into Google reviews with AI-guided review drafts, custom QR stands, NFC tap cards and live business pages. The product pairs a guest-facing review helper with owner tools for page updates, print-ready stand and card layouts, and scan/review attribution.
+- **Features:** AI review drafts, Custom QR stands, NFC tap cards, Live business pages
+- **Stack:** Next.js 15, React, Tailwind CSS, MongoDB, OpenAI, Google Places API, QR/NFC print studio
+
 ### Crodonian - Live
 
 - **Project date:** 27 September 2026
