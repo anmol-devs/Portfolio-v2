@@ -61,9 +61,9 @@ The archive contains the approved source artwork, product-design finals, clean a
 
 - Archive: `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12` with `source`, `reference`, and `prompts` folders.
 - Main artwork uses one clean contour per OutPresence ribbon and spark component on deep graphite with electric-blue, cyan, and restrained gold accents; the previous triple-contour master is preserved only as history.
-- Supporting designs were generated with Nano Banana 3 in Google AI Studio at 4:3, 2K, Images only, from clean captures of the review-helper and print-studio UI.
-- The user-supplied `Review Request Poster.png` is preserved unchanged and used as the optional third gallery image.
-- Replacement references for the two supporting slots are archived as `reference/review-request-poster.png` (poster) and `reference/outpresence-customer-stories.png` (customer stories). Prompts are saved as `prompts/outpresence-poster-prompt.txt` and `prompts/outpresence-customer-stories-prompt.txt`; the current supporting designs remain live until the user supplies the generated replacements.
+- The final supporting gallery uses two user-generated Nano Banana 3 designs at 4:3, 2K, Images only: the Review Request Poster design and the customer-stories design. The previous review-helper and print-studio designs remain archive history only.
+- The user-supplied `Review Request Poster.png` is preserved unchanged as the poster reference and is no longer displayed as a third gallery slot.
+- Final gallery references and prompts are archived as `reference/review-request-poster.png`, `reference/outpresence-customer-stories.png`, `prompts/outpresence-poster-prompt.txt`, and `prompts/outpresence-customer-stories-prompt.txt`; the delivered masters are `source/outpresence-poster-design.png` and `source/outpresence-customer-stories-design.png`.
 
 ## Crodonian Prompts
 

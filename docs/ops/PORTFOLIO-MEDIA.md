@@ -22,9 +22,11 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 | `generated/crodonian-2026-12/crodonian-services-system.png` | Crodonian services product-design master | 2400 × 1800 PNG; Nano Banana 2.1 design; WebP delivery copy |
 | `generated/crodonian-2026-12/crodonian-project-intake.png` | Crodonian project-intake product-design master | 2400 × 1800 PNG; Nano Banana 2.1 design; WebP delivery copy |
 | `generated/outpresence-2026-12/source/outpresence-main-artwork.png` | OutPresence single-contour edge-derived cover master | 2400 × 1500 PNG; WebP delivery copy; previous triple-contour master retained as `outpresence-main-artwork-v1-overlap.png` |
-| `generated/outpresence-2026-12/source/outpresence-review-helper.png` | OutPresence review-helper product-design master | 2400 × 1800 PNG; Nano Banana 3 design; WebP delivery copy |
-| `generated/outpresence-2026-12/source/outpresence-print-studio.png` | OutPresence print-studio product-design master | 2400 × 1800 PNG; Nano Banana 3 design; WebP delivery copy |
-| `generated/outpresence-2026-12/source/outpresence-review-poster.png` | User-supplied Review Request Poster | 2000 × 2000 PNG; uploaded unchanged for QR clarity |
+| `generated/outpresence-2026-12/source/outpresence-poster-design.png` | OutPresence review-request poster product-design master | 2400 × 1800 PNG; user-generated Nano Banana 3 design; WebP delivery copy |
+| `generated/outpresence-2026-12/source/outpresence-customer-stories-design.png` | OutPresence customer-stories product-design master | 2400 × 1800 PNG; user-generated Nano Banana 3 design; WebP delivery copy |
+| `generated/outpresence-2026-12/source/outpresence-review-helper.png` | Previous OutPresence review-helper product-design master | 2400 × 1800 PNG; history only; no longer referenced by the project |
+| `generated/outpresence-2026-12/source/outpresence-print-studio.png` | Previous OutPresence print-studio product-design master | 2400 × 1800 PNG; history only; no longer referenced by the project |
+| `generated/outpresence-2026-12/source/outpresence-review-poster.png` | User-supplied Review Request Poster | 2000 × 2000 PNG; preserved as poster source/reference |
 
 ## References
 
@@ -34,8 +36,8 @@ The source files remain unchanged. Delivery copies live in the portfolio Blob st
 - Cover media IDs are assigned to the Crodonian, StayWise and Intervor project records.
 - Current Crodonian media IDs: cover `6b1831bf347f69a588ad44d5`; gallery `6b1831c2347f69a588ad44d6` and `6b1831c4347f69a588ad44d7`. The gallery images use brand-free Nano Banana 2.1 product-design mockups; all previous Crodonian images remain stored and unreferenced.
 - Approved Crodonian source images, clean UI references, exact prompts, AI Studio provenance, and layout preview are archived under `D:\Personal\Projects\Portfolio Media\generated\crodonian-2026-12\source`, `reference`, and `prompts`.
-- Current OutPresence media IDs: cover `6b2eb59e4718c8517064ab36` (clean single-contour artwork; previous cover `6b2eafab9fa8ab9e11409fcd` remains stored and unreferenced); gallery `6b2eafad9fa8ab9e11409fce` (review helper), `6b2eafaf9fa8ab9e11409fcf` (print studio) and `6b2eafb39fa8ab9e11409fd0` (Review Request Poster, optional third gallery image). Clean UI references, original logo, generated masters, exact prompts, and the supplied poster are archived under `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12`.
-- Replacement references for the two supporting gallery slots are archived as `reference/review-request-poster.png` and `reference/outpresence-customer-stories.png`; exact Nano Banana 3 prompts are saved as `prompts/outpresence-poster-prompt.txt` and `prompts/outpresence-customer-stories-prompt.txt`. The existing supporting images stay live until the user supplies both generated replacements.
+- Current OutPresence media IDs: cover `6b2eb59e4718c8517064ab36` (clean single-contour artwork; previous cover `6b2eafab9fa8ab9e11409fcd` remains stored and unreferenced); gallery `6b2eb91c4729b846dbf50176` (poster design) and `6b2eb91f4729b846dbf50177` (customer-stories design). The previous gallery media `6b2eafad9fa8ab9e11409fce` (review helper), `6b2eafaf9fa8ab9e11409fcf` (print studio), and `6b2eafb39fa8ab9e11409fd0` (original poster) remain stored and unreferenced. Clean UI references, original logo, generated masters, exact prompts, and the supplied poster are archived under `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12`.
+- The final supporting gallery images are user-generated Nano Banana 3 outputs from references `reference/review-request-poster.png` and `reference/outpresence-customer-stories.png`, using the archived prompts in `prompts/outpresence-poster-prompt.txt` and `prompts/outpresence-customer-stories-prompt.txt`.
 - The Media Library reports each asset as referenced, preventing accidental trash.
 
 ## Public Rendering
