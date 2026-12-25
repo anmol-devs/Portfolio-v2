@@ -50,6 +50,16 @@ describe("Feedback section", () => {
     expect(screen.getByText("Love")).toBeVisible();
     expect(screen.getByText("Oops..There is no feedback")).toBeVisible();
     expect(screen.getByText("Be the first one to add feedback")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "A few places to start." })).toBeVisible();
+    for (const question of [
+      "What stood out most from your experience?",
+      "Which part of the work felt most thoughtful?",
+      "Where could the process feel even smoother?",
+      "What would you tell someone starting a project together?",
+    ]) {
+      expect(screen.getByText(question)).toBeVisible();
+    }
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
 
     const folder = screen.getByRole("button", { name: "Open feedback folder" });
     expect(folder).toHaveAttribute("aria-expanded", "false");

@@ -50,7 +50,7 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
   }
 });
 
-test("places Kind words after Music & Watch and before the footer", async ({ page }) => {
+test("places Kind words after Music & Watch and before the footer", async ({ page }, testInfo) => {
   await page.goto("/");
   const section = page.locator("#feedback");
   await expect(section).toBeVisible();
@@ -71,6 +71,24 @@ test("places Kind words after Music & Watch and before the footer", async ({ pag
   const emptyCta = section.getByRole("button", { name: "Add Feedback" });
   const cards = section.locator("article");
   expect((await emptyCta.count()) + (await cards.count())).toBeGreaterThan(0);
+
+  if (await emptyCta.count()) {
+    const prompts = section.locator("ol");
+    await expect(prompts.getByRole("listitem")).toHaveCount(4);
+    await expect(section.getByRole("heading", { name: "A few places to start." })).toBeVisible();
+    const folder = section.getByRole("button", { name: "Open feedback folder" });
+    const promptsBox = await prompts.boundingBox();
+    const folderBox = await folder.boundingBox();
+    const ctaBox = await emptyCta.boundingBox();
+    expect(promptsBox).not.toBeNull();
+    expect(folderBox).not.toBeNull();
+    expect(ctaBox).not.toBeNull();
+    if (testInfo.project.name === "desktop") {
+      expect(promptsBox!.x + promptsBox!.width).toBeLessThan(folderBox!.x);
+    } else {
+      expect(promptsBox!.y).toBeGreaterThan(ctaBox!.y + ctaBox!.height);
+    }
+  }
 });
 
 test("keeps the feedback section inside narrow mobile viewports", async ({ page }) => {

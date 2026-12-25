@@ -25,6 +25,13 @@ const PAPERS = [
   },
 ] as const;
 
+const FEEDBACK_PROMPTS = [
+  "What stood out most from your experience?",
+  "Which part of the work felt most thoughtful?",
+  "Where could the process feel even smoother?",
+  "What would you tell someone starting a project together?",
+] as const;
+
 function Paper() {
   return (
     <div className="h-full w-full rounded-xl border border-[color-mix(in_oklab,var(--paper-muted)_24%,transparent)] bg-paper p-4 shadow-lg shadow-black/20">
@@ -47,7 +54,26 @@ export function EmptyTestimonials() {
   const [heartPulse, setHeartPulse] = useState(false);
 
   return (
-    <div className="flex w-full flex-col items-center justify-center px-0">
+    <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-center md:gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-10">
+      <div className="order-2 min-w-0 md:order-1">
+        <p className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink-muted">Feedback prompts</p>
+        <h3 className="mt-2 font-geist text-2xl font-medium tracking-[-0.03em] text-ink">A few places to start.</h3>
+        <p className="mt-3 max-w-[28rem] text-sm leading-6 text-ink-muted">
+          Not sure where to begin? Pick whichever feels easiest.
+        </p>
+        <ol className="mt-6 divide-y divide-line/70 border-y border-line/70">
+          {FEEDBACK_PROMPTS.map((question, index) => (
+            <li key={question} className="flex items-start gap-4 py-4">
+              <span aria-hidden="true" className="mt-0.5 font-mono text-[0.62rem] tracking-[0.12em] text-ink-muted/80">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <p className="font-geist text-[0.95rem] leading-6 tracking-[-0.01em] text-ink/90">{question}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="order-1 flex min-w-0 flex-col items-center justify-center md:order-2">
       <div className="mb-20 text-center">
         <p className="flex flex-wrap items-center justify-center gap-2 font-geist text-3xl font-medium leading-tight tracking-[-0.03em] text-ink sm:gap-3 sm:text-4xl lg:text-5xl">
           <span>Wall of</span>
@@ -161,6 +187,7 @@ export function EmptyTestimonials() {
             <span className="text-sm font-medium text-ink transition-colors duration-300">Add Feedback</span>
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
