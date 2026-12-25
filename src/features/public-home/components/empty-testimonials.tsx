@@ -55,7 +55,7 @@ export function EmptyTestimonials() {
 
   return (
     <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-center md:gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-10">
-      <div className="order-2 min-w-0 md:order-1">
+      <div className="order-1 min-w-0">
         <ol className="space-y-4">
           {FEEDBACK_PROMPTS.map((question, index) => (
             <li key={question} className="flex items-start gap-3 font-geist">
@@ -68,7 +68,7 @@ export function EmptyTestimonials() {
         </ol>
       </div>
 
-      <div className="order-1 flex min-w-0 flex-col items-center justify-center md:order-2">
+      <div className="order-2 flex min-w-0 flex-col items-center justify-center">
       <div className="mb-20 text-center">
         <p className="flex flex-wrap items-center justify-center gap-2 font-geist text-3xl font-medium leading-tight tracking-[-0.03em] text-ink sm:gap-3 sm:text-4xl lg:text-5xl">
           <span>Wall of</span>

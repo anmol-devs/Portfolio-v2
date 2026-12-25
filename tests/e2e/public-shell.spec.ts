@@ -91,13 +91,18 @@ test("places Kind words after Music & Watch and before the footer", async ({ pag
     const promptsBox = await prompts.boundingBox();
     const folderBox = await folder.boundingBox();
     const ctaBox = await emptyCta.boundingBox();
+    const wallBox = await section.getByText("Wall of", { exact: true }).locator("xpath=ancestor::p[1]").boundingBox();
+    const sectionHeadingBox = await section.getByRole("heading", { level: 2, name: "Kind words" }).boundingBox();
     expect(promptsBox).not.toBeNull();
     expect(folderBox).not.toBeNull();
     expect(ctaBox).not.toBeNull();
+    expect(wallBox).not.toBeNull();
+    expect(sectionHeadingBox).not.toBeNull();
     if (testInfo.project.name === "desktop") {
       expect(promptsBox!.x + promptsBox!.width).toBeLessThan(folderBox!.x);
     } else {
-      expect(promptsBox!.y).toBeGreaterThan(ctaBox!.y + ctaBox!.height);
+      expect(promptsBox!.y).toBeGreaterThan(sectionHeadingBox!.y + sectionHeadingBox!.height);
+      expect(promptsBox!.y + promptsBox!.height).toBeLessThan(wallBox!.y);
     }
   }
 });
