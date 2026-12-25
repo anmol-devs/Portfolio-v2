@@ -18,6 +18,7 @@ The homepage glass folder is not a project image. Its cobalt-blue folder treatme
 
 - Use the project logo or identity mark as the source, but remove its background and do not display the finished mark.
 - Build the composition from the mark's outer edges, internal cuts, and directional geometry.
+- Trace each mark component once as a single closed contour; never stack offset, repeated, or overlapping outlines.
 - Keep the primary mark near the Xenon reference scale: centered, restrained, and surrounded by generous negative space.
 - Use technical rings, crosshairs, ticks, and hairlines as supporting structure only.
 - No text, logo lockup, product name, screenshot, or decorative gradients.
@@ -59,9 +60,10 @@ The archive contains the approved source artwork, product-design finals, clean a
 ## OutPresence Approved Sources
 
 - Archive: `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12` with `source`, `reference`, and `prompts` folders.
-- Main artwork uses only the OutPresence mark's ribbon and spark edges on deep graphite with electric-blue, cyan, and restrained gold accents.
+- Main artwork uses one clean contour per OutPresence ribbon and spark component on deep graphite with electric-blue, cyan, and restrained gold accents; the previous triple-contour master is preserved only as history.
 - Supporting designs were generated with Nano Banana 3 in Google AI Studio at 4:3, 2K, Images only, from clean captures of the review-helper and print-studio UI.
 - The user-supplied `Review Request Poster.png` is preserved unchanged and used as the optional third gallery image.
+- Replacement references for the two supporting slots are archived as `reference/review-request-poster.png` (poster) and `reference/outpresence-customer-stories.png` (customer stories). Prompts are saved as `prompts/outpresence-poster-prompt.txt` and `prompts/outpresence-customer-stories-prompt.txt`; the current supporting designs remain live until the user supplies the generated replacements.
 
 ## Crodonian Prompts
 
