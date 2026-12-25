@@ -56,16 +56,11 @@ export function EmptyTestimonials() {
   return (
     <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-center md:gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-10">
       <div className="order-2 min-w-0 md:order-1">
-        <p className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink-muted">Feedback prompts</p>
-        <h3 className="mt-2 font-geist text-2xl font-medium tracking-[-0.03em] text-ink">A few places to start.</h3>
-        <p className="mt-3 max-w-[28rem] text-sm leading-6 text-ink-muted">
-          Not sure where to begin? Pick whichever feels easiest.
-        </p>
-        <ol className="mt-6 divide-y divide-line/70 border-y border-line/70">
+        <ol className="space-y-4">
           {FEEDBACK_PROMPTS.map((question, index) => (
-            <li key={question} className="flex items-start gap-4 py-4">
-              <span aria-hidden="true" className="mt-0.5 font-mono text-[0.62rem] tracking-[0.12em] text-ink-muted/80">
-                {String(index + 1).padStart(2, "0")}
+            <li key={question} className="flex items-start gap-3 font-geist">
+              <span className="mt-0.5 shrink-0 font-geist text-xs font-medium leading-6 tracking-[0.04em] text-ink-muted tabular-nums">
+                {String(index + 1).padStart(2, "0")}.
               </span>
               <p className="font-geist text-[0.95rem] leading-6 tracking-[-0.01em] text-ink/90">{question}</p>
             </li>

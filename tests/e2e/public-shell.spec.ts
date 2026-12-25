@@ -75,7 +75,18 @@ test("places Kind words after Music & Watch and before the footer", async ({ pag
   if (await emptyCta.count()) {
     const prompts = section.locator("ol");
     await expect(prompts.getByRole("listitem")).toHaveCount(4);
-    await expect(section.getByRole("heading", { name: "A few places to start." })).toBeVisible();
+    await expect(section.getByText("Feedback prompts")).toHaveCount(0);
+    await expect(section.getByRole("heading", { name: "A few places to start." })).toHaveCount(0);
+    const promptStyle = await prompts.evaluate((list) => {
+      const style = getComputedStyle(list);
+      const nodes = [...list.querySelectorAll("span, p")];
+      return {
+        borderTopWidth: style.borderTopWidth,
+        borderBottomWidth: style.borderBottomWidth,
+        allGeist: nodes.length > 0 && nodes.every((node) => getComputedStyle(node).fontFamily.toLowerCase().includes("geist")),
+      };
+    });
+    expect(promptStyle).toEqual({ borderTopWidth: "0px", borderBottomWidth: "0px", allGeist: true });
     const folder = section.getByRole("button", { name: "Open feedback folder" });
     const promptsBox = await prompts.boundingBox();
     const folderBox = await folder.boundingBox();

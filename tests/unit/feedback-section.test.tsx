@@ -50,7 +50,8 @@ describe("Feedback section", () => {
     expect(screen.getByText("Love")).toBeVisible();
     expect(screen.getByText("Oops..There is no feedback")).toBeVisible();
     expect(screen.getByText("Be the first one to add feedback")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "A few places to start." })).toBeVisible();
+    expect(screen.queryByText("Feedback prompts")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "A few places to start." })).not.toBeInTheDocument();
     for (const question of [
       "What stood out most from your experience?",
       "Which part of the work felt most thoughtful?",
@@ -59,7 +60,9 @@ describe("Feedback section", () => {
     ]) {
       expect(screen.getByText(question)).toBeVisible();
     }
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    const prompts = screen.getAllByRole("listitem");
+    expect(prompts).toHaveLength(4);
+    expect(prompts.every((prompt) => prompt.classList.contains("font-geist"))).toBe(true);
 
     const folder = screen.getByRole("button", { name: "Open feedback folder" });
     expect(folder).toHaveAttribute("aria-expanded", "false");
