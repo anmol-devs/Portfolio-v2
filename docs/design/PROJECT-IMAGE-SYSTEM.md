@@ -68,9 +68,9 @@ The archive contains the approved source artwork, product-design finals, clean a
 ## StayWise.ai Approved Sources
 
 - Archive: `D:\Personal\Projects\Portfolio Media\generated\staywise-2026-12` with `source`, `reference`, and `prompts` folders.
-- User-approved main artwork exception: the hero cover centers StayWise's complete blue rounded-square white-sparkle app icon on a deep-blue brand field with restrained travel-tech geometry, 2400 × 1500 PNG and compact WebP delivery copy. The previous homepage screenshot cover is preserved only as `reference/staywise-homepage.png`.
+- User-approved main artwork exception: the hero cover centers the user-supplied hotel-and-palm line icon, rendered white inside StayWise's blue rounded-square app tile on a deep-blue brand field with restrained travel-tech geometry, 2400 × 1500 PNG and compact WebP delivery copy. The original transparent icon is preserved as `reference/staywise-hotel-icon-original.png`; the previous sparkle-icon draft and homepage screenshot cover are preserved only as history.
 - The two supporting gallery images are planned as text-free Nano Banana 3 artworks: one explains the complete hotel discovery, AI matching, booking/payment and owner-tool product at a glance, and one explains AI hotel recommendations from traveler preferences. Both must contain zero text, numbers, labels, watermarks, invented UI or clutter.
-- Brand/icon references, two text-free composition guides and exact prompts are archived as `reference/staywise-icon-reference.png`, `reference/staywise-artwork-1-layout-guide.png`, `reference/staywise-artwork-2-layout-guide.png`, `prompts/staywise-app-overview-prompt.txt`, and `prompts/staywise-ai-recommendations-prompt.txt`. The existing screenshot-based gallery remains live until the generated artwork is supplied.
+- Brand/icon references, two text-free composition guides and improved Nano Banana 3 prompts are archived as `reference/staywise-icon-reference.png`, `reference/staywise-artwork-1-layout-guide.png`, `reference/staywise-artwork-2-layout-guide.png`, `prompts/staywise-app-overview-prompt.txt`, and `prompts/staywise-ai-recommendations-prompt.txt`; both guides and prompts use the hotel-and-palm icon, never the old sparkle mark. The existing screenshot-based gallery remains live until the generated artwork is supplied.
 
 ## Crodonian Prompts
 
