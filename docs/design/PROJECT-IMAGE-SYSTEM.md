@@ -12,7 +12,7 @@ Each project uses three required images:
 
 A project may include one optional third gallery image when a supplied real-world asset (such as a printed poster) should appear on the project page. The detail page keeps the first two images in the standard two-column 4:3 row and renders the optional third image centered beneath them in its native square presentation with its own caption.
 
-The homepage glass folder keeps its supplied GlassFolder geometry and motion. Its back panel now uses the first featured project's current cover artwork behind the glass (StayWise's outline artwork when StayWise is featured first), with the cobalt generated artwork retained as fallback when no project cover is available.
+The homepage glass folder is not a project image. Its original cobalt-blue generated folder artwork and motion stay unchanged.
 
 ## Main Artwork
 
