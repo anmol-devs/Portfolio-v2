@@ -65,6 +65,13 @@ The archive contains the approved source artwork, product-design finals, clean a
 - The user-supplied `Review Request Poster.png` is preserved unchanged as the poster reference and is no longer displayed as a third gallery slot.
 - Final gallery references and prompts are archived as `reference/review-request-poster.png`, `reference/outpresence-customer-stories.png`, `prompts/outpresence-poster-prompt.txt`, and `prompts/outpresence-customer-stories-prompt.txt`; the delivered masters are `source/outpresence-poster-design.png` and `source/outpresence-customer-stories-design.png`, with prior dark-glow versions retained as `source/outpresence-poster-design-dark-glow.png` and `source/outpresence-customer-stories-design-dark-glow.png`.
 
+## StayWise.ai Approved Sources
+
+- Archive: `D:\Personal\Projects\Portfolio Media\generated\staywise-2026-12` with `source`, `reference`, and `prompts` folders.
+- User-approved main artwork exception: the hero cover centers StayWise's complete blue rounded-square white-sparkle app icon on a deep-blue brand field with restrained travel-tech geometry, 2400 × 1500 PNG and compact WebP delivery copy. The previous homepage screenshot cover is preserved only as `reference/staywise-homepage.png`.
+- The two supporting gallery images are planned as text-free Nano Banana 3 artworks: one explains the complete hotel discovery, AI matching, booking/payment and owner-tool product at a glance, and one explains AI hotel recommendations from traveler preferences. Both must contain zero text, numbers, labels, watermarks, invented UI or clutter.
+- Brand/icon references, two text-free composition guides and exact prompts are archived as `reference/staywise-icon-reference.png`, `reference/staywise-artwork-1-layout-guide.png`, `reference/staywise-artwork-2-layout-guide.png`, `prompts/staywise-app-overview-prompt.txt`, and `prompts/staywise-ai-recommendations-prompt.txt`. The existing screenshot-based gallery remains live until the generated artwork is supplied.
+
 ## Crodonian Prompts
 
 ### Services Product Design
