@@ -103,7 +103,7 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Features:** AI Mock Interviews, Voice Interaction, Real-time Coding Workspace
 - **Stack:** React, TypeScript, Node.js, MongoDB, Redis, Python
 
-### JECRCGo - Draft
+### JECRCGo - Building
 
 - **Category:** University transit system
 - **Live URL:** Not provided
@@ -111,7 +111,7 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Description:** A university transit platform built specifically for JECRC students, combining live bus tracking, digital passes, and offline fee-clearance visibility with a separate driver duty console for the university's own bus operation.
 - **Features:** Live bus tracking, Digital bus pass, Offline fee clearance, Driver duty console
 - **Stack:** React 19, TypeScript, Tailwind CSS, Vite
-- **Status:** Stored as a draft project; cover and gallery images are pending user direction. Planned homepage folder order on publication: Crodonian, JECRCGo, OutPresence. StayWise remains published but unfeatured.
+- **Status:** Published as a text-only project with launch status Building; live URL, GitHub URL, cover and gallery images are pending user direction. Homepage folder order is Crodonian, JECRCGo, OutPresence. StayWise remains published but unfeatured.
 
 ## Achievements and Certifications
 

@@ -74,6 +74,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   const { project, nextProject } = detail;
   const domain = projectDomain(project.liveUrl);
+  const gallery = project.caseStudy.images
+    .slice(0, 3)
+    .map((image, index) => ({
+      image,
+      caption: project.caseStudy.imageCaptions[index] ?? "",
+      captionRich: project.caseStudy.imageCaptionsRich[index] ?? project.caseStudy.imageCaptions[index] ?? "",
+    }))
+    .filter((item) => item.caption.trim().length > 0);
 
   return (
     <article data-project-detail className="font-geist pb-20 pt-6 sm:pb-28 sm:pt-8">
@@ -113,29 +121,31 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </ViewTransition>
         </header>
 
-        <section
-          aria-label={`${project.title} interface views`}
-          className="mt-16 grid gap-x-3 gap-y-6 px-2 sm:grid-cols-2 sm:gap-y-8 sm:px-0 lg:relative lg:left-1/2 lg:w-[min(82rem,calc(100vw-4rem))] lg:-translate-x-1/2"
-        >
-          {project.caseStudy.imageCaptions.slice(0, 3).map((caption, index) => (
-            <figure
-              key={`${index}-${caption.slice(0, 24)}`}
-              className={`group min-w-0 ${index === 2 ? "sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[34rem]" : ""}`}
-            >
-              <div className={`relative overflow-hidden rounded-xl border border-line/80 bg-surface ${index === 2 ? "aspect-square" : "aspect-[4/3]"}`}>
-                <ProjectGalleryImage
-                  image={project.caseStudy.images[index]}
-                  title={project.title}
-                  sizes={index === 2 ? "(max-width: 640px) 100vw, 544px" : "(max-width: 640px) 100vw, 480px"}
-                />
-                <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
-              </div>
-              <figcaption className="mt-2 text-sm leading-6 text-ink-muted sm:mt-3">
-                <RichText value={project.caseStudy.imageCaptionsRich[index] ?? caption} emphasisClassName="font-medium text-ink" />
-              </figcaption>
-            </figure>
-          ))}
-        </section>
+        {gallery.length > 0 ? (
+          <section
+            aria-label={`${project.title} interface views`}
+            className="mt-16 grid gap-x-3 gap-y-6 px-2 sm:grid-cols-2 sm:gap-y-8 sm:px-0 lg:relative lg:left-1/2 lg:w-[min(82rem,calc(100vw-4rem))] lg:-translate-x-1/2"
+          >
+            {gallery.map(({ image, caption, captionRich }, index) => (
+              <figure
+                key={`${index}-${caption.slice(0, 24)}`}
+                className={`group min-w-0 ${index === 2 ? "sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[34rem]" : ""}`}
+              >
+                <div className={`relative overflow-hidden rounded-xl border border-line/80 bg-surface ${index === 2 ? "aspect-square" : "aspect-[4/3]"}`}>
+                  <ProjectGalleryImage
+                    image={image}
+                    title={project.title}
+                    sizes={index === 2 ? "(max-width: 640px) 100vw, 544px" : "(max-width: 640px) 100vw, 480px"}
+                  />
+                  <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
+                </div>
+                <figcaption className="mt-2 text-sm leading-6 text-ink-muted sm:mt-3">
+                  <RichText value={captionRich} emphasisClassName="font-medium text-ink" />
+                </figcaption>
+              </figure>
+            ))}
+          </section>
+        ) : null}
 
         <div data-detail-paragraphs className="mt-14 max-w-[48rem] space-y-6">
           {project.caseStudy.paragraphs.map((paragraph, index) => (

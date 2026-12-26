@@ -210,8 +210,8 @@ export function ProjectIndex({ projects, title }: { projects: readonly ProjectVi
                           className="object-cover"
                         />
                       ) : (
-                        <div className="grid size-full place-items-center bg-surface font-geist text-4xl font-medium text-ink-muted">
-                          {project.title.slice(0, 1)}
+                        <div className="grid size-full place-items-center bg-surface px-4 text-center font-geist text-2xl font-medium tracking-[-0.03em] text-ink-muted">
+                          {project.title}
                         </div>
                       )}
                     </motion.div>

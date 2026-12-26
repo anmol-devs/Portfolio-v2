@@ -72,6 +72,12 @@ The archive contains the approved source artwork, product-design finals, clean a
 - The two supporting gallery images are planned as text-free Nano Banana 3 artworks: one explains the complete hotel discovery, AI matching, booking/payment and owner-tool product at a glance, and one explains AI hotel recommendations from traveler preferences. Both must contain zero text, numbers, labels, watermarks, invented UI or clutter.
 - The final supporting gallery uses two user-approved, text-free photorealistic editorial photographs generated from scratch with Nano Banana 3: `source/staywise-app-overview-design.png` (the concierge-desk phone showing a confirmed stay, verified stars, secure payment and digital room access) and `source/staywise-ai-recommendations-design.png` (the terrace phone showing preference icons and three AI-curated hotel options). Raw generated JPGs and 2400 × 1800 PNG/WebP delivery masters are archived. Retired layout guides, 3D-scene prompts, room-only prompts and prior hotel-list-screen prompt remain history only under `reference/archive/layout-guides-v2`, `prompts/archive/scene-prompts-v3`, `prompts/archive/room-prompts-v4`, and `prompts/archive/concierge-hotels-prompt-v5`.
 
+## JECRCGo Pending Sources
+
+- JECRCGo is currently published text-only with no cover or gallery media and no live or GitHub links while its portfolio images are being decided.
+- Existing JECRCGo guidebook screenshots and bus illustrations remain reference material under `D:\Personal\Projects\JecrcGo\manuals\assets` and `frontend\public\illustrations`; none are attached to the portfolio yet.
+- Until approved media is added, the project detail omits its gallery section, the hero cover displays a title fallback, the projects index hover card displays the project name, and the Selected Work folder sheet shows a labelled text sheet.
+
 ## Crodonian Prompts
 
 ### Services Product Design

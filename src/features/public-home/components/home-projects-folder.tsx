@@ -27,7 +27,8 @@ export function HomeProjectsFolder({ projects }: { projects: readonly ProjectVie
   }
 
   const files: FolderFile[] = projects.map((project) => ({
-    name: "",
+    name: project.cover ? "" : project.title,
+    meta: project.cover ? undefined : project.category,
     ariaLabel: project.title,
     image: project.cover?.src,
     href: `/projects/${project.id}`,
