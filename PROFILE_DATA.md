@@ -1,7 +1,7 @@
 # Portfolio Profile Data
 
 Source: current live portfolio database, supplemented by the portfolio project context.
-Last synchronized: 2026-11-28.
+Last synchronized: 2026-12-26.
 
 ## Identity
 
@@ -102,6 +102,16 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Description:** Engineered a technical interview platform featuring real-time voice interaction and a live coding workspace. Developed an AI evaluation engine to provide candidates with immediate, actionable feedback.
 - **Features:** AI Mock Interviews, Voice Interaction, Real-time Coding Workspace
 - **Stack:** React, TypeScript, Node.js, MongoDB, Redis, Python
+
+### JECRCGo - Draft
+
+- **Category:** University transit system
+- **Live URL:** Not provided
+- **GitHub:** Not provided
+- **Description:** A university transit platform built specifically for JECRC students, combining live bus tracking, digital passes, and offline fee-clearance visibility with a separate driver duty console for the university's own bus operation.
+- **Features:** Live bus tracking, Digital bus pass, Offline fee clearance, Driver duty console
+- **Stack:** React 19, TypeScript, Tailwind CSS, Vite
+- **Status:** Stored as a draft project; cover and gallery images are pending user direction. Planned homepage folder order on publication: Crodonian, JECRCGo, OutPresence. StayWise remains published but unfeatured.
 
 ## Achievements and Certifications
 
