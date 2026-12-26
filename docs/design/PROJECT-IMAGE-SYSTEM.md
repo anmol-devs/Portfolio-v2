@@ -60,7 +60,7 @@ The archive contains the approved source artwork, product-design finals, clean a
 ## OutPresence Approved Sources
 
 - Archive: `D:\Personal\Projects\Portfolio Media\generated\outpresence-2026-12` with `source`, `reference`, and `prompts` folders.
-- Main artwork uses one clean contour per OutPresence ribbon and spark component on deep graphite with electric-blue, cyan, and restrained gold accents; the previous triple-contour master is preserved only as history.
+- Main artwork uses one clean contour per OutPresence ribbon and spark component on a light warm off-white field with cobalt-blue, cyan, and restrained gold accents; the previous dark-studio single-contour and triple-contour masters are preserved only as history.
 - The final supporting gallery uses two user-generated Nano Banana 3 designs at 4:3, 2K, Images only: the Review Request Poster design and the customer-stories design. The previous review-helper and print-studio designs remain archive history only.
 - The user-supplied `Review Request Poster.png` is preserved unchanged as the poster reference and is no longer displayed as a third gallery slot.
 - Final gallery references and prompts are archived as `reference/review-request-poster.png`, `reference/outpresence-customer-stories.png`, `prompts/outpresence-poster-prompt.txt`, and `prompts/outpresence-customer-stories-prompt.txt`; the delivered masters are `source/outpresence-poster-design.png` and `source/outpresence-customer-stories-design.png`.
