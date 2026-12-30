@@ -25,7 +25,7 @@ export const PROJECT_CASE_STUDIES: Readonly<Record<string, ProjectCaseStudy>> = 
   },
   intervor: {
     tagline: "Voice, code, feedback",
-    imageCaptions: ["Live voice interview workspace", "Code execution and AI evaluation"],
+    imageCaptions: ["Live voice interview workspace", "Skill radar and AI evaluation"],
     paragraphs: [
       "Intervor is a technical interview workspace built around a live voice interview. It combines real-time speech input and output with a coding environment so a candidate can explain an approach, write code and receive feedback in one session.",
       "The interview flow is structured across multiple stages, with dynamic question generation, live code execution and AI assessment aligned to the selected role and difficulty. The interface keeps the conversation, editor and performance feedback visible together.",
