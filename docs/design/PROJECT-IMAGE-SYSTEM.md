@@ -74,10 +74,10 @@ The archive contains the approved source artwork, product-design finals, clean a
 
 ## JECRCGo Sources
 
-- JECRCGo is published with launch status Building and no live or GitHub links. Two approved gallery images are attached, while the hero cover image remains pending.
+- JECRCGo is published with launch status Building, no live or GitHub links, a complete hero cover and two approved gallery images.
+- The hero cover is a 2400 × 1500 vector-derived outline artwork: the exact bus mark extracted from the user-supplied artwork sits inside a crimson campus route loop with stop nodes, a navy destination pin, and a faint light-gray campus map grid. Masters are archived as `source/jecrcgo-main-artwork.svg`, `.png` and `.webp`.
 - Gallery masters are archived under `D:\Personal\Projects\Portfolio Media\generated\jecrcgo-2026-12\source`: `jecrcgo-driver-operations-design.png` (caption "Driver duty, live telemetry and issue reporting") and `jecrcgo-student-experience-design.png` (caption "Student routes, live map and digital bus pass"), each with its raw JPG and 2400 × 1800 WebP delivery copy.
 - Existing JECRCGo guidebook screenshots and bus illustrations remain reference material under `D:\Personal\Projects\JecrcGo\manuals\assets` and `frontend\public\illustrations`.
-- Until the hero cover is added, the detail cover, projects index hover card and Selected Work sheet use typographic fallbacks. The gallery section renders normally now.
 
 ## Crodonian Prompts
 

@@ -111,7 +111,7 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Description:** A university transit platform built specifically for JECRC students, combining live bus tracking, digital passes, and offline fee-clearance visibility with a separate driver duty console for the university's own bus operation.
 - **Features:** Live bus tracking, Digital bus pass, Offline fee clearance, Driver duty console
 - **Stack:** React 19, TypeScript, Tailwind CSS, Vite
-- **Status:** Published with launch status Building and two approved gallery images attached; the hero cover image, live URL and GitHub URL remain pending user direction. Homepage folder order is Crodonian, JECRCGo, OutPresence. StayWise remains published but unfeatured.
+- **Status:** Published with launch status Building and complete cover and gallery imagery; live URL and GitHub URL are not provided. Homepage folder order is Crodonian, JECRCGo, OutPresence. StayWise remains published but unfeatured.
 
 ## Achievements and Certifications
 
