@@ -72,11 +72,12 @@ The archive contains the approved source artwork, product-design finals, clean a
 - The two supporting gallery images are planned as text-free Nano Banana 3 artworks: one explains the complete hotel discovery, AI matching, booking/payment and owner-tool product at a glance, and one explains AI hotel recommendations from traveler preferences. Both must contain zero text, numbers, labels, watermarks, invented UI or clutter.
 - The final supporting gallery uses two user-approved, text-free photorealistic editorial photographs generated from scratch with Nano Banana 3: `source/staywise-app-overview-design.png` (the concierge-desk phone showing a confirmed stay, verified stars, secure payment and digital room access) and `source/staywise-ai-recommendations-design.png` (the terrace phone showing preference icons and three AI-curated hotel options). Raw generated JPGs and 2400 × 1800 PNG/WebP delivery masters are archived. Retired layout guides, 3D-scene prompts, room-only prompts and prior hotel-list-screen prompt remain history only under `reference/archive/layout-guides-v2`, `prompts/archive/scene-prompts-v3`, `prompts/archive/room-prompts-v4`, and `prompts/archive/concierge-hotels-prompt-v5`.
 
-## JECRCGo Pending Sources
+## JECRCGo Sources
 
-- JECRCGo is currently published text-only with no cover or gallery media and no live or GitHub links while its portfolio images are being decided.
-- Existing JECRCGo guidebook screenshots and bus illustrations remain reference material under `D:\Personal\Projects\JecrcGo\manuals\assets` and `frontend\public\illustrations`; none are attached to the portfolio yet.
-- Until approved media is added, the project detail omits its gallery section, the hero cover displays a title fallback, the projects index hover card displays the project name, and the Selected Work folder sheet shows a labelled text sheet.
+- JECRCGo is published with launch status Building and no live or GitHub links. Two approved gallery images are attached, while the hero cover image remains pending.
+- Gallery masters are archived under `D:\Personal\Projects\Portfolio Media\generated\jecrcgo-2026-12\source`: `jecrcgo-driver-operations-design.png` (caption "Driver duty, live telemetry and issue reporting") and `jecrcgo-student-experience-design.png` (caption "Student routes, live map and digital bus pass"), each with its raw JPG and 2400 × 1800 WebP delivery copy.
+- Existing JECRCGo guidebook screenshots and bus illustrations remain reference material under `D:\Personal\Projects\JecrcGo\manuals\assets` and `frontend\public\illustrations`.
+- Until the hero cover is added, the detail cover, projects index hover card and Selected Work sheet use typographic fallbacks. The gallery section renders normally now.
 
 ## Crodonian Prompts
 
