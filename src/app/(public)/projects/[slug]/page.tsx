@@ -64,7 +64,7 @@ function ProjectGalleryImage({ image, title, sizes }: { image?: MediaImageView; 
   if (!image) {
     return <span className="grid size-full place-items-center bg-surface text-sm text-ink-muted">{title}</span>;
   }
-  return <Image src={image.src} alt={image.alt} fill sizes={sizes} className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]" />;
+  return <Image src={image.src} alt={image.alt} fill sizes={sizes} quality={85} className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]" />;
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -135,7 +135,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   <ProjectGalleryImage
                     image={image}
                     title={project.title}
-                    sizes={index === 2 ? "(max-width: 640px) 100vw, 544px" : "(max-width: 640px) 100vw, 480px"}
+                    sizes={
+                      index === 2
+                        ? "(max-width: 639px) calc(100vw - 3rem), 544px"
+                        : "(max-width: 639px) calc(100vw - 3rem), (max-width: 839px) calc(50vw - 1.625rem), (max-width: 1023px) 374px, (max-width: 1375px) calc(50vw - 2.375rem), 650px"
+                    }
                   />
                   <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-white/10" />
                 </div>
