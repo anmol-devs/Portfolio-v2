@@ -79,6 +79,13 @@ The archive contains the approved source artwork, product-design finals, clean a
 - Gallery masters are archived under `D:\Personal\Projects\Portfolio Media\generated\jecrcgo-2026-12\source`: `jecrcgo-driver-operations-design.png` (caption "Driver duty, live telemetry and issue reporting") and `jecrcgo-student-experience-design.png` (caption "Student routes, live map and digital bus pass"), each with its raw JPG and 2400 × 1800 WebP delivery copy.
 - Existing JECRCGo guidebook screenshots and bus illustrations remain reference material under `D:\Personal\Projects\JecrcGo\manuals\assets` and `frontend\public\illustrations`.
 
+## Intervor Approved Sources
+
+- Archive: `D:\Personal\Projects\Portfolio Media\generated\intervor-2026-12` with `source`, `reference`, `scripts`, and `prompts` folders.
+- The approved main artwork is a flat, gradient-free 2400 × 1500 technical artwork: the exact Intervor mark (wordmark removed) is traced into seven single closed vector contours and centred on a technical dial disc with concentric rings, ticks, crosshairs, restrained violet arcs, and a minimal live-voice waveform. The palette is limited to deep ink `#0F0C17`, disc `#151021`, mark violet `#7B2CE6`, lilac `#B7A4FF`/`#C6B6FF`, and off-white `#F1EBFF`; there is no text, lockup, screenshot, or decorative gradient. Masters are archived as `source/intervor-main-artwork.svg`, `.png`, and `.webp`.
+- Supporting images are deterministic 2400 × 1800 compositions built from real screenshots of Intervor's production frontend build with representative mock session data. `source/intervor-interview-room-design.png`/`.webp` shows the split-screen Active Interview Room (AI interviewer chat, live voice controls, Python editor, and passing Output Console) in a minimal browser frame; `source/intervor-ai-evaluation-design.png`/`.webp` pairs the code/output view with the real AI Verdict and Key Insights cards. No AI-generated UI, invented copy, badges, URLs, or watermarks are used.
+- Reference captures, exact composition scripts, and the anti-AI-slop design brief are archived under `reference/`, `scripts/`, and `prompts/intervor-image-brief.md`.
+
 ## Crodonian Prompts
 
 ### Services Product Design

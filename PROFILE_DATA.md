@@ -102,6 +102,7 @@ Focused on the MERN stack and integrating AI capabilities, I write scalable, mai
 - **Description:** Engineered a technical interview platform featuring real-time voice interaction and a live coding workspace. Developed an AI evaluation engine to provide candidates with immediate, actionable feedback.
 - **Features:** AI Mock Interviews, Voice Interaction, Real-time Coding Workspace
 - **Stack:** React, TypeScript, Node.js, MongoDB, Redis, Python
+- **Status:** Published with launch status Live and a complete three-image set (derived brand-mark cover plus two real-interface supporting designs); previous homepage-capture cover and gallery images remain stored but unreferenced.
 
 ### JECRCGo - Building
 
