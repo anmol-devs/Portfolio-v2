@@ -185,7 +185,6 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
   expect(metrics.horizontalOverflow).toBe(false);
 
   const stage = await overlay.evaluate(async (root) => {
-    const camera = root.querySelector<HTMLElement>(".home-onboarding-camera")!;
     const background = root.querySelector<HTMLCanvasElement>(".home-onboarding-bg")!;
     const glitches = [...root.querySelectorAll<HTMLImageElement>(".home-onboarding-glitch")];
     const animations = [
@@ -193,7 +192,6 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
     ].flatMap((node) =>
       node.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
     );
-    const cameraTransform = getComputedStyle(camera).transform;
     const firstFrame = background.toDataURL();
     const pixels = background.getContext("2d")!.getImageData(0, 0, background.width, background.height).data;
     let litPixels = 0;
@@ -203,7 +201,6 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
     await new Promise((resolve) => setTimeout(resolve, 280));
     const secondFrame = background.toDataURL();
     return {
-      cameraTransform,
       backgroundSize: [background.width, background.height],
       litPixels,
       backgroundChanged: firstFrame !== secondFrame,
@@ -212,7 +209,6 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
       glitchAnimations: [...new Set(animations)],
     };
   });
-  expect(stage.cameraTransform === "none" || stage.cameraTransform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
   expect(stage.backgroundSize[0]).toBeGreaterThan(0);
   expect(stage.litPixels).toBeGreaterThan(0);
   expect(stage.backgroundChanged).toBe(true);
@@ -352,6 +348,23 @@ test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, c
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.55);
   const upProgress = await readProgress(page);
+  const mobileCamera = await page.locator(".home-onboarding-camera").evaluate((node) => {
+    const [originX, originY] = node.style.transformOrigin.split(" ").map((value) => Number.parseFloat(value));
+    const match = /^translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px,\s*0(?:px)?\)\s*scale\(([\d.]+)\)$/.exec(
+      node.style.transform,
+    );
+    if (!match) return null;
+    return {
+      oX: originX + Number.parseFloat(match[1]),
+      oY: originY + Number.parseFloat(match[2]),
+      scale: Number.parseFloat(match[3]),
+    };
+  });
+  const viewport = page.viewportSize()!;
+  expect(mobileCamera).not.toBeNull();
+  expect(mobileCamera!.scale).toBeGreaterThan(1);
+  expect(Math.abs(mobileCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(mobileCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await sendTouch("touchEnd", 0);
   await page.waitForTimeout(80);
