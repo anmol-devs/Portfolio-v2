@@ -28,6 +28,8 @@
 
 - The public header is hidden on `/`; the four-item liquid-glass dock remains visible.
 - The hero content column exactly matches the inner Projects width at every breakpoint. On desktop this is the shared 760px content column; the artwork keeps its 1000:442 aspect ratio, uses a 16px radius and remains fixed after its one-time entrance. Mobile uses a wider 2.04:1 artwork ratio and a 40px top inset to mirror the primary reference.
+- The hero artwork is an original procedural twilight sakura scene rendered locally on one 1600x707 canvas: a plum-navy sky with a pale moon, layered ridges, still water with a broken reflection, a gnarled blossoming tree and drifting petals. It fetches no artwork or video, uses no copied reference imagery and has no poster image request. The stored admin hero-artwork media selection remains in data for compatibility, while the live hero surface renders the sakura scene.
+- The canvas paints its complete static frame immediately. Blossom sprays, petals, water glints and soft motes animate gently at 30fps only while the hero is in view and the tab is visible. Reduced-motion visitors keep the static frame and do not see the toggle. A small bottom-right Pause/Play control stops and resumes the ambient motion.
 - Artwork and identity copy rise approximately 18px into place over 500ms. No gradient is used.
 - A 140px circular portrait overlaps the artwork's lower-left edge on desktop; mobile centers a 128px portrait. The portrait is positioned against the artwork, not the availability row.
 - The availability pill sits 20px below the artwork's right edge on desktop and 96px below the artwork on mobile, centered. Its green status dot emits a one-second expanding pulse.

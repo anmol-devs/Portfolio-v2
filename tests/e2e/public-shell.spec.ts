@@ -7,7 +7,9 @@ test("renders the public route shell and liquid glass dock", async ({ page }) =>
 
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
   await expect(page.getByRole("banner")).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Anime fighter in a spotlit arena beneath the word Focus." })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "A dark twilight sakura tree in blossom, leaning over still water beneath a glowing moon." }),
+  ).toBeVisible();
   await expect(page.getByRole("img", { name: "Black-and-white illustration of a hooded developer working at a laptop." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
   await expect(page.locator("#about")).toBeVisible();
@@ -141,7 +143,9 @@ test("aligns the desktop hero with the Projects column", async ({ page }) => {
   await expect(hireLink).toBeVisible();
   await expect(hireLink).toHaveAttribute("href", "mailto:anmolbhambra24@gmail.com");
 
-  const artwork = page.getByRole("img", { name: "Anime fighter in a spotlit arena beneath the word Focus." });
+  const artwork = page.getByRole("img", {
+    name: "A dark twilight sakura tree in blossom, leaning over still water beneath a glowing moon.",
+  });
   const artworkBox = await artwork.boundingBox();
   const projectsContainerBox = await page.locator("#projects > div").boundingBox();
   const projectsPadding = await page.locator("#projects > div").evaluate((node) => {

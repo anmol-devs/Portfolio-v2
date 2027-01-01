@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { RotatingRole } from "@/features/public-home/components/rotating-role";
+import { SakuraHero } from "@/features/public-home/components/sakura-hero";
 import { SocialLinks } from "@/features/public-home/components/social-links";
 import type { HeroView, ProfileView } from "@/features/public-home/types";
 
@@ -58,18 +59,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
       <div className="mx-auto w-[calc(100%-2rem)] max-w-[47.5rem] sm:w-[calc(100%-2.5rem)] xl:w-full">
         <div className="hero-rise relative">
           <div className="relative aspect-[2.04] w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
-            {hero.artwork ? (
-              <Image
-                src={hero.artwork.src}
-                alt={hero.artwork.alt}
-                fill
-                preload
-                sizes="(max-width: 1024px) 100vw, 760px"
-                className="object-cover"
-              />
-            ) : (
-              <div aria-hidden="true" className="absolute inset-0 bg-surface" />
-            )}
+            <SakuraHero />
           </div>
 
           <HireAnnotation email={profile.email} name={profile.name} label={hero.hireLabel} />
