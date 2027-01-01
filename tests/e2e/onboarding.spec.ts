@@ -108,6 +108,38 @@ async function readProgress(page: Page) {
   return page.locator(OVERLAY).evaluate((node) => Number.parseFloat(node.style.getPropertyValue("--onboarding-progress")));
 }
 
+async function readOnboardingLayers(page: Page) {
+  return page.evaluate(() => {
+    const camera = document.querySelector<HTMLElement>(".home-onboarding-camera")!;
+    const text = document.querySelector<HTMLCanvasElement>(".home-onboarding-canvas:not([data-onboarding-o])")!;
+    const o = document.querySelector<HTMLElement>("[data-onboarding-o]")!;
+    const [originX, originY] = o.style.transformOrigin.split(" ").map((value) => Number.parseFloat(value));
+    const transform = o.style.transform;
+    const matrix = transform && transform !== "none" ? new DOMMatrixReadOnly(transform) : null;
+    return {
+      cameraTransform: getComputedStyle(camera).transform,
+      cameraInlineTransform: camera.style.transform,
+      textTransform: getComputedStyle(text).transform,
+      cameraOpacity: Number.parseFloat(camera.style.opacity),
+      oTransform: transform,
+      oOrigin: { x: originX, y: originY },
+      oMatrix: matrix ? { scale: matrix.a, tx: matrix.e, ty: matrix.f } : null,
+    };
+  });
+}
+
+function expectOIsCentered(layers: Awaited<ReturnType<typeof readOnboardingLayers>>, viewport: { width: number; height: number }) {
+  expect(layers.oMatrix).not.toBeNull();
+  expect(Math.abs(layers.oOrigin.x + layers.oMatrix!.tx - viewport.width / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(layers.oOrigin.y + layers.oMatrix!.ty - viewport.height / 2)).toBeLessThanOrEqual(1);
+}
+
+function expectTextStaysFixed(layers: Awaited<ReturnType<typeof readOnboardingLayers>>) {
+  expect(layers.cameraTransform).toBe("none");
+  expect(layers.cameraInlineTransform).toBe("");
+  expect(layers.textTransform).toBe("none");
+}
+
 test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a 3-second hold, and autoplay into the homepage", async ({ page }) => {
   await page.addInitScript(() => {
     const timing = { readyAt: null as number | null, zoomAt: null as number | null };
@@ -272,31 +304,20 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
 test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Wheel scrubbing is verified on the desktop viewport.");
   const overlay = await openOnboarding(page);
+  const viewport = page.viewportSize()!;
+  const restLayers = await readOnboardingLayers(page);
+  expect(restLayers.oMatrix).toBeNull();
 
   await page.mouse.wheel(0, 420);
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
-  const readCamera = () =>
-    page.locator(".home-onboarding-camera").evaluate((node) => {
-      const computed = getComputedStyle(node).transform;
-      const matrix = computed === "none" ? null : new DOMMatrixReadOnly(computed);
-      return {
-        origin: node.style.transformOrigin,
-        styleTransform: node.style.transform,
-        scale: matrix?.a ?? 1,
-        tx: matrix?.e ?? 0,
-        ty: matrix?.f ?? 0,
-        opacity: Number.parseFloat(node.style.opacity),
-      };
-    });
-  const restCamera = await readCamera();
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.25);
   const midProgress = await readProgress(page);
-  const midCamera = await readCamera();
-  expect(midCamera.scale).toBeGreaterThan(1);
-  expect(midCamera.tx).toBeCloseTo(0, 1);
-  expect(midCamera.ty).toBeCloseTo(0, 1);
-  expect(midCamera.origin).toBe(restCamera.origin);
-  expect(midCamera.styleTransform).toMatch(/^scale\(/);
+  const midLayers = await readOnboardingLayers(page);
+  expectTextStaysFixed(midLayers);
+  expect(midLayers.oMatrix).not.toBeNull();
+  expect(midLayers.oMatrix!.scale).toBeGreaterThan(1);
+  expect(midLayers.oOrigin).toEqual(restLayers.oOrigin);
+  expectOIsCentered(midLayers, viewport);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.mouse.wheel(0, -260);
@@ -311,18 +332,16 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
     return {
       cameraOpacity: camera.style.opacity,
       backdropOpacity: backdrop.style.opacity,
-      cameraTransform: camera.style.transform,
     };
   });
   expect(Number.parseFloat(fade.cameraOpacity)).toBeGreaterThan(0);
   expect(Number.parseFloat(fade.cameraOpacity)).toBeLessThan(1);
   expect(fade.cameraOpacity).toBe(fade.backdropOpacity);
-  expect(fade.cameraTransform).toMatch(/^scale\(/);
-  const fadeCamera = await readCamera();
-  expect(fadeCamera.tx).toBeCloseTo(0, 1);
-  expect(fadeCamera.ty).toBeCloseTo(0, 1);
-  expect(fadeCamera.origin).toBe(restCamera.origin);
-  expect(fadeCamera.scale).toBeGreaterThan(midCamera.scale);
+  const fadeLayers = await readOnboardingLayers(page);
+  expectTextStaysFixed(fadeLayers);
+  expectOIsCentered(fadeLayers, viewport);
+  expect(fadeLayers.oOrigin).toEqual(restLayers.oOrigin);
+  expect(fadeLayers.oMatrix!.scale).toBeGreaterThan(midLayers.oMatrix!.scale);
 
   await page.mouse.wheel(0, 1_500);
   await expect(overlay).toHaveCount(0, { timeout: 8_000 });
@@ -332,19 +351,9 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
 test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Touch scrubbing is verified on the mobile viewport.");
   const overlay = await openOnboarding(page);
-  const readCamera = () =>
-    page.locator(".home-onboarding-camera").evaluate((node) => {
-      const computed = getComputedStyle(node).transform;
-      const matrix = computed === "none" ? null : new DOMMatrixReadOnly(computed);
-      return {
-        origin: node.style.transformOrigin,
-        styleTransform: node.style.transform,
-        scale: matrix?.a ?? 1,
-        tx: matrix?.e ?? 0,
-        ty: matrix?.f ?? 0,
-      };
-    });
-  const restCamera = await readCamera();
+  const viewport = page.viewportSize()!;
+  const restLayers = await readOnboardingLayers(page);
+  expect(restLayers.oMatrix).toBeNull();
   const cdp = await context.newCDPSession(page);
   const sendTouch = async (type: "touchStart" | "touchMove" | "touchEnd", y: number) => {
     await cdp.send("Input.dispatchTouchEvent", {
@@ -361,12 +370,12 @@ test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, c
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.55);
   const upProgress = await readProgress(page);
-  const mobileCamera = await readCamera();
-  expect(mobileCamera.styleTransform).toMatch(/^scale\(/);
-  expect(mobileCamera.scale).toBeGreaterThan(1);
-  expect(mobileCamera.tx).toBeCloseTo(0, 1);
-  expect(mobileCamera.ty).toBeCloseTo(0, 1);
-  expect(mobileCamera.origin).toBe(restCamera.origin);
+  const mobileLayers = await readOnboardingLayers(page);
+  expectTextStaysFixed(mobileLayers);
+  expect(mobileLayers.oMatrix).not.toBeNull();
+  expect(mobileLayers.oMatrix!.scale).toBeGreaterThan(1);
+  expect(mobileLayers.oOrigin).toEqual(restLayers.oOrigin);
+  expectOIsCentered(mobileLayers, viewport);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await sendTouch("touchEnd", 0);
   await page.waitForTimeout(80);

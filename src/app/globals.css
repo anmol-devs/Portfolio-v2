@@ -279,7 +279,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    will-change: transform, opacity;
+    will-change: opacity;
   }
 
   .home-onboarding-canvas {
@@ -288,6 +288,12 @@
     height: 100%;
     image-rendering: pixelated;
     pointer-events: none;
+  }
+
+  .home-onboarding-o-canvas {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
   }
 
   .home-onboarding-glitch-wrap {
