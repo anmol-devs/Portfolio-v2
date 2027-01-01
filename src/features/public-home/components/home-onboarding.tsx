@@ -97,7 +97,6 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
   const bgCanvasRef = useRef<HTMLCanvasElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const oCanvasRef = useRef<HTMLCanvasElement>(null);
   const glitchARef = useRef<HTMLImageElement>(null);
   const glitchBRef = useRef<HTMLImageElement>(null);
   const greetingRef = useRef<HTMLSpanElement>(null);
@@ -117,8 +116,7 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     const overlay = overlayRef.current;
     const backdrop = backdropRef.current;
     const camera = cameraRef.current;
-    const oCanvas = oCanvasRef.current;
-    if (!overlay || !backdrop || !camera || !oCanvas) return;
+    if (!overlay || !backdrop || !camera) return;
 
     const p = clamp01(raw);
     const geometry = geometryRef.current;
@@ -129,12 +127,9 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     const reveal = smoothstep((p - REVEAL_START) / (1 - REVEAL_START));
     const opacity = (1 - reveal).toFixed(4);
 
+    camera.style.transformOrigin = `${geometry.oCenterX.toFixed(2)}px ${geometry.oCenterY.toFixed(2)}px`;
+    camera.style.transform = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
     camera.style.opacity = opacity;
-    oCanvas.style.transformOrigin = `${geometry.oCenterX.toFixed(2)}px ${geometry.oCenterY.toFixed(2)}px`;
-    oCanvas.style.transform =
-      p > 0
-        ? `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
-        : "none";
     backdrop.style.opacity = opacity;
     overlay.style.setProperty("--onboarding-progress", p.toFixed(4));
     overlay.style.setProperty("--onboarding-flicker", (1 - smoothstep((p - 0.16) / 0.24)).toFixed(3));
@@ -160,12 +155,11 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
 
     const bgCanvas = bgCanvasRef.current;
     const canvas = canvasRef.current;
-    const oCanvas = oCanvasRef.current;
     const glitchA = glitchARef.current;
     const glitchB = glitchBRef.current;
     const greetingLabel = greetingRef.current;
     const wordLabel = wordRef.current;
-    if (!bgCanvas || !canvas || !oCanvas || !glitchA || !glitchB || !greetingLabel || !wordLabel) return;
+    if (!bgCanvas || !canvas || !glitchA || !glitchB || !greetingLabel || !wordLabel) return;
 
     finishedRef.current = false;
     let disposed = false;
@@ -262,8 +256,7 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     const layout = () => {
       if (disposed) return;
       const context = canvas.getContext("2d");
-      const oContext = oCanvas.getContext("2d");
-      if (!context || !oContext) return;
+      if (!context) return;
 
       const viewportWidth = overlay.clientWidth;
       const viewportHeight = overlay.clientHeight;
@@ -275,10 +268,6 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
       const backingHeight = Math.max(1, Math.round(viewportHeight * density));
       if (canvas.width !== backingWidth) canvas.width = backingWidth;
       if (canvas.height !== backingHeight) canvas.height = backingHeight;
-      if (oCanvas.width !== backingWidth) oCanvas.width = backingWidth;
-      if (oCanvas.height !== backingHeight) oCanvas.height = backingHeight;
-      oContext.setTransform(1, 0, 0, 1, 0, 0);
-      oContext.clearRect(0, 0, backingWidth, backingHeight);
 
       const scaleX = backingWidth / viewportWidth;
       const scaleY = backingHeight / viewportHeight;
@@ -371,20 +360,10 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
             }
           }
           if (maxY >= minY) {
-            const cropX = regionX + targetRun.start;
-            const cropY = regionY + minY;
-            const cropWidth = targetRun.end - targetRun.start + 1;
-            const cropHeight = maxY - minY + 1;
-            oContext.drawImage(canvas, cropX, cropY, cropWidth, cropHeight, cropX, cropY, cropWidth, cropHeight);
-            context.save();
-            context.setTransform(1, 0, 0, 1, 0, 0);
-            context.clearRect(cropX, cropY, cropWidth, cropHeight);
-            context.restore();
-
-            const left = cropX / scaleX;
-            const right = (cropX + cropWidth) / scaleX;
-            const glyphTop = cropY / scaleY;
-            const bottom = (cropY + cropHeight) / scaleY;
+            const left = (regionX + targetRun.start) / scaleX;
+            const right = (regionX + targetRun.end + 1) / scaleX;
+            const glyphTop = (regionY + minY) / scaleY;
+            const bottom = (regionY + maxY + 1) / scaleY;
             oCenterX = (left + right) / 2;
             oCenterY = (glyphTop + bottom) / 2;
             oWidth = right - left;
@@ -570,12 +549,6 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
                 <img ref={glitchARef} className="home-onboarding-glitch home-onboarding-glitch-a" alt="" draggable={false} />
                 <img ref={glitchBRef} className="home-onboarding-glitch home-onboarding-glitch-b" alt="" draggable={false} />
               </div>
-              <canvas
-                ref={oCanvasRef}
-                className="home-onboarding-canvas home-onboarding-o-canvas"
-                data-onboarding-o=""
-                aria-hidden="true"
-              />
             </div>
           </div>
         </div>
