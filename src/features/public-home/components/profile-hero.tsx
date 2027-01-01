@@ -58,13 +58,13 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
     <section aria-labelledby="intro-title" className="pb-0 pt-10">
       <div className="mx-auto w-[calc(100%-2rem)] max-w-[47.5rem] sm:w-[calc(100%-2.5rem)] xl:w-full">
         <div className="hero-rise relative">
-          <div className="relative aspect-[2.04] w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)] sm:aspect-[1000/442]">
+          <div className="relative aspect-[1000/442] w-full overflow-hidden rounded-2xl bg-surface shadow-[0_22px_60px_rgba(0,0,0,0.32)]">
             <SakuraHero />
           </div>
 
           <HireAnnotation email={profile.email} name={profile.name} label={hero.hireLabel} />
 
-          <div className="absolute -bottom-20 left-1/2 z-10 size-[136px] -translate-x-1/2 overflow-hidden rounded-full border-4 border-canvas bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.46)] sm:-bottom-12 sm:left-8 sm:size-[148px] sm:translate-x-0">
+          <div className="absolute -bottom-9 left-4 z-10 size-[108px] overflow-hidden rounded-full border-[3px] border-canvas bg-surface shadow-[0_14px_34px_rgba(0,0,0,0.46)] sm:-bottom-12 sm:left-8 sm:size-[148px] sm:border-4">
             {hero.portrait ? (
               <Image
                 src={hero.portrait.src}
@@ -82,16 +82,12 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
             )}
           </div>
 
-          <div className="absolute right-0 top-full z-20 mt-5 hidden sm:flex">
+          <div className="absolute right-0 top-full z-20 mt-3 flex sm:mt-5">
             <AvailabilityPill label={profile.availability} />
           </div>
         </div>
 
-        <div className="mt-24 flex justify-center sm:hidden">
-          <AvailabilityPill label={profile.availability} />
-        </div>
-
-        <div className="hero-rise mt-5 text-center font-geist sm:mt-16 sm:text-left [animation-delay:100ms]">
+        <div className="hero-rise mt-14 text-left font-geist sm:mt-16 [animation-delay:100ms]">
           <h1 id="intro-title" className="font-display text-[2.2rem] italic leading-none tracking-[-0.035em] text-ink sm:text-[2.55rem]">
             {profile.name}
           </h1>
@@ -99,7 +95,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
           <p className="sr-only">I am a {profile.role}. Also a {hero.rotatingRoles.join(", ")}.</p>
           <div
             aria-hidden="true"
-            className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm leading-6 text-ink sm:justify-start sm:text-[1.25rem] sm:leading-7"
+            className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-6 text-ink sm:text-[1.25rem] sm:leading-7"
           >
             <span className="text-ink-muted">I&apos;m a</span>
             <BorderBeam className="inline-flex rounded-[7px]" color="#e7e7e7">
@@ -119,7 +115,7 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
             links={profile.socials}
             variant="hero"
             email={profile.email}
-            className="mt-3 justify-center sm:mt-3 sm:justify-start"
+            className="mt-3 justify-start"
           />
         </div>
       </div>

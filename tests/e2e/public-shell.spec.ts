@@ -211,6 +211,10 @@ test("runs the reference border beam around the primary role", async ({ page }) 
 test("keeps About directly below the hero on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?intro=0");
+  await page
+    .locator('section[aria-labelledby="intro-title"] .hero-rise')
+    .last()
+    .evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
 
   const socialRow = page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..");
   const socialBox = await socialRow.boundingBox();
@@ -221,6 +225,37 @@ test("keeps About directly below the hero on mobile", async ({ page }) => {
   const gap = aboutHeadingBox!.y - (socialBox!.y + socialBox!.height);
   expect(gap).toBeGreaterThanOrEqual(32);
   expect(gap).toBeLessThanOrEqual(52);
+});
+
+test("keeps the mobile hero in the desktop-like overlapping layout", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?intro=0");
+  await page
+    .locator('section[aria-labelledby="intro-title"] .hero-rise')
+    .last()
+    .evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+
+  const hero = page.locator('section[aria-labelledby="intro-title"]');
+  const artworkBox = await hero.locator("[data-sakura-hero]").boundingBox();
+  const portraitBox = await hero.locator('img[sizes="320px"]').locator("..").boundingBox();
+  const pillBox = await hero.getByText("Open to work", { exact: true }).boundingBox();
+  const nameBox = await hero.getByRole("heading", { level: 1, name: "Anmol Singh" }).boundingBox();
+
+  expect(artworkBox).not.toBeNull();
+  expect(portraitBox).not.toBeNull();
+  expect(pillBox).not.toBeNull();
+  expect(nameBox).not.toBeNull();
+
+  expect(Math.abs(artworkBox!.width / artworkBox!.height - 1000 / 442)).toBeLessThan(0.03);
+  expect(portraitBox!.x).toBeGreaterThanOrEqual(artworkBox!.x);
+  expect(portraitBox!.x).toBeLessThan(artworkBox!.x + 32);
+  expect(portraitBox!.y).toBeLessThan(artworkBox!.y + artworkBox!.height);
+  expect(portraitBox!.y + portraitBox!.height).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
+  expect(Math.abs(pillBox!.x + pillBox!.width - (artworkBox!.x + artworkBox!.width))).toBeLessThanOrEqual(1);
+  expect(pillBox!.y).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
+  expect(Math.abs(nameBox!.x - artworkBox!.x)).toBeLessThanOrEqual(1);
+  expect(await hero.getByRole("heading", { level: 1, name: "Anmol Singh" }).evaluate((node) => getComputedStyle(node).textAlign)).toBe("left");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
 test("highlights the opening phrase and a supporting detail in About and Projects", async ({ page }) => {
