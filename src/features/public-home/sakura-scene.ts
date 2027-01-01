@@ -703,73 +703,100 @@ function paintCluster(ctx: CanvasRenderingContext2D, cluster: Cluster): void {
   const rng = createRng(cluster.seed);
   const { x, y, r } = cluster;
   const baseLight = clamp01(
-    0.55 + (HORIZON_Y * 0.63 - y) / 540 * 0.55 - (x - 520) / 2800 * 0.35 + cluster.toneBias,
+    0.55 + ((HORIZON_Y * 0.63 - y) / 540) * 0.55 - ((x - 520) / 2800) * 0.35 + cluster.toneBias,
   );
-  const total = Math.max(10, Math.round(r * 0.58));
+  const total = Math.max(10, Math.round(r * 0.56 * (0.9 + rng() * 0.2)));
 
-  // Deep understory blobs ground the blossom cloud.
-  const shadowCount = Math.round(total * 0.52);
-  for (let index = 0; index < shadowCount; index += 1) {
+  // Split each cloud into a handful of irregular bunches so blossoms gather
+  // naturally instead of covering the whole cluster evenly.
+  const clumpCount = 3 + Math.floor(rng() * 3);
+  const clumps = Array.from({ length: clumpCount }, () => {
+    const angle = rng() * TAU;
+    const distance = Math.sqrt(rng()) * r * 0.58;
+    return {
+      x: x + Math.cos(angle) * distance,
+      y: y + Math.sin(angle) * distance * 0.8,
+      r: r * (0.34 + rng() * 0.24),
+      toneBias: (rng() - 0.42) * 0.5,
+    };
+  });
+
+  const samplePoint = (biasX: number, biasY: number) => {
+    if (rng() < 0.84) {
+      const clump = clumps[Math.floor(rng() * clumps.length)];
+      const angle = rng() * TAU;
+      const distance = Math.pow(rng(), 0.68) * clump.r;
+      return {
+        x: clump.x + Math.cos(angle) * distance + biasX,
+        y: clump.y + Math.sin(angle) * distance * 0.82 + biasY,
+        toneBias: clump.toneBias,
+      };
+    }
     const angle = rng() * TAU;
     const distance = Math.sqrt(rng()) * r;
-    const px = x + Math.cos(angle) * distance + r * 0.1;
-    const py = y + Math.sin(angle) * distance * 0.82 + r * 0.16;
-    const radius = 2.1 + rng() * 2.8;
-    const tone = clamp(Math.round(baseLight * 10 - 4.8 + rng() * 2.2), 0, 10);
-    drawSoftBlossom(ctx, px, py, radius, tone, 0.48 + rng() * 0.32, rng() * TAU);
+    return {
+      x: x + Math.cos(angle) * distance * 0.96 + biasX,
+      y: y + Math.sin(angle) * distance * 0.78 + biasY,
+      toneBias: 0,
+    };
+  };
+
+  // Deep understory blobs ground the blossom cloud.
+  const shadowCount = Math.round(total * 0.48);
+  for (let index = 0; index < shadowCount; index += 1) {
+    const point = samplePoint(r * 0.1, r * 0.16);
+    const radius = 2 + rng() * 3;
+    const tone = clamp(Math.round(baseLight * 10 + point.toneBias - 4.9 + rng() * 2.1), 0, 10);
+    drawSoftBlossom(ctx, point.x, point.y, radius, tone, 0.48 + rng() * 0.3, rng() * TAU);
   }
 
   // Mid-tone blossoms.
-  const midCount = Math.round(total * 0.88);
+  const midCount = Math.round(total * 0.86);
   for (let index = 0; index < midCount; index += 1) {
-    const angle = rng() * TAU;
-    const distance = Math.pow(rng(), 0.62) * r;
-    const px = x + Math.cos(angle) * distance * 0.98;
-    const py = y + Math.sin(angle) * distance * 0.82;
-    const radius = 2.5 + Math.pow(rng(), 2) * 5.4;
+    const point = samplePoint(0, 0);
+    const radius = 2.2 + Math.pow(rng(), 2.3) * 6.2;
     const tone = clamp(
       Math.round(
-        baseLight * 10 - 1.9 + (rng() - 0.34) * 2.9 + ((y - py) / Math.max(r, 1)) * 1.3 + ((x - px) / Math.max(r, 1)) * 0.6,
+        baseLight * 10 +
+          point.toneBias -
+          1.95 +
+          (rng() - 0.34) * 2.8 +
+          ((y - point.y) / Math.max(r, 1)) * 1.3 +
+          ((x - point.x) / Math.max(r, 1)) * 0.6,
       ),
       1,
       9,
     );
     const alpha = 0.68 + rng() * 0.3;
-    if (radius > 5.1 && rng() < 0.62) {
-      drawFlower(ctx, px, py, radius, tone, alpha, rng() * TAU);
+    if (radius > 5 && rng() < 0.58) {
+      drawFlower(ctx, point.x, point.y, radius, tone, alpha, rng() * TAU);
     } else {
-      drawSoftBlossom(ctx, px, py, radius, tone, alpha, rng() * TAU);
+      drawSoftBlossom(ctx, point.x, point.y, radius, tone, alpha, rng() * TAU);
     }
   }
 
   // Moonlit blossoms, biased toward the upper-left of each cluster.
   const litCount = Math.round(total * 0.56);
   for (let index = 0; index < litCount; index += 1) {
-    const angle = rng() * TAU;
-    const distance = Math.pow(rng(), 0.7) * r;
-    const px = x + Math.cos(angle) * distance * 0.94 - r * 0.16;
-    const py = y + Math.sin(angle) * distance * 0.78 - r * 0.14;
-    const radius = 2.7 + Math.pow(rng(), 2) * 5.8;
-    const tone = clamp(Math.round(baseLight * 10 + 1.7 + rng() * 1.5), 2, 10);
+    const point = samplePoint(-r * 0.14, -r * 0.13);
+    const radius = 2.4 + Math.pow(rng(), 2.2) * 6.6;
+    const tone = clamp(Math.round(baseLight * 10 + point.toneBias + 1.65 + rng() * 1.55), 2, 10);
     const alpha = 0.76 + rng() * 0.22;
-    if (radius > 5.3 && rng() < 0.52) {
-      drawFlower(ctx, px, py, radius, tone, alpha, rng() * TAU);
+    if (radius > 5.2 && rng() < 0.5) {
+      drawFlower(ctx, point.x, point.y, radius, tone, alpha, rng() * TAU);
     } else {
-      drawSoftBlossom(ctx, px, py, radius, tone, alpha, rng() * TAU);
+      drawSoftBlossom(ctx, point.x, point.y, radius, tone, alpha, rng() * TAU);
     }
   }
 
   // Bright specks catch the moonlight.
-  const accentCount = Math.round(total * 0.14);
+  const accentCount = Math.round(total * 0.11);
   for (let index = 0; index < accentCount; index += 1) {
-    const angle = rng() * TAU;
-    const distance = Math.pow(rng(), 0.65) * r * 0.86;
-    const px = x + Math.cos(angle) * distance - r * 0.18;
-    const py = y + Math.sin(angle) * distance * 0.76 - r * 0.16;
+    const point = samplePoint(-r * 0.16, -r * 0.15);
     const radius = 0.7 + rng() * 1.3;
-    ctx.fillStyle = rgba(BLOSSOM_TONES[10], 0.35 + rng() * 0.32);
+    ctx.fillStyle = rgba(BLOSSOM_TONES[10], 0.32 + rng() * 0.3);
     ctx.beginPath();
-    ctx.arc(px, py, radius, 0, TAU);
+    ctx.arc(point.x, point.y, radius, 0, TAU);
     ctx.fill();
   }
 }

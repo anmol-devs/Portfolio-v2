@@ -8,12 +8,21 @@ async function canvasSnapshot(page: import("@playwright/test").Page) {
     const context = element.getContext("2d");
     if (!context) return "";
     const data = context.getImageData(0, 0, element.width, element.height).data;
+    const stride = Math.max(4, Math.floor(data.length / 2048 / 4) * 4);
     let checksum = 0;
-    for (let index = 0; index < data.length; index += 4096) {
-      checksum = (checksum * 31 + data[index] + data[index + 1] * 3 + data[index + 2] * 7) % 2147483647;
+    for (let index = 0; index < data.length; index += stride) {
+      checksum = (checksum * 31 + data[index] * 3 + data[index + 1] * 5 + data[index + 2] * 7) >>> 0;
     }
     return `${element.width}x${element.height}:${checksum}`;
   });
+}
+
+function expectPixelatedAspect(snapshot: string) {
+  const [dimensions] = snapshot.split(":");
+  const [width, height] = dimensions.split("x").map(Number);
+  expect(width).toBeGreaterThan(80);
+  expect(width).toBeLessThan(900);
+  expect(Math.abs(width / height - 1600 / 707)).toBeLessThan(0.06);
 }
 
 test("renders the live sakura canvas and animates without controls", async ({ page }) => {
@@ -25,7 +34,10 @@ test("renders the live sakura canvas and animates without controls", async ({ pa
   await expect(page.getByRole("button", { name: /hero animation/ })).toHaveCount(0);
 
   const first = await canvasSnapshot(page);
-  expect(first.startsWith("1600x707:")).toBe(true);
+  expectPixelatedAspect(first);
+  await expect(
+    page.locator("[data-sakura-canvas]").evaluate((canvas) => getComputedStyle(canvas).imageRendering),
+  ).resolves.toBe("pixelated");
   await page.waitForTimeout(450);
   const second = await canvasSnapshot(page);
   expect(second).not.toBe(first);
@@ -38,7 +50,7 @@ test("keeps the sakura hero static under reduced motion", async ({ page }) => {
   await expect(hero).toHaveAttribute("data-sakura-state", "static", { timeout: 10000 });
 
   const first = await canvasSnapshot(page);
-  expect(first.startsWith("1600x707:")).toBe(true);
+  expectPixelatedAspect(first);
   await page.waitForTimeout(500);
   expect(await canvasSnapshot(page)).toBe(first);
   await expect(page.getByRole("button", { name: /hero animation/ })).toHaveCount(0);
