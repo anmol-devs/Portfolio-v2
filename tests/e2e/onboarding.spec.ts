@@ -301,8 +301,6 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   expect(midCamera.ty).toBeCloseTo(0, 1);
   expect(midCamera.origin).toBe(restCamera.origin);
   expect(midCamera.styleTransform).toMatch(/^scale\(/);
-  expect(midCamera.opacity).toBe(1);
-  expect(Number.parseFloat(await page.locator(".home-onboarding-backdrop").evaluate((node) => node.style.opacity))).toBe(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.mouse.wheel(0, -260);

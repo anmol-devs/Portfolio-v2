@@ -8,7 +8,7 @@ import { animate, useMotionValue, useMotionValueEvent, useSpring } from "motion/
 const AUTOPLAY_DELAY_MS = 3000;
 const AUTOPLAY_DURATION_MS = 3200;
 const WHEEL_SENSITIVITY = 0.00135;
-const REVEAL_START = 0.58;
+const REVEAL_START = 0.5;
 const FINISH_PROGRESS = 0.985;
 const SPRING = { stiffness: 240, damping: 33, mass: 0.85, restDelta: 0.0005 } as const;
 const GREETING = "Welcome to Anmol’s";
