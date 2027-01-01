@@ -45,11 +45,6 @@ function easeInOutCubic(value: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function easeOutCubic(value: number) {
-  const t = clamp01(value);
-  return 1 - Math.pow(1 - t, 3);
-}
-
 function hash(seed: number) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
@@ -121,14 +116,11 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     const p = clamp01(raw);
     const geometry = geometryRef.current;
     const scale = 1 + (geometry.targetScale - 1) * easeInOutCubic(p);
-    const centerT = easeOutCubic(clamp01(p / 0.18));
-    const translateX = (geometry.viewportWidth / 2 - geometry.oCenterX) * centerT;
-    const translateY = (geometry.viewportHeight / 2 - geometry.oCenterY) * centerT;
     const reveal = smoothstep((p - REVEAL_START) / (1 - REVEAL_START));
     const opacity = (1 - reveal).toFixed(4);
 
     camera.style.transformOrigin = `${geometry.oCenterX.toFixed(2)}px ${geometry.oCenterY.toFixed(2)}px`;
-    camera.style.transform = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    camera.style.transform = `scale(${scale.toFixed(4)})`;
     camera.style.opacity = opacity;
     backdrop.style.opacity = opacity;
     overlay.style.setProperty("--onboarding-progress", p.toFixed(4));

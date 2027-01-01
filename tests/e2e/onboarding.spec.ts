@@ -128,9 +128,13 @@ async function readOnboardingCamera(page: Page) {
   });
 }
 
-function expectOCentered(camera: Awaited<ReturnType<typeof readOnboardingCamera>>, viewport: { width: number; height: number }) {
-  expect(Math.abs(camera.origin.x + camera.matrix.tx - viewport.width / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(camera.origin.y + camera.matrix.ty - viewport.height / 2)).toBeLessThanOrEqual(1);
+function expectScalesAroundO(camera: Awaited<ReturnType<typeof readOnboardingCamera>>, rest: Awaited<ReturnType<typeof readOnboardingCamera>>) {
+  expect(camera.textCanvasCount).toBe(1);
+  expect(camera.textTransform).toBe("none");
+  expect(camera.origin).toEqual(rest.origin);
+  expect(Math.abs(camera.matrix.tx)).toBeLessThan(0.05);
+  expect(Math.abs(camera.matrix.ty)).toBeLessThan(0.05);
+  expect(camera.cameraInlineTransform).toMatch(/^scale\(/);
 }
 
 test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a 3-second hold, and autoplay into the homepage", async ({ page }) => {
@@ -297,7 +301,6 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
 test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Wheel scrubbing is verified on the desktop viewport.");
   const overlay = await openOnboarding(page);
-  const viewport = page.viewportSize()!;
   const restCamera = await readOnboardingCamera(page);
   expect(restCamera.progress).toBe(0);
   expect(restCamera.textCanvasCount).toBe(1);
@@ -310,12 +313,8 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.25);
   const midProgress = await readProgress(page);
   const midCamera = await readOnboardingCamera(page);
-  expect(midCamera.textCanvasCount).toBe(1);
-  expect(midCamera.textTransform).toBe("none");
   expect(midCamera.matrix.scale).toBeGreaterThan(1);
-  expect(midCamera.origin).toEqual(restCamera.origin);
-  expectOCentered(midCamera, viewport);
-  expect(midCamera.cameraInlineTransform).toMatch(/^translate3d\(/);
+  expectScalesAroundO(midCamera, restCamera);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.mouse.wheel(0, -260);
@@ -336,9 +335,7 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   expect(Number.parseFloat(fade.cameraOpacity)).toBeLessThan(1);
   expect(fade.cameraOpacity).toBe(fade.backdropOpacity);
   const fadeCamera = await readOnboardingCamera(page);
-  expect(fadeCamera.textCanvasCount).toBe(1);
-  expectOCentered(fadeCamera, viewport);
-  expect(fadeCamera.origin).toEqual(restCamera.origin);
+  expectScalesAroundO(fadeCamera, restCamera);
   expect(fadeCamera.matrix.scale).toBeGreaterThan(midCamera.matrix.scale);
 
   await page.mouse.wheel(0, 1_500);
@@ -349,7 +346,6 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
 test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Touch scrubbing is verified on the mobile viewport.");
   const overlay = await openOnboarding(page);
-  const viewport = page.viewportSize()!;
   const restCamera = await readOnboardingCamera(page);
   expect(restCamera.textCanvasCount).toBe(1);
   const cdp = await context.newCDPSession(page);
@@ -369,12 +365,8 @@ test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, c
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.55);
   const upProgress = await readProgress(page);
   const mobileCamera = await readOnboardingCamera(page);
-  expect(mobileCamera.textCanvasCount).toBe(1);
-  expect(mobileCamera.textTransform).toBe("none");
   expect(mobileCamera.matrix.scale).toBeGreaterThan(1);
-  expect(mobileCamera.origin).toEqual(restCamera.origin);
-  expectOCentered(mobileCamera, viewport);
-  expect(mobileCamera.cameraInlineTransform).toMatch(/^translate3d\(/);
+  expectScalesAroundO(mobileCamera, restCamera);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await sendTouch("touchEnd", 0);
   await page.waitForTimeout(80);
