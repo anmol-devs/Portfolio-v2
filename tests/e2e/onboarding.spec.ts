@@ -193,6 +193,7 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
     ].flatMap((node) =>
       node.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
     );
+    const cameraTransform = getComputedStyle(camera).transform;
     const firstFrame = background.toDataURL();
     const pixels = background.getContext("2d")!.getImageData(0, 0, background.width, background.height).data;
     let litPixels = 0;
@@ -202,7 +203,7 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
     await new Promise((resolve) => setTimeout(resolve, 280));
     const secondFrame = background.toDataURL();
     return {
-      cameraTransform: getComputedStyle(camera).transform,
+      cameraTransform,
       backgroundSize: [background.width, background.height],
       litPixels,
       backgroundChanged: firstFrame !== secondFrame,
@@ -280,28 +281,27 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
   const readCamera = () =>
     page.locator(".home-onboarding-camera").evaluate((node) => {
-      const [originX, originY] = node.style.transformOrigin.split(" ").map((value) => Number.parseFloat(value));
-      const match = /^translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px,\s*0(?:px)?\)\s*scale\(([\d.]+)\)$/.exec(
-        node.style.transform,
-      );
-      if (!match) return null;
+      const computed = getComputedStyle(node).transform;
+      const matrix = computed === "none" ? null : new DOMMatrixReadOnly(computed);
       return {
-        oX: originX + Number.parseFloat(match[1]),
-        oY: originY + Number.parseFloat(match[2]),
-        scale: Number.parseFloat(match[3]),
-        transform: node.style.transform,
+        origin: node.style.transformOrigin,
+        styleTransform: node.style.transform,
+        scale: matrix?.a ?? 1,
+        tx: matrix?.e ?? 0,
+        ty: matrix?.f ?? 0,
         opacity: Number.parseFloat(node.style.opacity),
       };
     });
+  const restCamera = await readCamera();
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.25);
   const midProgress = await readProgress(page);
   const midCamera = await readCamera();
-  expect(midCamera).not.toBeNull();
-  const viewport = page.viewportSize()!;
-  expect(midCamera!.scale).toBeGreaterThan(1);
-  expect(Math.abs(midCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(midCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
-  expect(midCamera!.opacity).toBe(1);
+  expect(midCamera.scale).toBeGreaterThan(1);
+  expect(midCamera.tx).toBeCloseTo(0, 1);
+  expect(midCamera.ty).toBeCloseTo(0, 1);
+  expect(midCamera.origin).toBe(restCamera.origin);
+  expect(midCamera.styleTransform).toMatch(/^scale\(/);
+  expect(midCamera.opacity).toBe(1);
   expect(Number.parseFloat(await page.locator(".home-onboarding-backdrop").evaluate((node) => node.style.opacity))).toBe(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
@@ -323,11 +323,12 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   expect(Number.parseFloat(fade.cameraOpacity)).toBeGreaterThan(0);
   expect(Number.parseFloat(fade.cameraOpacity)).toBeLessThan(1);
   expect(fade.cameraOpacity).toBe(fade.backdropOpacity);
-  expect(fade.cameraTransform).toMatch(/^translate3d\(/);
+  expect(fade.cameraTransform).toMatch(/^scale\(/);
   const fadeCamera = await readCamera();
-  expect(fadeCamera).not.toBeNull();
-  expect(Math.abs(fadeCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(fadeCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
+  expect(fadeCamera.tx).toBeCloseTo(0, 1);
+  expect(fadeCamera.ty).toBeCloseTo(0, 1);
+  expect(fadeCamera.origin).toBe(restCamera.origin);
+  expect(fadeCamera.scale).toBeGreaterThan(midCamera.scale);
 
   await page.mouse.wheel(0, 1_500);
   await expect(overlay).toHaveCount(0, { timeout: 8_000 });
