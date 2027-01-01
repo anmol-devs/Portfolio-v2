@@ -278,18 +278,30 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
 
   await page.mouse.wheel(0, 420);
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
+  const readCamera = () =>
+    page.locator(".home-onboarding-camera").evaluate((node) => {
+      const [originX, originY] = node.style.transformOrigin.split(" ").map((value) => Number.parseFloat(value));
+      const match = /^translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px,\s*0(?:px)?\)\s*scale\(([\d.]+)\)$/.exec(
+        node.style.transform,
+      );
+      if (!match) return null;
+      return {
+        oX: originX + Number.parseFloat(match[1]),
+        oY: originY + Number.parseFloat(match[2]),
+        scale: Number.parseFloat(match[3]),
+        transform: node.style.transform,
+        opacity: Number.parseFloat(node.style.opacity),
+      };
+    });
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.25);
   const midProgress = await readProgress(page);
-  const midMatrix = await page.locator(".home-onboarding-camera").evaluate((node) => {
-    const computed = getComputedStyle(node).transform;
-    if (computed === "none") return { scale: 1, tx: 0, ty: 0 };
-    const matrix = new DOMMatrixReadOnly(computed);
-    return { scale: matrix.a, tx: matrix.e, ty: matrix.f };
-  });
-  expect(midMatrix.scale).toBeGreaterThan(1);
-  expect(Math.abs(midMatrix.tx)).toBeLessThan(0.05);
-  expect(Math.abs(midMatrix.ty)).toBeLessThan(0.05);
-  expect(Number.parseFloat(await page.locator(".home-onboarding-camera").evaluate((node) => node.style.opacity))).toBe(1);
+  const midCamera = await readCamera();
+  expect(midCamera).not.toBeNull();
+  const viewport = page.viewportSize()!;
+  expect(midCamera!.scale).toBeGreaterThan(1);
+  expect(Math.abs(midCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(midCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
+  expect(midCamera!.opacity).toBe(1);
   expect(Number.parseFloat(await page.locator(".home-onboarding-backdrop").evaluate((node) => node.style.opacity))).toBe(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
@@ -311,11 +323,14 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   expect(Number.parseFloat(fade.cameraOpacity)).toBeGreaterThan(0);
   expect(Number.parseFloat(fade.cameraOpacity)).toBeLessThan(1);
   expect(fade.cameraOpacity).toBe(fade.backdropOpacity);
-  expect(fade.cameraTransform).toMatch(/^scale\(/);
+  expect(fade.cameraTransform).toMatch(/^translate3d\(/);
+  const fadeCamera = await readCamera();
+  expect(fadeCamera).not.toBeNull();
+  expect(Math.abs(fadeCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fadeCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
 
   await page.mouse.wheel(0, 1_500);
-  await expect.poll(() => readProgress(page), { timeout: 8_000 }).toBeGreaterThan(0.95);
-  await expect(overlay).toHaveCount(0, { timeout: 6_000 });
+  await expect(overlay).toHaveCount(0, { timeout: 8_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
 });
 
