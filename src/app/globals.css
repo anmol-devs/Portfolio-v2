@@ -563,6 +563,10 @@
     animation: availability-pulse 1s ease-out infinite;
   }
 
+  .mobile-availability-dot {
+    animation: availability-blink 1.6s ease-in-out infinite;
+  }
+
   .tech-marquee-track {
     animation: tech-marquee 50s linear infinite;
     will-change: transform;
@@ -2234,6 +2238,17 @@
   to {
     opacity: 0;
     transform: scale(2.4);
+  }
+}
+
+@keyframes availability-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
   }
 }
 

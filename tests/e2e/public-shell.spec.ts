@@ -238,12 +238,12 @@ test("keeps the mobile hero in the desktop-like overlapping layout", async ({ pa
   const hero = page.locator('section[aria-labelledby="intro-title"]');
   const artworkBox = await hero.locator("[data-sakura-hero]").boundingBox();
   const portraitBox = await hero.locator('img[sizes="320px"]').locator("..").boundingBox();
-  const pillBox = await hero.getByText("Open to work", { exact: true }).boundingBox();
+  const triggerBox = await hero.getByRole("button", { name: "Open to work availability" }).boundingBox();
   const nameBox = await hero.getByRole("heading", { level: 1, name: "Anmol Singh" }).boundingBox();
 
   expect(artworkBox).not.toBeNull();
   expect(portraitBox).not.toBeNull();
-  expect(pillBox).not.toBeNull();
+  expect(triggerBox).not.toBeNull();
   expect(nameBox).not.toBeNull();
 
   expect(Math.abs(artworkBox!.width / artworkBox!.height - 1000 / 442)).toBeLessThan(0.03);
@@ -251,11 +251,48 @@ test("keeps the mobile hero in the desktop-like overlapping layout", async ({ pa
   expect(portraitBox!.x).toBeLessThan(artworkBox!.x + 32);
   expect(portraitBox!.y).toBeLessThan(artworkBox!.y + artworkBox!.height);
   expect(portraitBox!.y + portraitBox!.height).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
-  expect(Math.abs(pillBox!.x + pillBox!.width - (artworkBox!.x + artworkBox!.width))).toBeLessThanOrEqual(1);
-  expect(pillBox!.y).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
+  expect(Math.abs(triggerBox!.x + triggerBox!.width - (artworkBox!.x + artworkBox!.width))).toBeLessThanOrEqual(1);
+  expect(triggerBox!.y).toBeGreaterThan(artworkBox!.y + artworkBox!.height);
   expect(Math.abs(nameBox!.x - artworkBox!.x)).toBeLessThanOrEqual(1);
   expect(await hero.getByRole("heading", { level: 1, name: "Anmol Singh" }).evaluate((node) => getComputedStyle(node).textAlign)).toBe("left");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+});
+
+test("shows the mobile availability dot dropdown only on mobile", async ({ page }, testInfo) => {
+  await page.goto("/?intro=0");
+  const hero = page.locator('section[aria-labelledby="intro-title"]');
+  const desktopPill = hero.getByText("Open to work", { exact: true });
+  const trigger = hero.getByRole("button", { name: "Open to work availability" });
+  const menu = hero.locator("[data-mobile-availability-menu]");
+
+  if (testInfo.project.name === "desktop") {
+    await expect(desktopPill).toBeVisible();
+    await expect(trigger).toBeHidden();
+    await expect(menu).toHaveCount(0);
+    return;
+  }
+
+  await expect(desktopPill).toBeHidden();
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toHaveCount(0);
+  expect(
+    await trigger.locator(".mobile-availability-dot").evaluate((node) => getComputedStyle(node).animationName),
+  ).toContain("availability-blink");
+
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toBeVisible();
+  await expect(menu).toContainText("Open to work");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.click(8, 8);
+  await expect(menu).toHaveCount(0);
 });
 
 test("highlights the opening phrase and a supporting detail in About and Projects", async ({ page }) => {

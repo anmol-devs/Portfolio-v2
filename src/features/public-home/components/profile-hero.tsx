@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { MobileAvailability } from "@/features/public-home/components/mobile-availability";
 import { RotatingRole } from "@/features/public-home/components/rotating-role";
 import { SakuraHero } from "@/features/public-home/components/sakura-hero";
 import { SocialLinks } from "@/features/public-home/components/social-links";
@@ -82,8 +83,11 @@ export function ProfileHero({ profile, hero }: { profile: ProfileView; hero: Her
             )}
           </div>
 
-          <div className="absolute right-0 top-full z-20 mt-3 flex sm:mt-5">
+          <div className="absolute right-0 top-full z-20 mt-3 hidden sm:mt-5 sm:flex">
             <AvailabilityPill label={profile.availability} />
+          </div>
+          <div className="absolute right-0 top-full z-30 mt-2 sm:hidden">
+            <MobileAvailability label={profile.availability} />
           </div>
         </div>
 
