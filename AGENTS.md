@@ -19,12 +19,16 @@
 
 At the start of every task:
 
-1. Read `.agents/skill-ecosystem.yaml` and `.agents/SKILL-ROUTING.md`.
-2. Classify the deliverable before selecting tools or skills.
+1. Read `.agents/skill-ecosystem.yaml`, `.agents/SKILL-ROUTING.md`, `.agents/MCP-ROUTING.md` and `.agents/RESOURCE-ROUTING.md`. Do not assume another project folder already has a setup: inspect its actual state first; reuse/merge if present, create/configure if missing.
+2. Classify the deliverable before selecting tools, skills, MCPs or other resources.
 3. Use an ecosystem skill only when `ECOSYSTEM_STATUS` is `ENABLED` and the exact, case-sensitive skill ID appears in `ENABLED_SKILL_IDS`.
-4. Choose at most one primary skill owner for the deliverable. Supporting skills must address a separate concern.
-5. If no enabled skill matches, or the registry is absent, disabled, unreadable, or invalid, continue with the normal workflow.
-6. A one-off request to use a named skill does not authorize changing the registry, allow-list, project filters, or platform configuration.
+4. Choose at most one primary skill owner for the deliverable. Supporting skills must address a separate concern. Actively check all enabled skills even if the user did not name one; for example, propose `graphify` for codebase/architecture relationship questions or other non-obvious matching skills instead of silently skipping them.
+5. Whenever the routing check finds any skill, MCP or other resource that could help, briefly explain in simple terms what it is, what it is used for, and how you plan to use it (1-2 short lines per item), then explicitly ask the user for approval before using it; also ask for any missing project information. If none matches, continue the normal workflow without asking unnecessarily.
+6. Use an MCP server only when live tools or data are required, and follow `.agents/MCP-ROUTING.md`. Never configure the API-key MCPs listed there.
+7. If no enabled skill or MCP matches, or the registry is absent, disabled, unreadable, or invalid, continue with the normal workflow.
+8. A one-off request to use a named skill does not authorize changing the registry, allow-list, project filters, platform configuration, or MCP setup.
+
+The audit record and routing live in `.agents/SKILL-AUDIT-REPORT.md`, `.agents/SKILL-ROUTING.md`, `.agents/MCP-ROUTING.md` and `.agents/RESOURCE-ROUTING.md`. Skills are shared globally through `~/.agents/skills` with Antigravity junctions in `~/.gemini/config/skills`; MCP servers are configured globally in `~/.config/opencode/opencode.json`, `~/.codex/config.toml` and `~/.gemini/config/mcp_config.json`. This project keeps only lightweight routing files, not MCP config files.
 
 `modern-web-guidance` is approved as a supporting skill outside the six-family ecosystem. Use it for current HTML, CSS, browser API, accessibility, responsive-behaviour, and web-performance guidance. It must not own visual direction.
 
@@ -44,10 +48,12 @@ For user-facing frontend work, design remains primary; Matt and Graphify are sup
 - Never select, invoke, route to, or fall back to `ui-ux-pro-max`.
 - Do not create project-local vendor skill copies unless a verified platform limitation requires one.
 - Do not run project initializers, generate design-system documents, connect external trackers, install app dependencies, create hooks/watchers, or configure external services unless the user requests that specific work.
-- Codex project selection is behavioural through this file and the registry. Antigravity uses `.agents/skills.json` for technical project filtering.
+- Codex and OpenCode project selection is behavioural through this file and the registry. Antigravity uses `.agents/skills.json` for technical project filtering.
+- MCP configuration is global: OpenCode `~/.config/opencode/opencode.json`, Codex `~/.codex/config.toml` and Antigravity `~/.gemini/config/mcp_config.json`. Do not add project-local MCP config files. API-key MCPs (Figma Context MCP, Excalidraw+ MCP) and account/app-dependent MCPs (Penpot MCP, OpenPencil MCP) are intentionally not configured; see `.agents/MCP-ROUTING.md`.
 
 ## Repository Hygiene
 
+- After every completed task, commit the intentional changes and push the current branch to GitHub (`git push origin HEAD`). Confirm the push succeeded before reporting done. Skip only when the user explicitly says not to commit or push.
 - Never commit or push generated, temporary, debug, secret, cache, or local-only files. This includes `.artifacts/`, `.next/`, `node_modules/`, `graphify-out/`, `test-results/`, `playwright-report/`, `coverage/`, `tsconfig.tsbuildinfo`, `next-env.d.ts`, environment files, logs, browser profiles, screenshots created for debugging, and one-off diagnostic scripts.
 - `.gitignore` is the baseline, not a substitute for review. Before every commit, inspect `git status` and confirm only intentional source, tests, required configuration, and documentation are included.
 - If a generated path is not ignored, add it to `.gitignore`; if it is already tracked, remove it from the index without deleting the local working copy.
@@ -72,11 +78,12 @@ For user-facing frontend work, design remains primary; Matt and Graphify are sup
 
 ## Graphify
 
-- Do not build or update the graph during the initial skill setup.
+- Do not build or update the graph during the initial skill setup without approval.
 - Before the first build, create `.graphifyignore` covering generated output, dependencies, secrets, caches, and vendor folders.
 - Prefer `graphify update . --no-cluster`, then `graphify cluster-only . --no-label` only if a report or visualization is needed.
-- After source or documentation changes that belong in the graph, run `graphify update .`.
-- Do not rebuild for configuration-only changes.
+- After any work that changes source or documentation files covered by the graph, automatically run `graphify update . --no-cluster` before reporting done; routine deterministic refresh needs no extra approval. Skip only configuration-only changes.
+- If `graphify-out/` is missing or a task clearly needs codebase relationship/architecture tracing, proactively tell the user Graphify could help, briefly explain what it is/used for/how, and ask before creating the first graph.
+- Do not use semantic/LLM enrichment, external providers, watchers, hooks or MCP integrations without separate approval.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

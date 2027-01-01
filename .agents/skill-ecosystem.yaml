@@ -1,11 +1,12 @@
 schema_version: 1
 ECOSYSTEM_STATUS: ENABLED
 project_root: "."
-setup_version: "4.1"
-last_verified: "2026-11-28"
+setup_version: "4.2"
+last_verified: "2027-01-01"
 
 target_agents:
   - codex
+  - opencode
   - antigravity
 
 excluded_families:
@@ -15,14 +16,20 @@ SUPPORTING_SKILL_IDS:
   - modern-web-guidance
 
 ENABLED_SKILL_IDS:
-  # Anthropic Frontend Design
+  # Anthropic Frontend Design + Anthropic document/art skills
   - frontend-design
+  - canvas-design
+  - pptx
 
   # Taste
   - design-taste-frontend
+  - taste-copywriting
 
   # Impeccable
   - impeccable
+
+  # Hallmark
+  - hallmark
 
   # Emil Kowalski Skills
   - emil-design-eng
@@ -40,6 +47,20 @@ ENABLED_SKILL_IDS:
   - mobile-native
   - break-ui
   - learn-taste
+  - find-me-a-prompt
+  - ui-research
+  - fix-layout-shift
+  - write-swift
+
+  # Design systems, component libraries and design tooling
+  - astryx
+  - shadcn
+  - migrate-radix-to-base
+  - react-bits
+  - open-pencil
+
+  # Browser automation
+  - agent-browser
 
   # Graphify
   - graphify
@@ -68,6 +89,7 @@ PROJECT_INACTIVE_SKILL_IDS:
   - grilling
   - handoff
   - prototype
+  - mattpocock-prototype
   - retro
   - setup-matt-pocock-skills
   - teach
@@ -80,11 +102,15 @@ PROJECT_INACTIVE_SKILL_IDS:
 
 skill_sources:
   anthropic-frontend-design:
-    source: "https://github.com/anthropics/skills/tree/main/skills/frontend-design"
+    source: "https://github.com/anthropics/skills"
     installed_ids:
       - frontend-design
-    global_path: "~/.agents/skills/frontend-design"
-    antigravity_path: "~/.gemini/config/skills/frontend-design"
+      - canvas-design
+      - pptx
+    audited_commit: "719bc4d770751e89b8937629f83a2f87bcdef070"
+    audited_date: "2027-01-01"
+    global_path: "~/.agents/skills"
+    antigravity_path: "~/.gemini/config/skills"
 
   emil-kowalski:
     source: "https://github.com/emilkowalski/skills"
@@ -108,6 +134,12 @@ skill_sources:
       - learn-taste
       - ask-emil
       - ask-sonner
+      - find-me-a-prompt
+      - ui-research
+      - fix-layout-shift
+      - write-swift
+    audited_commit: "68bb9f8d35d914dc699e2e2e0540ab88d80f3717"
+    audited_date: "2027-01-01"
     global_path: "~/.agents/skills"
     antigravity_path: "~/.gemini/config/skills"
 
@@ -115,19 +147,84 @@ skill_sources:
     source: "https://github.com/Leonxlnx/taste-skill"
     installed_ids:
       - design-taste-frontend
+      - taste-copywriting
     current_upstream_ids_verified:
-      - design-taste-frontend
-    version: "tasteskill 2.5.1"
-    global_path: "~/.agents/skills/design-taste-frontend"
-    antigravity_path: "~/.gemini/config/skills/design-taste-frontend"
+      - taste-skill
+      - taste-copywriting
+    version: "tasteskill (upstream main, 2027-01-01)"
+    audited_commit: "033b4aa63209158a6a8dd90c8a20bc2e782efbca"
+    audited_date: "2027-01-01"
+    global_path: "~/.agents/skills"
+    antigravity_path: "~/.gemini/config/skills"
 
   impeccable:
     source: "https://github.com/pbakaus/impeccable"
     installed_ids:
       - impeccable
-    installed_version: "0.1.27"
+    audited_commit: "b6ac55db8e4d880695f2a5f03dc39e9facf0e839"
+    audited_date: "2027-01-01"
     global_path: "~/.agents/skills/impeccable"
     antigravity_path: "~/.gemini/config/skills/impeccable"
+
+  hallmark:
+    source: "https://github.com/Nutlope/hallmark"
+    installed_ids:
+      - hallmark
+    audited_commit: "04977e15f3dfd6ee4b74c887dac3eb52665d6c92"
+    audited_date: "2027-01-01"
+    global_path: "~/.agents/skills/hallmark"
+    antigravity_path: "~/.gemini/config/skills/hallmark"
+
+  astryx:
+    source: "https://github.com/meta/astryx"
+    installed_ids:
+      - astryx
+    audited_commit: "882f9fff89feefc0618df823ced5761c0858d7a3"
+    audited_date: "2027-01-01"
+    companion_cli: "@astryxdesign/cli@0.7.36"
+    global_path: "~/.agents/skills/astryx"
+    antigravity_path: "~/.gemini/config/skills/astryx"
+
+  shadcn:
+    source: "https://github.com/shadcn-ui/ui"
+    installed_ids:
+      - shadcn
+      - migrate-radix-to-base
+    audited_commit: "8e277dbcc3cb2753c3f0354455338f68443e63f8"
+    audited_date: "2027-01-01"
+    companion_mcp: "shadcn@4.24.1"
+    global_path: "~/.agents/skills"
+    antigravity_path: "~/.gemini/config/skills"
+
+  react-bits:
+    source: "https://github.com/DavidHDev/react-bits"
+    installed_ids:
+      - react-bits
+    audited_commit: "4c1952cc331503abf366deb89df63eaca81f74d3"
+    audited_date: "2027-01-01"
+    component_registry: "https://reactbits.dev/r/registry.json"
+    global_path: "~/.agents/skills/react-bits"
+    antigravity_path: "~/.gemini/config/skills/react-bits"
+
+  open-pencil:
+    source: "https://github.com/open-pencil/open-pencil"
+    installed_ids:
+      - open-pencil
+    audited_commit: "4678f908e64f95a6aed3ed9f3df87b2964251c89"
+    audited_date: "2027-01-01"
+    companion_cli: "@open-pencil/cli@0.19.0"
+    global_path: "~/.agents/skills/open-pencil"
+    antigravity_path: "~/.gemini/config/skills/open-pencil"
+
+  agent-browser:
+    source: "https://github.com/vercel-labs/agent-browser"
+    installed_ids:
+      - agent-browser
+    audited_commit: "e8d8cd2531f4b945c2d442b23cdadad7f80d3b80"
+    audited_date: "2027-01-01"
+    companion_cli: "agent-browser@0.45.1"
+    global_path: "~/.agents/skills/agent-browser"
+    antigravity_path: "~/.gemini/config/skills/agent-browser"
 
   graphify:
     source: "https://github.com/Graphify-Labs/graphify"
@@ -168,6 +265,7 @@ skill_sources:
       - wizard
       - writing-for-agents
     codex_distribution: "plugin:mattpocock-skills@1.3.2"
+    audited_date: "2027-01-01"
     antigravity_path: "~/.gemini/config/skills"
 
 agent_visibility:
@@ -176,8 +274,12 @@ agent_visibility:
     global_root: "~/.agents/skills"
     model_visible_enabled:
       - frontend-design
+      - canvas-design
+      - pptx
       - design-taste-frontend
+      - taste-copywriting
       - impeccable
+      - hallmark
       - emil-design-eng
       - animate
       - choreograph
@@ -193,6 +295,16 @@ agent_visibility:
       - mobile-native
       - break-ui
       - learn-taste
+      - find-me-a-prompt
+      - ui-research
+      - fix-layout-shift
+      - write-swift
+      - astryx
+      - shadcn
+      - migrate-radix-to-base
+      - react-bits
+      - open-pencil
+      - agent-browser
       - graphify
       - tdd
       - diagnosing-bugs
@@ -213,11 +325,75 @@ agent_visibility:
       - "Codex does not technically filter skills per project in the verified version."
       - "Non-enabled global ecosystem skills may remain visible but must not be selected or invoked."
 
+  opencode:
+    project_filter: "behavioural-only"
+    global_roots:
+      - "~/.config/opencode/skills"
+      - "~/.agents/skills"
+    precedence: "~/.config/opencode/skills overrides ~/.agents/skills for the same skill ID."
+    model_visible_enabled:
+      - frontend-design
+      - canvas-design
+      - pptx
+      - design-taste-frontend
+      - taste-copywriting
+      - impeccable
+      - hallmark
+      - emil-design-eng
+      - animate
+      - choreograph
+      - animation-performance
+      - animation-vocabulary
+      - apple-design
+      - gestures
+      - review-animations
+      - improve-animations
+      - find-animation-opportunities
+      - remove-animations
+      - pick-ui-library
+      - mobile-native
+      - break-ui
+      - learn-taste
+      - find-me-a-prompt
+      - ui-research
+      - fix-layout-shift
+      - write-swift
+      - astryx
+      - shadcn
+      - migrate-radix-to-base
+      - react-bits
+      - open-pencil
+      - agent-browser
+      - graphify
+      - tdd
+      - diagnosing-bugs
+      - codebase-design
+      - domain-modeling
+      - research
+      - code-review
+      - pr
+      - modern-web-guidance
+    OPENCODE_USER_INVOKED_ONLY:
+      - grill-with-docs
+      - to-spec
+      - implement
+      - implement-spec
+      - wayfinder
+      - improve-codebase-architecture
+    notes:
+      - "OpenCode respects disable-model-invocation: true; metadata.opencode/autoinvoke: true overrides it for approved skills."
+      - "mattpocock-prototype is the OpenCode copy of Matt's prototype; prototype is Emil's prototype."
+      - "The taste-skill alias is an extra OpenCode ID pointing at design-taste-frontend."
+      - "MCP servers are configured globally in ~/.config/opencode/opencode.json; project folders keep only routing files."
+
   antigravity:
     project_filter: "manifest: .agents/skills.json"
     global_root: "~/.gemini/config/skills"
     discovery_state: "present"
     orchestrator_note: "Orchestrator uses the same workspace skills manifest and routing gate."
+    notes:
+      - "New and updated skills are junctions from ~/.gemini/config/skills to ~/.agents/skills."
+      - "MCP servers are configured globally in ~/.gemini/config/mcp_config.json; project folders keep only routing files."
 
 scope_rules:
   one_primary_owner: true
