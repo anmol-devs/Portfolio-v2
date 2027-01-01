@@ -332,6 +332,19 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
 test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Touch scrubbing is verified on the mobile viewport.");
   const overlay = await openOnboarding(page);
+  const readCamera = () =>
+    page.locator(".home-onboarding-camera").evaluate((node) => {
+      const computed = getComputedStyle(node).transform;
+      const matrix = computed === "none" ? null : new DOMMatrixReadOnly(computed);
+      return {
+        origin: node.style.transformOrigin,
+        styleTransform: node.style.transform,
+        scale: matrix?.a ?? 1,
+        tx: matrix?.e ?? 0,
+        ty: matrix?.f ?? 0,
+      };
+    });
+  const restCamera = await readCamera();
   const cdp = await context.newCDPSession(page);
   const sendTouch = async (type: "touchStart" | "touchMove" | "touchEnd", y: number) => {
     await cdp.send("Input.dispatchTouchEvent", {
@@ -348,23 +361,12 @@ test("lets a touch drag scrub and reverse the intro on mobile", async ({ page, c
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.55);
   const upProgress = await readProgress(page);
-  const mobileCamera = await page.locator(".home-onboarding-camera").evaluate((node) => {
-    const [originX, originY] = node.style.transformOrigin.split(" ").map((value) => Number.parseFloat(value));
-    const match = /^translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px,\s*0(?:px)?\)\s*scale\(([\d.]+)\)$/.exec(
-      node.style.transform,
-    );
-    if (!match) return null;
-    return {
-      oX: originX + Number.parseFloat(match[1]),
-      oY: originY + Number.parseFloat(match[2]),
-      scale: Number.parseFloat(match[3]),
-    };
-  });
-  const viewport = page.viewportSize()!;
-  expect(mobileCamera).not.toBeNull();
-  expect(mobileCamera!.scale).toBeGreaterThan(1);
-  expect(Math.abs(mobileCamera!.oX - viewport.width / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(mobileCamera!.oY - viewport.height / 2)).toBeLessThanOrEqual(1);
+  const mobileCamera = await readCamera();
+  expect(mobileCamera.styleTransform).toMatch(/^scale\(/);
+  expect(mobileCamera.scale).toBeGreaterThan(1);
+  expect(mobileCamera.tx).toBeCloseTo(0, 1);
+  expect(mobileCamera.ty).toBeCloseTo(0, 1);
+  expect(mobileCamera.origin).toBe(restCamera.origin);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await sendTouch("touchEnd", 0);
   await page.waitForTimeout(80);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import {
   getSakuraCache,
   paintSakuraFrame,
@@ -21,7 +20,6 @@ export function SakuraHero() {
   const cacheRef = useRef<SakuraCache | null>(null);
   const elapsedRef = useRef(0);
   const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(true);
@@ -64,7 +62,7 @@ export function SakuraHero() {
   }, []);
 
   useEffect(() => {
-    if (!ready || reducedMotion || paused || !inView || !documentVisible) return;
+    if (!ready || reducedMotion || !inView || !documentVisible) return;
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d", { alpha: false });
     const cache = cacheRef.current;
@@ -91,45 +89,29 @@ export function SakuraHero() {
       running = false;
       window.cancelAnimationFrame(frame);
     };
-  }, [ready, reducedMotion, paused, inView, documentVisible]);
+  }, [ready, reducedMotion, inView, documentVisible]);
 
-  const state = !ready ? "loading" : reducedMotion ? "static" : paused ? "paused" : "playing";
+  const state = !ready ? "loading" : reducedMotion ? "static" : "playing";
 
   return (
-    <>
-      <div
-        ref={hostRef}
-        role="img"
-        aria-label={SAKURA_HERO_LABEL}
-        data-sakura-hero=""
-        data-sakura-state={state}
-        className="absolute inset-0 overflow-hidden bg-[#080b16]"
-      >
-        <canvas
-          ref={canvasRef}
-          width={SAKURA_WIDTH}
-          height={SAKURA_HEIGHT}
-          aria-hidden="true"
-          data-sakura-canvas=""
-          className={`absolute inset-0 size-full object-cover object-center transition-opacity duration-500 ease-out motion-reduce:transition-none ${
-            ready ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      </div>
-      <button
-        type="button"
-        onClick={() => setPaused((value) => !value)}
-        aria-label={paused ? "Play hero animation" : "Pause hero animation"}
-        title={paused ? "Play hero animation" : "Pause hero animation"}
-        data-sakura-toggle=""
-        className="absolute bottom-3 right-3 z-20 grid size-10 place-items-center rounded-full border border-white/15 bg-[#0b0a12]/55 text-white/80 backdrop-blur-md transition-colors duration-200 hover:bg-[#0b0a12]/75 hover:text-white motion-reduce:hidden"
-      >
-        {paused ? (
-          <Play aria-hidden="true" size={15} fill="currentColor" stroke="none" />
-        ) : (
-          <Pause aria-hidden="true" size={15} fill="currentColor" stroke="none" />
-        )}
-      </button>
-    </>
+    <div
+      ref={hostRef}
+      role="img"
+      aria-label={SAKURA_HERO_LABEL}
+      data-sakura-hero=""
+      data-sakura-state={state}
+      className="absolute inset-0 overflow-hidden bg-[#080b16]"
+    >
+      <canvas
+        ref={canvasRef}
+        width={SAKURA_WIDTH}
+        height={SAKURA_HEIGHT}
+        aria-hidden="true"
+        data-sakura-canvas=""
+        className={`absolute inset-0 size-full object-cover object-center transition-opacity duration-500 ease-out motion-reduce:transition-none ${
+          ready ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </div>
   );
 }

@@ -16,37 +16,22 @@ async function canvasSnapshot(page: import("@playwright/test").Page) {
   });
 }
 
-test("renders the live sakura canvas and pauses and resumes on request", async ({ page }) => {
+test("renders the live sakura canvas and animates without controls", async ({ page }) => {
   await page.goto("/?intro=0");
   const hero = page.getByRole("img", { name: HERO_NAME });
   await expect(hero).toBeVisible();
   await expect(hero).toHaveAttribute("data-sakura-state", "playing", { timeout: 10000 });
+  await expect(page.locator("[data-sakura-hero] button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /hero animation/ })).toHaveCount(0);
 
   const first = await canvasSnapshot(page);
   expect(first.startsWith("1600x707:")).toBe(true);
   await page.waitForTimeout(450);
   const second = await canvasSnapshot(page);
   expect(second).not.toBe(first);
-
-  const pause = page.getByRole("button", { name: "Pause hero animation" });
-  await expect(pause).toBeVisible();
-  await pause.click();
-  await expect(hero).toHaveAttribute("data-sakura-state", "paused");
-  const play = page.getByRole("button", { name: "Play hero animation" });
-  await expect(play).toBeVisible();
-
-  await page.waitForTimeout(120);
-  const pausedFrame = await canvasSnapshot(page);
-  await page.waitForTimeout(450);
-  expect(await canvasSnapshot(page)).toBe(pausedFrame);
-
-  await play.click();
-  await expect(hero).toHaveAttribute("data-sakura-state", "playing");
-  await page.waitForTimeout(450);
-  expect(await canvasSnapshot(page)).not.toBe(pausedFrame);
 });
 
-test("keeps the sakura hero static and hides the toggle under reduced motion", async ({ page }) => {
+test("keeps the sakura hero static under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?intro=0");
   const hero = page.getByRole("img", { name: HERO_NAME });
@@ -56,5 +41,5 @@ test("keeps the sakura hero static and hides the toggle under reduced motion", a
   expect(first.startsWith("1600x707:")).toBe(true);
   await page.waitForTimeout(500);
   expect(await canvasSnapshot(page)).toBe(first);
-  await expect(page.getByRole("button", { name: /hero animation/ })).toBeHidden();
+  await expect(page.getByRole("button", { name: /hero animation/ })).toHaveCount(0);
 });
