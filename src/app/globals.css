@@ -146,6 +146,11 @@
 }
 
 @layer components {
+  #main-content:focus,
+  #main-content:focus-visible {
+    outline: none;
+  }
+
   .skip-link {
     position: fixed;
     inset-block-start: 1rem;

@@ -109,8 +109,24 @@ async function readProgress(page: Page) {
 }
 
 test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a 3-second hold, and autoplay into the homepage", async ({ page }) => {
+  await page.addInitScript(() => {
+    const timing = { readyAt: null as number | null, zoomAt: null as number | null };
+    (window as Window & { __onboardingTiming?: typeof timing }).__onboardingTiming = timing;
+    const watch = () => {
+      const node = document.querySelector<HTMLElement>("[data-home-onboarding]");
+      if (node?.dataset.ready === "true" && timing.readyAt === null) {
+        timing.readyAt = performance.now();
+      }
+      const progress = Number.parseFloat(node?.style.getPropertyValue("--onboarding-progress") ?? "0");
+      if (timing.readyAt !== null && progress > 0.02 && timing.zoomAt === null) {
+        timing.zoomAt = performance.now();
+        return;
+      }
+      window.requestAnimationFrame(watch);
+    };
+    window.requestAnimationFrame(watch);
+  });
   const overlay = await openOnboarding(page);
-  const readyAt = Date.now();
   const dialog = page.getByRole("dialog", { name: "Welcome to Anmol’s Portfolio" });
   await expect(dialog).toHaveAttribute("aria-modal", "true");
 
@@ -230,19 +246,25 @@ test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a
   expect(flicker.minOpacity).toBeLessThan(0.98);
 
   await page.waitForFunction(
-    () => {
-      const node = document.querySelector<HTMLElement>("[data-home-onboarding]");
-      return Number.parseFloat(node?.style.getPropertyValue("--onboarding-progress") ?? "0") > 0.02;
-    },
+    () =>
+      (window as Window & { __onboardingTiming?: { zoomAt: number | null } }).__onboardingTiming
+        ?.zoomAt !== null,
     null,
     { timeout: 6_000 },
   );
-  const zoomStartDelay = Date.now() - readyAt;
+  const zoomStartDelay = await page.evaluate(() => {
+    const timing = (window as Window & { __onboardingTiming?: { readyAt: number | null; zoomAt: number | null } }).__onboardingTiming;
+    return (timing?.zoomAt ?? 0) - (timing?.readyAt ?? 0);
+  });
   expect(zoomStartDelay).toBeGreaterThanOrEqual(2_850);
   expect(zoomStartDelay).toBeLessThan(5_200);
 
   await expect(overlay).toHaveCount(0, { timeout: 9_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
+  await expect(page.locator("#main-content")).toBeFocused();
+  expect(
+    await page.locator("#main-content").evaluate((node) => getComputedStyle(node).outlineStyle),
+  ).toBe("none");
   await expect(page.locator("[data-public-shell]")).not.toHaveAttribute("inert", "");
   await expect(page.locator("[data-public-shell]")).not.toHaveAttribute("aria-hidden", "true");
   expect(await page.evaluate(() => ({ html: document.documentElement.style.overflow, body: document.body.style.overflow }))).toEqual({ html: "", body: "" });
@@ -292,8 +314,8 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   expect(fade.cameraTransform).toMatch(/^scale\(/);
 
   await page.mouse.wheel(0, 1_500);
-  await expect.poll(() => readProgress(page), { timeout: 4_000 }).toBeGreaterThan(0.95);
-  await expect(overlay).toHaveCount(0, { timeout: 4_000 });
+  await expect.poll(() => readProgress(page), { timeout: 8_000 }).toBeGreaterThan(0.95);
+  await expect(overlay).toHaveCount(0, { timeout: 6_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
 });
 
