@@ -23,7 +23,16 @@ async function measureInkLines(page: Page): Promise<{ viewport: { width: number;
     width: viewport.width,
     height: Math.round(viewport.height * 0.75),
   };
-  const buffer = await page.screenshot({ clip });
+  const hideEffects = await page.addStyleTag({
+    content:
+      ".home-onboarding-bg, .home-onboarding-glitch-wrap { display: none !important; }",
+  });
+  let buffer: Buffer;
+  try {
+    buffer = await page.screenshot({ clip });
+  } finally {
+    await hideEffects.evaluate((node) => node.parentNode?.removeChild(node));
+  }
   const { data, info } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
   const isInk = (x: number, y: number) => {
     const index = (y * info.width + x) * info.channels;
@@ -99,12 +108,13 @@ async function readProgress(page: Page) {
   return page.locator(OVERLAY).evaluate((node) => Number.parseFloat(node.style.getPropertyValue("--onboarding-progress")));
 }
 
-test("shows a monochrome pixel lockup with equal-width lines and flicker, then autoplays into the homepage", async ({ page }) => {
+test("shows a monochrome pixel lockup with equal-width lines, dynamic effects, a 3-second hold, and autoplay into the homepage", async ({ page }) => {
   const overlay = await openOnboarding(page);
+  const readyAt = Date.now();
   const dialog = page.getByRole("dialog", { name: "Welcome to Anmol’s Portfolio" });
   await expect(dialog).toHaveAttribute("aria-modal", "true");
 
-  await page.waitForTimeout(730);
+  await page.waitForTimeout(820);
 
   const metrics = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>("[data-home-onboarding]")!;
@@ -158,6 +168,41 @@ test("shows a monochrome pixel lockup with equal-width lines and flicker, then a
   expect(metrics.bodyOverflow).toBe("hidden");
   expect(metrics.horizontalOverflow).toBe(false);
 
+  const stage = await overlay.evaluate(async (root) => {
+    const camera = root.querySelector<HTMLElement>(".home-onboarding-camera")!;
+    const background = root.querySelector<HTMLCanvasElement>(".home-onboarding-bg")!;
+    const glitches = [...root.querySelectorAll<HTMLImageElement>(".home-onboarding-glitch")];
+    const animations = [
+      ...root.querySelectorAll<HTMLElement>(".home-onboarding-glitch-a, .home-onboarding-glitch-b"),
+    ].flatMap((node) =>
+      node.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
+    );
+    const firstFrame = background.toDataURL();
+    const pixels = background.getContext("2d")!.getImageData(0, 0, background.width, background.height).data;
+    let litPixels = 0;
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (pixels[index] > 0) litPixels += 1;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    const secondFrame = background.toDataURL();
+    return {
+      cameraTransform: getComputedStyle(camera).transform,
+      backgroundSize: [background.width, background.height],
+      litPixels,
+      backgroundChanged: firstFrame !== secondFrame,
+      glitchCount: glitches.length,
+      glitchesLoaded: glitches.every((image) => image.complete && image.naturalWidth > 0),
+      glitchAnimations: [...new Set(animations)],
+    };
+  });
+  expect(stage.cameraTransform === "none" || stage.cameraTransform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
+  expect(stage.backgroundSize[0]).toBeGreaterThan(0);
+  expect(stage.litPixels).toBeGreaterThan(0);
+  expect(stage.backgroundChanged).toBe(true);
+  expect(stage.glitchCount).toBe(2);
+  expect(stage.glitchesLoaded).toBe(true);
+  expect(stage.glitchAnimations).toEqual(expect.arrayContaining(["onboarding-glitch-a", "onboarding-glitch-b"]));
+
   const flicker = await overlay.evaluate(async (root) => {
     const samples: number[] = [];
     const start = performance.now();
@@ -184,6 +229,18 @@ test("shows a monochrome pixel lockup with equal-width lines and flicker, then a
   expect(flicker.animations).toEqual(expect.arrayContaining(["onboarding-flicker-a", "onboarding-shimmer"]));
   expect(flicker.minOpacity).toBeLessThan(0.98);
 
+  await page.waitForFunction(
+    () => {
+      const node = document.querySelector<HTMLElement>("[data-home-onboarding]");
+      return Number.parseFloat(node?.style.getPropertyValue("--onboarding-progress") ?? "0") > 0.02;
+    },
+    null,
+    { timeout: 6_000 },
+  );
+  const zoomStartDelay = Date.now() - readyAt;
+  expect(zoomStartDelay).toBeGreaterThanOrEqual(2_850);
+  expect(zoomStartDelay).toBeLessThan(5_200);
+
   await expect(overlay).toHaveCount(0, { timeout: 9_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
   await expect(page.locator("[data-public-shell]")).not.toHaveAttribute("inert", "");
@@ -201,13 +258,38 @@ test("scrubs the zoom with the mouse wheel, reverses, and finishes on scroll", a
   await expect(overlay).toHaveAttribute("data-mode", "scrub");
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.25);
   const midProgress = await readProgress(page);
-  const midTransform = await page.locator(".home-onboarding-camera").evaluate((node) => getComputedStyle(node).transform);
-  expect(midTransform).not.toBe("none");
+  const midMatrix = await page.locator(".home-onboarding-camera").evaluate((node) => {
+    const computed = getComputedStyle(node).transform;
+    if (computed === "none") return { scale: 1, tx: 0, ty: 0 };
+    const matrix = new DOMMatrixReadOnly(computed);
+    return { scale: matrix.a, tx: matrix.e, ty: matrix.f };
+  });
+  expect(midMatrix.scale).toBeGreaterThan(1);
+  expect(Math.abs(midMatrix.tx)).toBeLessThan(0.05);
+  expect(Math.abs(midMatrix.ty)).toBeLessThan(0.05);
+  expect(Number.parseFloat(await page.locator(".home-onboarding-camera").evaluate((node) => node.style.opacity))).toBe(1);
+  expect(Number.parseFloat(await page.locator(".home-onboarding-backdrop").evaluate((node) => node.style.opacity))).toBe(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.mouse.wheel(0, -260);
   await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeLessThan(midProgress - 0.05);
   await expect(overlay).toHaveCount(1);
+
+  await page.mouse.wheel(0, 370);
+  await expect.poll(() => readProgress(page), { timeout: 2_000 }).toBeGreaterThan(0.66);
+  const fade = await overlay.evaluate((node) => {
+    const camera = node.querySelector<HTMLElement>(".home-onboarding-camera")!;
+    const backdrop = node.querySelector<HTMLElement>(".home-onboarding-backdrop")!;
+    return {
+      cameraOpacity: camera.style.opacity,
+      backdropOpacity: backdrop.style.opacity,
+      cameraTransform: camera.style.transform,
+    };
+  });
+  expect(Number.parseFloat(fade.cameraOpacity)).toBeGreaterThan(0);
+  expect(Number.parseFloat(fade.cameraOpacity)).toBeLessThan(1);
+  expect(fade.cameraOpacity).toBe(fade.backdropOpacity);
+  expect(fade.cameraTransform).toMatch(/^scale\(/);
 
   await page.mouse.wheel(0, 1_500);
   await expect.poll(() => readProgress(page), { timeout: 4_000 }).toBeGreaterThan(0.95);
@@ -261,7 +343,7 @@ test("keeps the pixel lockup centered and inside a 320px mobile viewport", async
   test.skip(testInfo.project.name !== "mobile", "Narrow mobile layout is verified on the mobile viewport.");
   await page.setViewportSize({ width: 320, height: 740 });
   const overlay = await openOnboarding(page);
-  await page.waitForTimeout(730);
+  await page.waitForTimeout(820);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
   const ink = await measureInkLines(page);

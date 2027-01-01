@@ -1,13 +1,14 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import { useCallback, useEffect, useRef } from "react";
 import { animate, useMotionValue, useMotionValueEvent, useSpring } from "motion/react";
 
-const AUTOPLAY_DELAY_MS = 700;
-const AUTOPLAY_DURATION_MS = 3500;
-const WHEEL_SENSITIVITY = 0.00125;
-const ZOOM_START = 0.06;
-const ZOOM_END = 0.88;
+const AUTOPLAY_DELAY_MS = 3000;
+const AUTOPLAY_DURATION_MS = 3200;
+const WHEEL_SENSITIVITY = 0.00135;
+const REVEAL_START = 0.58;
 const FINISH_PROGRESS = 0.985;
 const SPRING = { stiffness: 240, damping: 33, mass: 0.85, restDelta: 0.0005 } as const;
 const GREETING = "Welcome to Anmol’s";
@@ -44,9 +45,9 @@ function easeInOutCubic(value: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function easeOutCubic(value: number) {
-  const t = clamp01(value);
-  return 1 - Math.pow(1 - t, 3);
+function hash(seed: number) {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
 }
 
 function measureInk(text: string, size: number, fontTemplate: string) {
@@ -88,8 +89,11 @@ function findGlyphRuns(data: Uint8ClampedArray, width: number, height: number) {
 export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) => void }) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glitchARef = useRef<HTMLImageElement>(null);
+  const glitchBRef = useRef<HTMLImageElement>(null);
   const greetingRef = useRef<HTMLSpanElement>(null);
   const wordRef = useRef<HTMLSpanElement>(null);
   const geometryRef = useRef<Geometry>(INITIAL_GEOMETRY);
@@ -111,18 +115,16 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
 
     const p = clamp01(raw);
     const geometry = geometryRef.current;
-    const zoomT = clamp01((p - ZOOM_START) / (ZOOM_END - ZOOM_START));
-    const scale = 1 + (geometry.targetScale - 1) * easeInOutCubic(zoomT);
-    const moveT = easeOutCubic(Math.min(1, zoomT / 0.58));
-    const dx = geometry.viewportWidth / 2 - geometry.oCenterX;
-    const dy = geometry.viewportHeight / 2 - geometry.oCenterY;
+    const scale = 1 + (geometry.targetScale - 1) * easeInOutCubic(p);
+    const reveal = smoothstep((p - REVEAL_START) / (1 - REVEAL_START));
+    const opacity = (1 - reveal).toFixed(4);
 
     camera.style.transformOrigin = `${geometry.oCenterX.toFixed(2)}px ${geometry.oCenterY.toFixed(2)}px`;
-    camera.style.transform = `translate3d(${(dx * moveT).toFixed(2)}px, ${(dy * moveT).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-    camera.style.opacity = (1 - smoothstep((p - 0.86) / 0.12)).toFixed(4);
-    backdrop.style.opacity = (1 - smoothstep((p - 0.72) / 0.18)).toFixed(4);
+    camera.style.transform = `scale(${scale.toFixed(4)})`;
+    camera.style.opacity = opacity;
+    backdrop.style.opacity = opacity;
     overlay.style.setProperty("--onboarding-progress", p.toFixed(4));
-    overlay.style.setProperty("--onboarding-flicker", (1 - smoothstep((p - 0.18) / 0.28)).toFixed(3));
+    overlay.style.setProperty("--onboarding-flicker", (1 - smoothstep((p - 0.16) / 0.24)).toFixed(3));
   }, []);
 
   useMotionValueEvent(progress, "change", (value) => {
@@ -143,16 +145,27 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
       return;
     }
 
+    const bgCanvas = bgCanvasRef.current;
     const canvas = canvasRef.current;
+    const glitchA = glitchARef.current;
+    const glitchB = glitchBRef.current;
     const greetingLabel = greetingRef.current;
     const wordLabel = wordRef.current;
-    if (!canvas || !greetingLabel || !wordLabel) return;
+    if (!bgCanvas || !canvas || !glitchA || !glitchB || !greetingLabel || !wordLabel) return;
 
     finishedRef.current = false;
     let disposed = false;
     let interacted = false;
     let autoControls: ReturnType<typeof animate> | null = null;
     let touch: { startY: number; startTarget: number; moved: boolean } | null = null;
+    let glitchSnapshot = "";
+
+    let bgCols = 0;
+    let bgRows = 0;
+    let bgImage: ImageData | null = null;
+    let bgContext: CanvasRenderingContext2D | null = null;
+    let bgFrame = 0;
+    let bgLastDraw = 0;
 
     const html = document.documentElement;
     const previousHtmlOverflow = html.style.overflow;
@@ -162,6 +175,76 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     document.body.style.overflow = "hidden";
     html.style.overscrollBehavior = "none";
 
+    const syncBackgroundSize = () => {
+      const cols = Math.max(1, Math.ceil(overlay.clientWidth / 8));
+      const rows = Math.max(1, Math.ceil(overlay.clientHeight / 8));
+      if (cols === bgCols && rows === bgRows) return;
+      bgCols = cols;
+      bgRows = rows;
+      bgCanvas.width = cols;
+      bgCanvas.height = rows;
+      bgContext = bgCanvas.getContext("2d");
+      bgImage = bgContext?.createImageData(cols, rows) ?? null;
+    };
+
+    const drawBackground = (now: number) => {
+      bgFrame = window.requestAnimationFrame(drawBackground);
+      if (!bgContext || !bgImage || !bgCols || !bgRows) return;
+      if (now - bgLastDraw < 32) return;
+      bgLastDraw = now;
+
+      const data = bgImage.data;
+      data.fill(0);
+      const time = now / 1000;
+      const bandHeight = Math.max(3, Math.round(bgRows * 0.07));
+      const scanY = ((time / 3.45) % 1) * (bgRows + bandHeight) - bandHeight;
+
+      for (let y = 1; y < bgRows; y += 2) {
+        for (let x = 1; x < bgCols; x += 2) {
+          const offset = y - scanY;
+          const scan =
+            offset >= -bandHeight && offset <= 0
+              ? 1 - Math.abs(offset + bandHeight / 2) / (bandHeight / 2 + 1)
+              : 0;
+          const alpha = 12 + hash(x * 13 + y * 7) * 10 + scan * 82;
+          const index = (y * bgCols + x) * 4;
+          data[index] = 242;
+          data[index + 1] = 242;
+          data[index + 2] = 239;
+          data[index + 3] = Math.min(255, Math.round(alpha));
+        }
+      }
+
+      for (let index = 0; index < 64; index += 1) {
+        const speed = 0.7 + hash(index + 41) * 2.1;
+        const wave = Math.sin(time * speed + hash(index + 73) * Math.PI * 2);
+        if (wave < 0.84) continue;
+        const x = Math.floor(hash(index + 11) * bgCols);
+        const y = Math.floor(hash(index + 29) * bgRows);
+        const pixel = (y * bgCols + x) * 4;
+        const alpha = Math.round(((wave - 0.84) / 0.16) * 170);
+        if (alpha > data[pixel + 3]) {
+          data[pixel] = 242;
+          data[pixel + 1] = 242;
+          data[pixel + 2] = 239;
+          data[pixel + 3] = alpha;
+        }
+      }
+
+      for (let index = 0; index < 5; index += 1) {
+        const x = Math.floor((0.12 + hash(index + 17) * 0.76) * bgCols);
+        const speed = 1.1 + hash(index + 37) * 1.8;
+        const y = Math.floor((time * speed + hash(index + 59) * bgRows) % bgRows);
+        const pixel = (y * bgCols + x) * 4;
+        data[pixel] = 242;
+        data[pixel + 1] = 242;
+        data[pixel + 2] = 239;
+        data[pixel + 3] = 130;
+      }
+
+      bgContext.putImageData(bgImage, 0, 0);
+    };
+
     const layout = () => {
       if (disposed) return;
       const context = canvas.getContext("2d");
@@ -170,6 +253,7 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
       const viewportWidth = overlay.clientWidth;
       const viewportHeight = overlay.clientHeight;
       if (viewportWidth <= 0 || viewportHeight <= 0) return;
+      syncBackgroundSize();
 
       const density = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
       const backingWidth = Math.max(1, Math.round(viewportWidth * density));
@@ -222,6 +306,27 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
         bitmap.data[index] = bitmap.data[index] >= 128 ? 255 : 0;
       }
       context.putImageData(bitmap, 0, 0);
+
+      const snapshot = canvas.toDataURL("image/png");
+      if (snapshot !== glitchSnapshot) {
+        glitchSnapshot = snapshot;
+        glitchA.src = snapshot;
+        glitchB.src = snapshot;
+      }
+
+      const greetingHeight = greetingInk.ascent + greetingInk.descent;
+      const wordHeight = wordInk.ascent + wordInk.descent;
+      const greetingTop = greetingY - greetingInk.ascent;
+      overlay.style.setProperty("--glitch-a-top", `${(greetingTop + greetingHeight * 0.24).toFixed(2)}px`);
+      overlay.style.setProperty(
+        "--glitch-a-bottom",
+        `${(viewportHeight - (greetingTop + greetingHeight * 0.82)).toFixed(2)}px`,
+      );
+      overlay.style.setProperty("--glitch-b-top", `${(wordTop + wordHeight * 0.3).toFixed(2)}px`);
+      overlay.style.setProperty(
+        "--glitch-b-bottom",
+        `${(viewportHeight - (wordTop + wordHeight * 0.78)).toFixed(2)}px`,
+      );
 
       let oCenterX = wordX - wordInk.left + lockupWidth / 2;
       let oCenterY = wordY - (wordInk.ascent - wordInk.descent) / 2;
@@ -378,6 +483,7 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
 
     layout();
     overlay.focus({ preventScroll: true });
+    bgFrame = window.requestAnimationFrame(drawBackground);
 
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -397,6 +503,7 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
     return () => {
       disposed = true;
       stopAutoplay();
+      window.cancelAnimationFrame(bgFrame);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
@@ -422,12 +529,18 @@ export function HomeOnboarding({ onFinish }: { onFinish: (focusMain?: boolean) =
       data-mode="auto"
       tabIndex={-1}
     >
-      <div ref={backdropRef} className="home-onboarding-backdrop" aria-hidden="true" />
+      <div ref={backdropRef} className="home-onboarding-backdrop" aria-hidden="true">
+        <canvas ref={bgCanvasRef} className="home-onboarding-bg" />
+      </div>
       <div className="home-onboarding-flicker" aria-hidden="true">
         <div className="home-onboarding-shimmer">
           <div className="home-onboarding-reveal">
             <div ref={cameraRef} className="home-onboarding-camera">
               <canvas ref={canvasRef} className="home-onboarding-canvas" />
+              <div className="home-onboarding-glitch-wrap">
+                <img ref={glitchARef} className="home-onboarding-glitch home-onboarding-glitch-a" alt="" draggable={false} />
+                <img ref={glitchBRef} className="home-onboarding-glitch home-onboarding-glitch-b" alt="" draggable={false} />
+              </div>
             </div>
           </div>
         </div>
