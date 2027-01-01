@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 async function openMusicSection(page: import("@playwright/test").Page) {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   await expect(page.locator("[data-watch-face] svg")).toHaveAttribute(
     "aria-label",
     /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/,
@@ -21,7 +21,7 @@ async function seekMusicToFraction(page: import("@playwright/test").Page, fracti
 }
 
 test("renders the music and watch section after GitHub and before the footer", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const sectionIds = await page.evaluate(() => [...document.querySelectorAll("main > section")].map((section) => section.id));
   expect(sectionIds.at(-1)).toBe("music");
   expect(sectionIds.indexOf("github")).toBeLessThan(sectionIds.indexOf("music"));
@@ -274,7 +274,7 @@ test("persists the heart without a circular background and applies shuffle and r
 });
 
 test("shows live Asia/Kolkata time with a cobalt second hand and updates every second", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/);
   const music = page.locator("#music");
   await music.scrollIntoViewIfNeeded();
@@ -481,7 +481,7 @@ test("keeps the player left and watch right on desktop, and a no-overflow stack 
 
   for (const width of [1024, 820, 768, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
+    await page.goto("/?intro=0");
     await expect(page.locator("[data-watch-face] svg")).toHaveAttribute("aria-label", /Current time in Jaipur, India: \d{2}:\d{2}:\d{2}/, { timeout: 15_000 });
     await page.waitForTimeout(200);
     const mobilePlayerBox = await player.boundingBox();

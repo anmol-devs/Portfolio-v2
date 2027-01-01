@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BottomDock } from "@/components/layout/bottom-dock";
 import { AnalyticsBeacon } from "@/components/layout/analytics-beacon";
 import { PublicHeader } from "@/components/layout/public-header";
+import { PublicShell } from "@/components/layout/public-shell";
 import { ScrollFadeEdge } from "@/components/layout/scroll-fade-edge";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { getSiteView } from "@/server/portfolio/queries";
@@ -30,7 +31,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const site = await getSiteView();
 
   return (
-    <>
+    <PublicShell>
       <a href="#main-content" className="skip-link">Skip to content</a>
       <PublicHeader />
       <BottomDock />
@@ -40,6 +41,6 @@ export default async function PublicLayout({ children }: { children: React.React
       <SiteFooter profile={site.profile} />
       <ScrollFadeEdge />
       <AnalyticsBeacon />
-    </>
+    </PublicShell>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { display, geist, mono, sans } from "@/lib/fonts";
+import { display, geist, mono, pixel, sans } from "@/lib/fonts";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${geist.variable} ${mono.variable} ${display.variable}`}
+      className={`${sans.variable} ${geist.variable} ${mono.variable} ${display.variable} ${pixel.variable}`}
     >
       <body>{children}</body>
     </html>

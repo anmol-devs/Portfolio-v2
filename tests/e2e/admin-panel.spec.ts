@@ -815,7 +815,7 @@ test("creates, reorders, hides, protects the avatar reference, and double-approv
       return Boolean(first && second && Number(second.order) < Number(first.order));
     }).toBe(true);
 
-    await page.goto("/");
+    await page.goto("/?intro=0");
     const publicCard = page.locator("#feedback article").filter({ hasText: authorName });
     await publicCard.scrollIntoViewIfNeeded();
     await expect(publicCard).toBeVisible();
@@ -835,7 +835,7 @@ test("creates, reorders, hides, protects the avatar reference, and double-approv
     await expect(page.locator("form").getByRole("status")).toContainText("Feedback saved.", { timeout: 15_000 });
     await expect.poll(async () => (await db.collection("testimonials").findOne({ authorName }))?.isVisible).toBe(false);
 
-    await page.goto("/");
+    await page.goto("/?intro=0");
     await expect(page.locator("#feedback article").filter({ hasText: authorName })).toHaveCount(0);
 
     await page.goto(`/admin/feedback/${createdId}/edit`);

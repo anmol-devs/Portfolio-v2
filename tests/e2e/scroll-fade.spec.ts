@@ -30,7 +30,7 @@ async function fadeState(page: Page) {
 }
 
 test("fills the region from the viewport bottom to the dock top", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   await expect(overlay(page)).toHaveAttribute("data-active", "true");
   const dockBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
   const fadeBox = await overlay(page).boundingBox();
@@ -55,7 +55,7 @@ test("fills the region from the viewport bottom to the dock top", async ({ page 
 });
 
 test("keeps the progressive blur inside the dock band at the top and in GitHub activity", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/?intro=0", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   const assertBand = async () => {
     const dockBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
@@ -93,7 +93,7 @@ test("keeps the progressive blur inside the dock band at the top and in GitHub a
 });
 
 test("follows the final fade ramp and clears at the page bottom", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/?intro=0", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   const scrollToFraction = (fraction: number) => overlay(page).evaluate((element, remainingFraction) => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -132,7 +132,7 @@ test("follows the final fade ramp and clears at the page bottom", async ({ page 
 
 test("updates on the next animation frame while scrolling", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Frame-level scroll verification runs once on desktop.");
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/?intro=0", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   const values = await overlay(page).evaluate((element) =>
     new Promise<number[]>((resolve) => {
@@ -176,7 +176,7 @@ test("hides the fade when a page does not scroll", async ({ page }) => {
 
 test("reacts when expandable content changes the scroll range", async ({ page }) => {
   test.slow();
-  await page.goto("/");
+  await page.goto("/?intro=0");
   await page.addStyleTag({ content: "html, body { overflow-anchor: none; }" });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(async () => (await fadeState(page)).active).toBe(false);
@@ -188,7 +188,7 @@ test("reacts when expandable content changes the scroll range", async ({ page })
 test("keeps the band blur without shrinking under reduced motion", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Reduced-motion coverage runs once on desktop.");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/?intro=0", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -205,7 +205,7 @@ test("keeps the band blur without shrinking under reduced motion", async ({ page
 
 test("mounts the shared fade on public routes", async ({ page }) => {
   test.slow();
-  for (const path of ["/", "/projects", "/projects/crodonian", "/contact", "/resume", "/privacy"]) {
+  for (const path of ["/?intro=0", "/projects", "/projects/crodonian", "/contact", "/resume", "/privacy"]) {
     await page.goto(path);
     await expect(overlay(page), `fade overlay on ${path}`).toHaveCount(1);
   }

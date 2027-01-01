@@ -210,6 +210,192 @@
     animation: hero-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
+  .home-onboarding {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: transparent;
+    color: var(--ink);
+    outline: none;
+    touch-action: none;
+    overscroll-behavior: contain;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .home-onboarding-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: var(--canvas);
+    pointer-events: none;
+    will-change: opacity;
+  }
+
+  .home-onboarding-flicker,
+  .home-onboarding-shimmer,
+  .home-onboarding-reveal {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .home-onboarding-flicker,
+  .home-onboarding-shimmer {
+    will-change: opacity;
+  }
+
+  .home-onboarding-reveal {
+    opacity: 0;
+  }
+
+  .home-onboarding[data-ready="true"] .home-onboarding-reveal {
+    animation: onboarding-rise 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .home-onboarding-camera {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .home-onboarding-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  .home-onboarding-greeting,
+  .home-onboarding-word {
+    font-family: var(--font-geist-pixel), ui-monospace, monospace;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .home-onboarding[data-ready="true"] .home-onboarding-flicker {
+    animation: onboarding-flicker-a 2.6s steps(1, end) infinite;
+  }
+
+  .home-onboarding[data-ready="true"] .home-onboarding-shimmer {
+    animation: onboarding-shimmer 0.58s steps(1, end) infinite;
+    animation-delay: -0.19s;
+  }
+
+  @keyframes onboarding-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes onboarding-flicker-a {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    3% {
+      opacity: calc(1 - 0.18 * var(--onboarding-flicker, 1));
+    }
+    4% {
+      opacity: 1;
+    }
+    11% {
+      opacity: calc(1 - 0.07 * var(--onboarding-flicker, 1));
+    }
+    12% {
+      opacity: 1;
+    }
+    18% {
+      opacity: calc(1 - 0.14 * var(--onboarding-flicker, 1));
+    }
+    19% {
+      opacity: calc(1 - 0.03 * var(--onboarding-flicker, 1));
+    }
+    20% {
+      opacity: 1;
+    }
+    34% {
+      opacity: calc(1 - 0.06 * var(--onboarding-flicker, 1));
+    }
+    35% {
+      opacity: 1;
+    }
+    42% {
+      opacity: calc(1 - 0.2 * var(--onboarding-flicker, 1));
+    }
+    43% {
+      opacity: calc(1 - 0.04 * var(--onboarding-flicker, 1));
+    }
+    44% {
+      opacity: 1;
+    }
+    58% {
+      opacity: calc(1 - 0.05 * var(--onboarding-flicker, 1));
+    }
+    59% {
+      opacity: 1;
+    }
+    67% {
+      opacity: calc(1 - 0.17 * var(--onboarding-flicker, 1));
+    }
+    68% {
+      opacity: 1;
+    }
+    81% {
+      opacity: calc(1 - 0.07 * var(--onboarding-flicker, 1));
+    }
+    82% {
+      opacity: 1;
+    }
+    91% {
+      opacity: calc(1 - 0.12 * var(--onboarding-flicker, 1));
+    }
+    92% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes onboarding-shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    12% {
+      opacity: calc(1 - 0.06 * var(--onboarding-flicker, 1));
+    }
+    25% {
+      opacity: calc(1 - 0.025 * var(--onboarding-flicker, 1));
+    }
+    37% {
+      opacity: calc(1 - 0.08 * var(--onboarding-flicker, 1));
+    }
+    50% {
+      opacity: calc(1 - 0.035 * var(--onboarding-flicker, 1));
+    }
+    67% {
+      opacity: calc(1 - 0.07 * var(--onboarding-flicker, 1));
+    }
+    82% {
+      opacity: calc(1 - 0.03 * var(--onboarding-flicker, 1));
+    }
+  }
+
   .availability-dot::after {
     content: "";
     position: absolute;

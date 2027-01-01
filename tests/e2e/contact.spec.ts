@@ -106,7 +106,7 @@ test("gives the contact main surface soft contrast while keeping the page backgr
 });
 
 test("shows the homepage hero portrait in the booking panel instead of initials", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const heroPortrait = page.locator('section[aria-labelledby="intro-title"] img[sizes="320px"]');
   await expect(heroPortrait).toBeVisible();
   await expect.poll(() => heroPortrait.evaluate((image) => {

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
 
 test("renders the public route shell and liquid glass dock", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   await expect(page.getByRole("heading", { level: 1, name: "Anmol Singh" })).toBeVisible();
   await expect(page.getByRole("banner")).toHaveCount(0);
@@ -33,7 +33,7 @@ test("renders the public route shell and liquid glass dock", async ({ page }) =>
 });
 
 test("uses the reduced scale for every home section heading", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const viewportWidth = page.viewportSize()?.width ?? 1440;
   const expectedSize = viewportWidth < 640 ? "15px" : "18px";
@@ -51,7 +51,7 @@ test("uses the reduced scale for every home section heading", async ({ page }) =
 });
 
 test("places Kind words after Music & Watch and before the footer", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const section = page.locator("#feedback");
   await expect(section).toBeVisible();
   await expect(section.getByRole("heading", { level: 2, name: "Kind words" })).toBeVisible();
@@ -110,7 +110,7 @@ test("places Kind words after Music & Watch and before the footer", async ({ pag
 test("keeps the feedback section inside narrow mobile viewports", async ({ page }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
+    await page.goto("/?intro=0");
     const section = page.locator("#feedback");
     await section.scrollIntoViewIfNeeded();
     const box = await section.boundingBox();
@@ -123,7 +123,7 @@ test("keeps the feedback section inside narrow mobile viewports", async ({ page 
 
 test("keeps the glass dock usable with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await expect(navigation).toBeVisible();
@@ -135,7 +135,7 @@ test("keeps the glass dock usable with reduced motion", async ({ page }) => {
 
 test("aligns the desktop hero with the Projects column", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const hireLink = page.getByRole("link", { name: /HIRE ME/ });
   await expect(hireLink).toBeVisible();
@@ -178,7 +178,7 @@ test("aligns the desktop hero with the Projects column", async ({ page }) => {
 });
 
 test("runs the reference border beam around the primary role", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const role = page.getByText("Full Stack Developer", { exact: true }).first();
   await expect(role).toBeVisible();
@@ -206,7 +206,7 @@ test("runs the reference border beam around the primary role", async ({ page }) 
 
 test("keeps About directly below the hero on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const socialRow = page.locator("main section").first().getByRole("link", { name: "LinkedIn" }).locator("..");
   const socialBox = await socialRow.boundingBox();
@@ -220,7 +220,7 @@ test("keeps About directly below the hero on mobile", async ({ page }) => {
 });
 
 test("highlights the opening phrase and a supporting detail in About and Projects", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const projects = page.locator("#projects");
   await projects.getByRole("button", { name: "Show project details" }).click();
   await expect(projects.getByRole("button", { name: "Hide project details" })).toHaveAttribute("aria-expanded", "true");
@@ -244,7 +244,7 @@ test("highlights the opening phrase and a supporting detail in About and Project
 
 test("expands the centered project folder into the written details layout", async ({ page }, testInfo) => {
   test.slow();
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const projects = page.locator("#projects");
   const toggle = projects.locator('button[aria-controls="projects-details"]');
   const composition = projects.locator(".project-composition");
@@ -357,7 +357,7 @@ test("expands the centered project folder into the written details layout", asyn
 });
 
 test("renders the three-project glass folder and opens its files", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const projects = page.locator("#projects");
   await expect(projects.getByRole("heading", { name: "Projects" })).toBeVisible();
@@ -435,7 +435,7 @@ test("renders the three-project glass folder and opens its files", async ({ page
 test("switches project details without motion when reduced motion is enabled", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Reduced-motion geometry is verified on desktop.");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const projects = page.locator("#projects");
   const toggle = projects.locator('button[aria-controls="projects-details"]');
   const composition = projects.locator(".project-composition");
@@ -463,7 +463,7 @@ test("opens a project case study from the homepage folder", async ({ page }) => 
       return original(callback);
     };
   });
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const projects = page.locator("#projects");
   await projects.scrollIntoViewIfNeeded();
   await projects.getByRole("button", { name: /Selected work/ }).click();
@@ -729,7 +729,7 @@ test("keeps the mobile glass folder inside the viewport", async ({ page }, testI
   test.skip(testInfo.project.name !== "mobile", "Mobile-only file row behavior.");
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
+    await page.goto("/?intro=0");
     const projects = page.locator("#projects");
     await projects.scrollIntoViewIfNeeded();
     await projects.getByRole("button", { name: /Selected work/ }).click();
@@ -743,7 +743,7 @@ test("keeps the mobile glass folder inside the viewport", async ({ page }, testI
 
 test("expands experience details in the timeline", async ({ page }) => {
   test.slow();
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const experience = page.locator("#experience");
   await expect(experience.getByRole("heading", { name: "Experience" })).toBeVisible();
@@ -765,7 +765,7 @@ test("expands experience details in the timeline", async ({ page }) => {
 test("renders live blue GitHub activity with flat and skyline views", async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const github = page.locator("#github");
   await github.scrollIntoViewIfNeeded();
@@ -831,7 +831,7 @@ test("renders live blue GitHub activity with flat and skyline views", async ({ p
 
 test("auto-3D plays once and manual 2D survives scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const github = page.locator("#github");
   await github.scrollIntoViewIfNeeded();
@@ -855,7 +855,7 @@ test("auto-3D plays once and manual 2D survives scrolling", async ({ page }) => 
 });
 
 test("styles the Music intro and tightens the GitHub-to-Music gap", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const music = page.locator("#music");
   const intro = music.locator("p").first();
@@ -870,7 +870,7 @@ test("styles the Music intro and tightens the GitHub-to-Music gap", async ({ pag
 });
 
 test("moves focus to the skip link first and removes the standalone About route", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
@@ -887,7 +887,7 @@ test("moves focus to the skip link first and removes the standalone About route"
 
 test("moves the active glass lens state and keeps one current item", async ({ page }) => {
   test.slow();
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const host = navigation.locator("[data-glass-host]");
   const projects = navigation.getByRole("link", { name: "Projects" });
@@ -904,7 +904,7 @@ test("moves the active glass lens state and keeps one current item", async ({ pa
 
 test("drags the glass lens to select a dock item", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Pointer drag is verified on the desktop viewport.");
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const host = navigation.locator("[data-glass-host]");
   const home = navigation.getByRole("link", { name: "Home" });
@@ -929,7 +929,7 @@ test("drags the glass lens to select a dock item", async ({ page }, testInfo) =>
 
 test("drags the glass lens with touch on mobile", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Touch drag is verified on the mobile viewport.");
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const host = navigation.locator("[data-glass-host]");
   const home = navigation.getByRole("link", { name: "Home" });
@@ -996,7 +996,7 @@ test("drags the glass lens with touch on mobile", async ({ page, context }, test
 });
 
 test("shrinks the dock while scrolling down and restores it on scroll up only on mobile", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await expect(navigation).toBeVisible();
   await page.waitForTimeout(500);
@@ -1057,7 +1057,7 @@ test("shrinks the dock while scrolling down and restores it on scroll up only on
 
 test("opens the reference glass lens on press", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Pointer press is verified on the desktop viewport.");
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const host = navigation.locator("[data-glass-host]");
   const home = navigation.getByRole("link", { name: "Home" });
@@ -1073,7 +1073,7 @@ test("opens the reference glass lens on press", async ({ page }, testInfo) => {
 });
 
 test("keeps the Contact dock state stable on the contact route", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const contact = navigation.getByRole("link", { name: "Contact" });
 
@@ -1187,7 +1187,7 @@ test("renders the resume page with an inline PDF and download actions", async ({
 });
 
 test("does not render decorative hover lines above or below the dock", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const navigation = page.getByRole("navigation", { name: "Primary" });
   const box = await navigation.boundingBox();
@@ -1199,7 +1199,7 @@ test("does not render decorative hover lines above or below the dock", async ({ 
 });
 
 test("has no serious or critical automated accessibility violations", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   const results = await new AxeBuilder({ page }).analyze();
   const blockingViolations = results.violations.filter(
@@ -1222,7 +1222,7 @@ test("keeps the shell inside the viewport across core breakpoints", async ({ pag
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/?intro=0");
 
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -1251,7 +1251,7 @@ test("reports service health", async ({ request }) => {
 
 test("renders the new shared footer after GitHub activity", async ({ page }) => {
   test.slow();
-  await page.goto("/");
+  await page.goto("/?intro=0");
 
   await expect(page.locator("section#contact")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Let's work together" })).toHaveCount(0);
@@ -1369,7 +1369,7 @@ test("renders the new shared footer after GitHub activity", async ({ page }) => 
 
 test("shows the finished signature immediately for reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?intro=0");
   const footer = page.getByRole("contentinfo");
   await footer.scrollIntoViewIfNeeded();
   const signature = footer.getByRole("img", { name: "Anmol signature" });
@@ -1381,7 +1381,7 @@ test("shows the finished signature immediately for reduced motion", async ({ pag
 
 test("renders the shared footer across public pages", async ({ page }) => {
   test.slow();
-  for (const path of ["/", "/projects", "/resume", "/contact", "/privacy"]) {
+  for (const path of ["/?intro=0", "/projects", "/resume", "/contact", "/privacy"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
     await expect(footer, `footer on ${path}`).toContainText("Open to work, internship or freelance.");
@@ -1396,7 +1396,7 @@ test("keeps the footer in the homepage column and clear of the dock", async ({ p
   for (const width of widths) {
     const height = width <= 430 ? 844 : 900;
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/?intro=0");
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await page.waitForTimeout(250);
 

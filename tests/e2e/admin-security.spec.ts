@@ -34,7 +34,7 @@ test("accepts a username-style admin ID at the login step", async ({ page }) => 
 });
 
 test("sets security headers on public and admin responses", async ({ page }) => {
-  const publicResponse = await page.goto("/");
+  const publicResponse = await page.goto("/?intro=0");
   expect(publicResponse).not.toBeNull();
   const publicHeaders = publicResponse!.headers();
   expect(publicHeaders["content-security-policy"]).toContain("default-src 'self'");
